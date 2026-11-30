@@ -715,12 +715,12 @@ export default {
 				this.pluginListVisible = false
 			}
 		},
-		onPluginRefreshProject({ projectId, includeBills = false }) {
+		onPluginRefreshProject({ projectId, includeBills = false, onDone }) {
 			if (!projectId) {
 				return
 			}
 			if (!this.isKnownProject(projectId)) {
-				this.notifyUnknownProject(null, projectId)
+				this.notifyUnknownProject(onDone ?? null, projectId)
 				return
 			}
 			if (includeBills && projectId === this.cospend.currentProjectId) {
@@ -730,6 +730,7 @@ export default {
 			} else {
 				this.updateProjectInfo(projectId)
 			}
+			this.notifyActionDone(onDone, { ok: true, projectId }, null, null)
 		},
 		/**
 		 * Report the outcome of an action event.
@@ -1695,8 +1696,11 @@ export default {
 			this.archiveProject(projectId, onDone)
 		},
 		archiveProject(projectId, onDone = null) {
-			const willBeArchived = this.projects[projectId].archived_ts === constants.PROJECT_ARCHIVED_TS_UNSET
-			this.projects[projectId].archived_ts = willBeArchived ? constants.PROJECT_ARCHIVED_TS_NOW : constants.PROJECT_ARCHIVED_TS_UNSET
+			// the server stores null for an unarchived project and a real
+			// timestamp when archived; 0 means "archive now" and -1 "unarchive"
+			// in the editProject request
+			const willBeArchived = !!this.projects[projectId].archived_ts
+			this.projects[projectId].archived_ts = willBeArchived ? constants.PROJECT_ARCHIVED_TS_UNSET : constants.PROJECT_ARCHIVED_TS_NOW
 			this.editProject(projectId, null, true, onDone)
 		},
 		updateProjectInfo(projectId) {
@@ -1861,7 +1865,7 @@ export default {
 				this.updateProjectInfo(projectId).then(() => {
 					this.notifyActionDone(
 						onDone,
-						{ ok: true, projectId, archived: this.projects[projectId].archived_ts !== constants.PROJECT_ARCHIVED_TS_UNSET },
+						{ ok: true, projectId, archived: !!this.projects[projectId].archived_ts },
 						t('cospend', 'Project saved'),
 						null,
 					)

@@ -679,6 +679,7 @@ Plus the event-specific fields below:
 | `cospend:save-member` | `projectId`, `memberId` |
 | `cospend:delete-member` | `projectId`, `memberId` |
 | `cospend:archive-project` | `projectId`, `archived` (boolean, the new archive state) |
+| `cospend:refresh-project` | `projectId` (reported once the refresh is done) |
 
 This is how a cross-project settlement creates bills in several projects and learns
 which ones worked:

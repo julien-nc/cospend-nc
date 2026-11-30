@@ -17,7 +17,6 @@ use OCP\AppFramework\Db\DoesNotExistException;
 use OCP\Federation\ICloudIdManager;
 use OCP\IAppConfig;
 use OCP\ICacheFactory;
-use OCP\IConfig;
 use OCP\IUserManager;
 use OCP\Notification\IManager;
 use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
@@ -42,7 +41,6 @@ class CloudFederationProviderCospendTest extends TestCase {
 			$this->createMock(AddressHandler::class),
 			$this->createMock(FederationManager::class),
 			$this->shareMapper,
-			$this->createMock(IConfig::class),
 			$this->createMock(IAppConfig::class),
 			$this->createMock(IManager::class),
 			$this->invitationMapper,

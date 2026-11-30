@@ -83,6 +83,9 @@ let initialized = false
  * Adopt early registrations (made by plugin scripts that ran before us),
  * define the public registration API and handle late registrations.
  */
+// registrations that arrived before initPlugins() ran; flushed on init
+const pendingRegistrations = []
+
 export function initPlugins() {
 	if (initialized) {
 		return
@@ -96,11 +99,18 @@ export function initPlugins() {
 	earlyPlugins.forEach((plugin) => {
 		registerPlugin(plugin)
 	})
-
-	subscribe('cospend:plugin:register', (plugin) => {
+	pendingRegistrations.forEach((plugin) => {
 		registerPlugin(plugin)
 	})
+	pendingRegistrations.length = 0
 }
+
+// subscribed at script evaluation time, not in initPlugins(): a plugin script
+// may emit the event on DOMContentLoaded before Cospend's own DOMContentLoaded
+// handler runs, so the subscription must already exist at that point
+subscribe('cospend:plugin:register', (plugin) => {
+	registerPlugin(plugin)
+})
 
 /**
  * Validate and register a plugin. Idempotent by id: re-registering replaces.
@@ -108,6 +118,11 @@ export function initPlugins() {
  * @param {object} plugin plugin registration object
  */
 export function registerPlugin(plugin) {
+	if (!initialized) {
+		// Cospend has not booted yet: keep the registration, initPlugins() will process it
+		pendingRegistrations.push(plugin)
+		return
+	}
 	if (!plugin || typeof plugin !== 'object') {
 		console.warn('[cospend] Ignored invalid plugin registration (not an object)')
 		return

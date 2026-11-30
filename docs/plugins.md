@@ -145,8 +145,9 @@ if (window.OCA?.Cospend?.registerPlugin) {
 }
 ```
 
-Alternatively, the plugin script may wait for Cospend to be ready and emit
-`cospend:plugin:register` on the [event bus](https://docs.nextcloud.com/server/latest/developer_manual/app_publishing_maintenance/app_development/event_bus.html):
+Alternatively, the plugin script may emit `cospend:plugin:register` on the
+[event bus](https://docs.nextcloud.com/server/latest/developer_manual/app_publishing_maintenance/app_development/event_bus.html)
+once the DOM is ready:
 
 ```js
 import { emit } from '@nextcloud/event-bus'
@@ -155,8 +156,11 @@ window.addEventListener('DOMContentLoaded', () => {
 })
 ```
 
-Both paths converge on the same registry; Cospend emits `cospend:app:init` on the
-event bus once it is mounted, in case your plugin needs a runtime setup hook.
+Both paths converge on the same registry and are race-free in both script load
+orders: Cospend subscribes to `cospend:plugin:register` when its own script is
+evaluated and buffers registrations that arrive before its boot. Cospend emits
+`cospend:app:init` on the event bus once it is mounted, in case your plugin
+needs a runtime setup hook.
 
 ## Registration object
 

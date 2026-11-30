@@ -1712,6 +1712,20 @@ export default {
 					balance = responseData.balance[memberid]
 					this.members[projectId][memberid].balance = balance
 				}
+				// reconcile the members with the server truth (this also reverts
+				// the optimistic changes of a failed member save or project edit
+				// when called from their failure handlers)
+				for (const member of responseData.members ?? []) {
+					const stateMember = this.members[projectId]?.[member.id]
+					if (!stateMember) {
+						continue
+					}
+					stateMember.name = member.name
+					stateMember.weight = member.weight
+					stateMember.activated = !!member.activated
+					stateMember.userid = member.userid
+					stateMember.color = rgbObjToHex(member.color).replace('#', '')
+				}
 				this.updateProjectPrecision(projectId)
 
 				this.projects[projectId].nb_bills = responseData.nb_bills
@@ -1829,6 +1843,8 @@ export default {
 				this.editMemberSuccess(projectId, memberId, response.data.ocs.data, onDone, successText)
 			}).catch((error) => {
 				console.error(error)
+				// the optimistic member changes never reached the server: restore them from it
+				this.updateProjectInfo(projectId)
 				const message = getErrorMessage(error)
 				this.notifyActionDone(
 					onDone,
@@ -1875,6 +1891,9 @@ export default {
 				})
 			}).catch((error) => {
 				console.error(error)
+				// the optimistic changes never reached the server: restore them from it
+				// (this re-assigns archived_ts, reverting the archive toggle)
+				this.updateProjectInfo(projectId)
 				this.notifyActionDone(
 					onDone,
 					{ ok: false, projectId, error: getErrorMessage(error), status: error.response?.status ?? null },

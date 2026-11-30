@@ -719,6 +719,10 @@ export default {
 			if (!projectId) {
 				return
 			}
+			if (!this.isKnownProject(projectId)) {
+				this.notifyUnknownProject(null, projectId)
+				return
+			}
 			if (includeBills && projectId === this.cospend.currentProjectId) {
 				// getBills also refreshes project info, and respects the current
 				// member/category/payment-mode/search filters and trashbin mode

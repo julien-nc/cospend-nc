@@ -331,6 +331,8 @@ class LocalProjectService implements IProjectService {
 		}
 		$this->projectMapper->deleteBillOwersOfProject($projectId);
 
+		$this->notifyFederatedSharesRemoved($projectId);
+
 		$associatedTableNames = [
 			'cospend_bills' => 'project_id',
 			'cospend_members' => 'project_id',
@@ -350,6 +352,38 @@ class LocalProjectService implements IProjectService {
 		}
 
 		$this->projectMapper->delete($dbProjectToDelete);
+	}
+
+	/**
+	 * Tell the federated users of a project that their access is going away,
+	 * so they can delete their invitations. Fire-and-forget: the local rows
+	 * are removed afterwards in every case.
+	 *
+	 * @param string $projectId
+	 * @throws \OCP\DB\Exception
+	 */
+	private function notifyFederatedSharesRemoved(string $projectId): void {
+		$shares = $this->shareMapper->getSharesOfProject($projectId, Share::TYPE_FEDERATION);
+		foreach ($shares as $share) {
+			$this->notifyFederatedShareRemoved($share, $projectId);
+		}
+	}
+
+	private function notifyFederatedShareRemoved(Share $share, string $projectId): void {
+		$userCloudId = $share->getUserCloudId();
+		if ($userCloudId === null || $userCloudId === '') {
+			return;
+		}
+		try {
+			$cloudId = $this->cloudIdManager->resolveCloudId($userCloudId);
+		} catch (\InvalidArgumentException) {
+			return;
+		}
+		$this->backendNotifier->sendRemoteUnShare(
+			$cloudId->getRemote(),
+			$projectId,
+			$share->getUserId(),
+		);
 	}
 
 	/**
@@ -3189,13 +3223,7 @@ class LocalProjectService implements IProjectService {
 			throw new CospendBasicException('You are not authorized to remove this shared access', Http::STATUS_UNAUTHORIZED);
 		}
 
-		$cloudId = $this->cloudIdManager->resolveCloudId($share->getUserCloudId());
-
-		$this->backendNotifier->sendRemoteUnShare(
-			$cloudId->getRemote(),
-			$projectId,
-			$share->getUserId(),
-		);
+		$this->notifyFederatedShareRemoved($share, $projectId);
 
 		$this->shareMapper->delete($share);
 	}

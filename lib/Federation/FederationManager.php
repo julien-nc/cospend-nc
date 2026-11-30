@@ -209,6 +209,21 @@ class FederationManager {
 	}
 
 	/**
+	 * Delete all invitations received by a user and tell the hosts they are
+	 * gone, so they can remove the corresponding shares.
+	 * Used when the user account is deleted.
+	 *
+	 * @param string $userId
+	 * @throws Exception
+	 */
+	public function deleteInvitationsForUser(string $userId): void {
+		$invitations = $this->invitationMapper->getInvitationsForUser($userId);
+		foreach ($invitations as $invitation) {
+			$this->rejectInvitation($invitation, $userId);
+		}
+	}
+
+	/**
 	 * @param string $userId
 	 * @return int
 	 */

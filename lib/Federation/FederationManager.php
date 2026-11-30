@@ -70,11 +70,34 @@ class FederationManager {
 		string $inviterCloudId,
 		string $inviterDisplayName,
 	): Invitation {
+		$remoteServerUrl = preg_replace('/^https?:\/\//i', '', $remoteServerUrl);
+
+		// The invitation identity is (user, remote server, project): refresh an
+		// existing invitation instead of inserting a duplicate one, whatever the
+		// inviter
 		try {
-			$this->invitationMapper->getInvitationForUser($user->getUID(), $inviterCloudId, $remoteProjectId);
-			throw new ProviderCouldNotAddShareException('Remote project already shared', '', Http::STATUS_BAD_REQUEST);
+			$invitation = $this->invitationMapper->getByRemoteProjectIdAndRemoteServer($user->getUID(), $remoteProjectId, $remoteServerUrl);
 		} catch (DoesNotExistException) {
-			// Not invited already
+			$invitation = null;
+		}
+
+		if ($invitation !== null) {
+			// When the invitation was already accepted, confirm the new
+			// credentials with the host before replacing the old ones
+			if ($invitation->getState() === Invitation::STATE_ACCEPTED) {
+				$cloudId = $this->cloudIdManager->getCloudId($user->getUID(), null);
+				if (!$this->backendNotifier->sendShareAccepted($remoteServerUrl, $remoteProjectId, $sharedSecret, $user->getDisplayName(), $cloudId->getId())) {
+					throw new ProviderCouldNotAddShareException('Could not confirm the invitation with the host', '', Http::STATUS_BAD_REQUEST);
+				}
+			} else {
+				$invitation->setState(Invitation::STATE_PENDING);
+			}
+			$invitation->setAccessToken($sharedSecret);
+			$invitation->setRemoteProjectName($remoteProjectName);
+			$invitation->setInviterCloudId($inviterCloudId);
+			$invitation->setInviterDisplayName($inviterDisplayName);
+			$this->invitationMapper->update($invitation);
+			return $invitation;
 		}
 
 		$invitation = new Invitation();
@@ -83,7 +106,7 @@ class FederationManager {
 		$invitation->setAccessToken($sharedSecret);
 		$invitation->setRemoteProjectId($remoteProjectId);
 		$invitation->setRemoteProjectName($remoteProjectName);
-		$invitation->setRemoteServerUrl(preg_replace('/^https?:\/\//i', '', $remoteServerUrl));
+		$invitation->setRemoteServerUrl($remoteServerUrl);
 		$invitation->setInviterCloudId($inviterCloudId);
 		$invitation->setInviterDisplayName($inviterDisplayName);
 		$this->invitationMapper->insert($invitation);

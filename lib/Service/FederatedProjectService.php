@@ -40,7 +40,10 @@ class FederatedProjectService implements IProjectService {
 	}
 
 	public static function parseFederatedProjectId(string $federatedProjectId): array {
-		return explode('@', $federatedProjectId);
+		// '@' separates the project ID from the remote server URL. Project IDs
+		// hosted on old cospend versions may contain '@', so only split on the
+		// last one.
+		return preg_split('/@(?=[^@]*$)/', $federatedProjectId);
 	}
 
 	private function request(string $federatedProjectId, string $endpoint, array $params = [], string $method = 'GET'): mixed {

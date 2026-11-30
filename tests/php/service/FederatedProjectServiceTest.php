@@ -63,6 +63,19 @@ class FederatedProjectServiceTest extends TestCase {
 		return $response;
 	}
 
+	public function testParseFederatedProjectId(): void {
+		$this->assertSame(['proj1', 'remote.example.com'], FederatedProjectService::parseFederatedProjectId('proj1@remote.example.com'));
+	}
+
+	public function testParseFederatedProjectIdWithAtInProjectId(): void {
+		// project IDs hosted on old cospend versions may contain '@'
+		$this->assertSame(['my@project', 'remote.example.com'], FederatedProjectService::parseFederatedProjectId('my@project@remote.example.com'));
+	}
+
+	public function testParseFederatedProjectIdWithoutAt(): void {
+		$this->assertSame(['proj1'], FederatedProjectService::parseFederatedProjectId('proj1'));
+	}
+
 	public function testGetProjectInfoWithAccessLevelReturnsFederatedInfo(): void {
 		$this->invitationMapper->method('getByRemoteProjectIdAndRemoteServer')->willReturn($this->makeInvitation());
 		$this->client->method('get')->willReturn($this->makeResponse(json_encode([

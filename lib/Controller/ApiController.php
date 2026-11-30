@@ -85,7 +85,7 @@ class ApiController extends OCSController {
 	private static function getResponseFromClientException(ClientException $e): DataResponse {
 		$response = $e->getResponse();
 		$statusCode = $response->getStatusCode();
-		$body = $response->getBody();
+		$body = (string)$response->getBody();
 		$parsedBody = json_decode($body, true);
 		if (!isset($parsedBody['ocs']['data'])) {
 			$data = ['error' => 'unknown error'];

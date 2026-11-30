@@ -26,6 +26,7 @@ use OCP\Federation\Exceptions\ProviderCouldNotAddShareException;
 use OCP\Federation\ICloudFederationProvider;
 use OCP\Federation\ICloudFederationShare;
 use OCP\Federation\ICloudIdManager;
+use OCP\Federation\ISignedCloudFederationProvider;
 use OCP\HintException;
 use OCP\IAppConfig;
 use OCP\ICache;
@@ -38,7 +39,7 @@ use OCP\Share\Exceptions\ShareNotFound;
 use Psr\Log\LoggerInterface;
 use SensitiveParameter;
 
-class CloudFederationProviderCospend implements ICloudFederationProvider {
+class CloudFederationProviderCospend implements ICloudFederationProvider, ISignedCloudFederationProvider {
 	protected ?ICache $proxyCacheMessages;
 
 	public function __construct(
@@ -288,5 +289,45 @@ class CloudFederationProviderCospend implements ICloudFederationProvider {
 	 */
 	public function getSupportedShareTypes(): array {
 		return ['user'];
+	}
+
+	/**
+	 * Resolve the cloud ID of the sender of an OCM notification from the
+	 * shared secret it carries. This lets the OCM endpoint confirm the request
+	 * origin, which is required to verify RFC 9421-signed notifications.
+	 *
+	 * On the invitee side the notification comes from the host and the secret
+	 * matches an invitation (the inviter cloud ID is returned). On the host
+	 * side it comes from the invitee and the secret matches a federated share
+	 * (the invited user cloud ID is returned).
+	 *
+	 * @inheritDoc
+	 */
+	public function getFederationIdFromSharedSecret(
+		#[SensitiveParameter]
+		string $sharedSecret,
+		array $payload,
+	): string {
+		if ($sharedSecret === '') {
+			return '';
+		}
+		$remoteServerUrl = preg_replace('/^https?:\/\//i', '', (string)($payload['remoteServerUrl'] ?? ''));
+		if ($remoteServerUrl === '' || $remoteServerUrl === null) {
+			return '';
+		}
+
+		try {
+			$invitation = $this->invitationMapper->getByRemoteServerAndAccessToken($remoteServerUrl, $sharedSecret);
+			return $invitation->getInviterCloudId();
+		} catch (DoesNotExistException) {
+		}
+
+		try {
+			$share = $this->shareMapper->getFederatedShareByToken($sharedSecret);
+			return $share->getUserCloudId() ?? '';
+		} catch (DoesNotExistException) {
+		}
+
+		return '';
 	}
 }

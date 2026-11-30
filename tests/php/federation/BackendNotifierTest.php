@@ -163,6 +163,26 @@ class BackendNotifierTest extends TestCase {
 		$this->backendNotifier->getValidatedInvitedCloudId('invalid', $sharedBy);
 	}
 
+	public function testSendRemoteShareReturnsFalseWhenProjectOwnerIsDeleted(): void {
+		$cloudId = $this->createMock(ICloudId::class);
+		$cloudId->method('getUser')->willReturn('remoteuser');
+		$cloudId->method('getRemote')->willReturn('https://remote.example.com');
+		$cloudId->method('getId')->willReturn('remoteuser@remote.example.com');
+		$this->cloudIdManager->method('resolveCloudId')->willReturn($cloudId);
+		$this->userManager->method('get')->willReturn(null);
+
+		$sharedBy = $this->createMock(IUser::class);
+		$sharedBy->method('getCloudId')->willReturn('owner@local.example.com');
+		$sharedBy->method('getDisplayName')->willReturn('Owner');
+
+		$project = new Project();
+		$project->setId('proj1');
+		$project->setName('Test Project');
+		$project->setUserId('deletedowner');
+
+		$this->assertFalse($this->backendNotifier->sendRemoteShare('proj1', 'token123', 'remoteuser@remote.example.com', $sharedBy, 'user', $project));
+	}
+
 	public function testSendRemoteShareThrowsWhenRemoteFederationDisabled(): void {
 		$this->setUpSendRemoteShareMocks();
 

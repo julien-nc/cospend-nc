@@ -127,8 +127,15 @@ class BackendNotifier {
 			return false;
 		}
 
-		/** @var IUser $projectOwner */
 		$projectOwner = $this->userManager->get($project->getUserId());
+		if ($projectOwner === null) {
+			// the project owner was deleted, the owner cloud ID cannot be built
+			$this->logger->warning('Cannot share {projectId}: project owner {userId} does not exist', [
+				'projectId' => $project->getId(),
+				'userId' => $project->getUserId(),
+			]);
+			return false;
+		}
 
 		$remote = $this->prepareRemoteUrl($invitedCloudId->getRemote());
 

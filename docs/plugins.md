@@ -736,7 +736,7 @@ emit('cospend:create-bill', { projectId, bill: { /* bill object */ } })
 | Event | Payload | Meaning |
 | --- | --- | --- |
 | `cospend:app:init` | `{}` | Cospend is mounted (late registration/setup hook). |
-| `cospend:app-view-changed` | `{ pluginId, entryPointId, projectId, active }` | The active view changed; `active: false` means your view was closed. |
+| `cospend:app-view-changed` | `{ pluginId, entryPointId, projectId, active }` | The active view changed; `active: false` means your view was closed. When a view is replaced by another one, it receives `active: false` first. |
 
 ## Calling APIs
 

@@ -410,12 +410,7 @@ export default {
 		// plugin system: notify plugins when their view is closed by a mode change
 		mode(newMode, oldMode) {
 			if (oldMode === 'plugin' && newMode !== 'plugin' && this.pluginView) {
-				emit('cospend:app-view-changed', {
-					pluginId: this.pluginView.pluginId,
-					entryPointId: this.pluginView.entryPointId,
-					projectId: this.pluginView.projectId,
-					active: false,
-				})
+				this.emitViewActive(this.pluginView, false)
 				this.pluginView = null
 			}
 		},
@@ -534,8 +529,24 @@ export default {
 	},
 	methods: {
 		// ===== plugin system =====
+		/**
+		 * Report a plugin view activation/deactivation on the event bus.
+		 *
+		 * @param {object} view the affected plugin view
+		 * @param {boolean} active whether the view became active or was closed
+		 */
+		emitViewActive(view, active) {
+			emit('cospend:app-view-changed', {
+				pluginId: view.pluginId,
+				entryPointId: view.entryPointId,
+				projectId: view.projectId,
+				active,
+			})
+		},
 		activatePluginView(view) {
 			this.pluginListVisible = false
+			const previousModal = this.pluginModalView
+			const previousView = this.mode === 'plugin' ? this.pluginView : null
 			if (view.display === 'modal') {
 				this.pluginModalView = view
 			} else {
@@ -545,23 +556,23 @@ export default {
 					this.mode = 'plugin'
 				}
 			}
-			emit('cospend:app-view-changed', {
-				pluginId: view.pluginId,
-				entryPointId: view.entryPointId,
-				projectId: view.projectId,
-				active: true,
-			})
+			// a replaced view is closed before the new one is announced as active;
+			// re-activating the same entry point only re-announces it as active
+			if (previousView && view.display !== 'modal'
+				&& (previousView.pluginId !== view.pluginId || previousView.entryPointId !== view.entryPointId)) {
+				this.emitViewActive(previousView, false)
+			}
+			if (previousModal && (view.display !== 'modal'
+				|| previousModal.pluginId !== view.pluginId || previousModal.entryPointId !== view.entryPointId)) {
+				this.emitViewActive(previousModal, false)
+			}
+			this.emitViewActive(view, true)
 		},
 		closePluginModal() {
 			const view = this.pluginModalView
 			this.pluginModalView = null
 			if (view) {
-				emit('cospend:app-view-changed', {
-					pluginId: view.pluginId,
-					entryPointId: view.entryPointId,
-					projectId: view.projectId,
-					active: false,
-				})
+				this.emitViewActive(view, false)
 			}
 		},
 		selectPluginTargetProject(projectId) {

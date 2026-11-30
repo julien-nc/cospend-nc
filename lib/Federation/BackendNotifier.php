@@ -18,6 +18,7 @@ use OCP\Federation\ICloudFederationProviderManager;
 use OCP\Federation\ICloudId;
 use OCP\Federation\ICloudIdManager;
 use OCP\Http\Client\IClientService;
+use OCP\IConfig;
 use OCP\IURLGenerator;
 use OCP\IUser;
 use OCP\IUserManager;
@@ -37,6 +38,7 @@ class BackendNotifier {
 		private ICloudIdManager $cloudIdManager,
 		private RestrictionValidator $restrictionValidator,
 		private IClientService $clientService,
+		private IConfig $config,
 	) {
 	}
 
@@ -64,6 +66,8 @@ class BackendNotifier {
 				'headers' => ['OCS-apirequest' => 'true'],
 				'timeout' => 5,
 				'connect_timeout' => 5,
+				// same TLS policy as core OCM requests
+				'verify' => !$this->config->getSystemValueBool('sharing.federation.allowSelfSignedCertificates', false),
 			]);
 			$body = json_decode((string)$response->getBody(), true);
 			return $body['ocs']['data']['capabilities'] ?? [];

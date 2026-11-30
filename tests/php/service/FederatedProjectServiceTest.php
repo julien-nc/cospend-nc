@@ -15,6 +15,7 @@ use OCP\App\IAppManager;
 use OCP\Http\Client\IClient;
 use OCP\Http\Client\IClientService;
 use OCP\Http\Client\IResponse;
+use OCP\IConfig;
 use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
@@ -34,10 +35,13 @@ class FederatedProjectServiceTest extends TestCase {
 		$clientService->method('newClient')->willReturn($this->client);
 		$appManager = $this->createMock(IAppManager::class);
 		$appManager->method('getAppVersion')->willReturn('1.0.0');
+		$config = $this->createMock(IConfig::class);
+		$config->method('getSystemValueBool')->willReturn(false);
 
 		$this->federatedProjectService = new FederatedProjectService(
 			$clientService,
 			$appManager,
+			$config,
 			$this->invitationMapper,
 		);
 		$this->federatedProjectService->userId = 'recipient';
@@ -88,6 +92,21 @@ class FederatedProjectServiceTest extends TestCase {
 		$this->assertTrue($info['federated']);
 		$this->assertSame('My remote project', $info['name']);
 		$this->assertSame(42, $info['federation']['invitation_id']);
+	}
+
+	public function testRequestPassesVerifyOption(): void {
+		$this->invitationMapper->method('getByRemoteProjectIdAndRemoteServer')->willReturn($this->makeInvitation());
+		$this->client->expects($this->once())
+			->method('get')
+			->with($this->anything(), $this->callback(function (array $options) {
+				return ($options['verify'] ?? null) === true
+					&& ($options['timeout'] ?? null) === FederatedProjectService::REMOTE_TIMEOUT;
+			}))
+			->willReturn($this->makeResponse(json_encode([
+				'ocs' => ['meta' => [], 'data' => ['name' => 'My remote project']],
+			])));
+
+		$this->federatedProjectService->getProjectInfoWithAccessLevel('proj1@remote.example.com', 'recipient');
 	}
 
 	public function testGetProjectInfoThrowsOnUnexpectedResponseBody(): void {

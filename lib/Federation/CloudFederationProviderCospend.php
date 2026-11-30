@@ -173,7 +173,6 @@ class CloudFederationProviderCospend implements ICloudFederationProvider, ISigne
 
 	/**
 	 * @throws ActionNotSupportedException
-	 * @throws AuthenticationFailedException
 	 * @throws DBException
 	 * @throws ShareNotFound
 	 */
@@ -186,7 +185,6 @@ class CloudFederationProviderCospend implements ICloudFederationProvider, ISigne
 
 	/**
 	 * @throws ActionNotSupportedException
-	 * @throws AuthenticationFailedException
 	 * @throws DBException
 	 * @throws ShareNotFound
 	 */
@@ -210,8 +208,8 @@ class CloudFederationProviderCospend implements ICloudFederationProvider, ISigne
 	}
 
 	/**
-	 * @throws AuthenticationFailedException
 	 * @throws ActionNotSupportedException
+	 * @throws DBException
 	 * @throws ShareNotFound
 	 */
 	private function getLocalShareAndValidate(
@@ -229,9 +227,6 @@ class CloudFederationProviderCospend implements ICloudFederationProvider, ISigne
 			$share = $this->shareMapper->getFederatedShareByProjectIdAndUserCloudId($projectId, $userCloudId, $sharedSecret);
 		} catch (Exception) {
 			throw new ShareNotFound(FederationManager::OCM_RESOURCE_NOT_FOUND);
-		}
-		if ($share->getUserId() !== $sharedSecret) {
-			throw new AuthenticationFailedException();
 		}
 		return $share;
 	}

@@ -307,9 +307,10 @@ the property is updated and your component re-renders. You never need to read
 
 # Entry points
 
-Icons are rendered at 20px through `NcIconSvgWrapper`. Like the Material Design icons
-used by Cospend itself, plugin icon artwork should include inner margins in its
-viewBox so it does not look bigger than the core icons.
+Icons are rendered at 20px by Cospend's `PluginIcon` component, which accepts an SVG url,
+a data URI or an inline SVG string. Like the Material Design icons used by Cospend itself,
+plugin icon artwork should include inner margins in its viewBox so it does not look bigger
+than the core icons.
 
 ## Layout while a plugin view is active
 
@@ -521,7 +522,7 @@ The element receives `projectId` and `pluginContext` (with `project`, `members`,
 
 Adds an action in the bill list header actions menu (where "Show the trash bin",
 "Filters" and multi-selection live). The action is scoped to the whole bill list, not
-to a single bill:
+to a single bill, and it is only shown when the user has edition access on the project:
 
 ```js
 billListAction: {

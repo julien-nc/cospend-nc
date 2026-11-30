@@ -219,7 +219,20 @@ function normalizeEntryPoint(type, ep, pluginId, pluginContexts) {
 		console.warn(`[cospend] Plugin ${pluginId}: ${type} entry point is missing a name, ignored`)
 		return null
 	}
-	if (CONTENT_ENTRY_POINT_TYPES.includes(type)
+	// 'display' is only meaningful for the content entry points that can be a
+	// modal (everything but navItem); 'listView' only for the content ones. A
+	// value provided where the field is meaningless is warned about and dropped,
+	// an invalid value where the field is respected rejects the entry point.
+	const displaySupported = type !== 'navItem' && CONTENT_ENTRY_POINT_TYPES.includes(type)
+	if (ep.display !== undefined && !displaySupported) {
+		console.warn(`[cospend] Plugin ${pluginId}: ${type} entry points do not support "display", ignored`)
+	} else if (ep.display !== undefined && !['content', 'modal'].includes(ep.display)) {
+		console.warn(`[cospend] Plugin ${pluginId}: ${type} entry point display must be "content" or "modal", ignored`)
+		return null
+	}
+	if (ep.listView !== undefined && !CONTENT_ENTRY_POINT_TYPES.includes(type)) {
+		console.warn(`[cospend] Plugin ${pluginId}: ${type} entry points do not support "listView", ignored`)
+	} else if (CONTENT_ENTRY_POINT_TYPES.includes(type)
 		&& ep.listView !== undefined
 		&& (typeof ep.listView !== 'string' || !ep.listView.startsWith(ELEMENT_TAG_PREFIX))
 	) {
@@ -227,10 +240,6 @@ function normalizeEntryPoint(type, ep, pluginId, pluginContexts) {
 			`[cospend] Plugin ${pluginId}: ${type} entry point "listView" must be a custom element tag`
 			+ ` starting with "${ELEMENT_TAG_PREFIX}", ignored`,
 		)
-		return null
-	}
-	if (ep.display !== undefined && !['content', 'modal'].includes(ep.display)) {
-		console.warn(`[cospend] Plugin ${pluginId}: ${type} entry point display must be "content" or "modal", ignored`)
 		return null
 	}
 	if (ep.minAccessLevel !== undefined
@@ -262,8 +271,8 @@ function normalizeEntryPoint(type, ep, pluginId, pluginContexts) {
 			: (ep.id ?? null),
 		name: ep.name,
 		icon: typeof ep.icon === 'string' ? ep.icon : '',
-		display: type === 'navItem' ? 'content' : (ep.display ?? 'modal'),
-		listView: ep.listView ?? null,
+		display: displaySupported ? (ep.display ?? 'modal') : (type === 'navItem' ? 'content' : 'modal'),
+		listView: CONTENT_ENTRY_POINT_TYPES.includes(type) ? (ep.listView ?? null) : null,
 		order: typeof ep.order === 'number' ? ep.order : Infinity,
 		minAccessLevel: ep.minAccessLevel ?? ACCESS.VIEWER,
 		contexts: sanitizeContexts(ep.contexts ?? pluginContexts),

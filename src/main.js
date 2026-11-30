@@ -60,5 +60,5 @@ function main() {
 	const app = createApp(App)
 	app.mixin({ methods: { t, n } })
 	app.mount('#content')
-	emit('cospend:app:init')
+	emit('cospend:app:init', {})
 }

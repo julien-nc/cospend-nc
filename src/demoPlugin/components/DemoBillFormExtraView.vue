@@ -10,7 +10,7 @@
 		</p>
 		<p v-if="bill">
 			<strong>{{ bill.what }}</strong>
-			({{ formatAmount(bill.amount, pluginContext?.project?.precision) }})
+			({{ formatAmount(bill.amount) }})
 		</p>
 		<div class="demo-actions">
 			<NcButton class="demo-button"

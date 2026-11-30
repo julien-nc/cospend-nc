@@ -3093,8 +3093,24 @@ class LocalProjectService implements IProjectService {
 		string $projectId, string $userCloudId, string $fromUserId, int $accessLevel = Application::ACCESS_LEVEL_PARTICIPANT,
 		bool $manually_added = true,
 	): Share {
+		$sharedBy = $this->userManager->get($fromUserId);
+		if ($sharedBy === null) {
+			throw new CospendBasicException('No such user', Http::STATUS_BAD_REQUEST);
+		}
+
+		// Resolve and check the cloud ID before creating any local record,
+		// and normalize it so it matches what the invited user's server will
+		// send back in its SHARE_ACCEPTED notification
 		try {
-			$this->shareMapper->getFederatedShareByProjectIdAndUserCloudId($projectId, $userCloudId);
+			$invitedCloudId = $this->backendNotifier->getValidatedInvitedCloudId($userCloudId, $sharedBy);
+		} catch (\InvalidArgumentException $e) {
+			throw new CospendBasicException('Invalid cloud id: ' . $userCloudId, Http::STATUS_BAD_REQUEST);
+		}
+		$normalizedCloudId = $invitedCloudId->getUser() . '@'
+			. strtolower($this->cloudIdManager->removeProtocolFromUrl($invitedCloudId->getRemote(), true));
+
+		try {
+			$this->shareMapper->getFederatedShareByProjectIdAndUserCloudId($projectId, $normalizedCloudId);
 			throw new CospendBasicException('Share already exists', Http::STATUS_BAD_REQUEST);
 		} catch (DoesNotExistException $e) {
 		}
@@ -3117,14 +3133,13 @@ class LocalProjectService implements IProjectService {
 		$newShare->setUserId($shareToken);
 		$newShare->setType(Share::TYPE_FEDERATION);
 		$newShare->setAccessLevel($accessLevel);
-		$newShare->setUserCloudId($userCloudId);
+		$newShare->setUserCloudId($normalizedCloudId);
 		$newShare->setState(Invitation::STATE_PENDING);
 		$insertedShare = $this->shareMapper->insert($newShare);
 
-		$sharedBy = $this->userManager->get($fromUserId);
 		$project = $this->projectMapper->getById($projectId);
 		try {
-			$response = $this->backendNotifier->sendRemoteShare($projectId, $shareToken, $userCloudId, $sharedBy, 'user', $project);
+			$response = $this->backendNotifier->sendRemoteShare($projectId, $shareToken, $normalizedCloudId, $sharedBy, 'user', $project);
 		} catch (CospendBasicException $e) {
 			$this->shareMapper->delete($insertedShare);
 			throw $e;
@@ -3132,6 +3147,14 @@ class LocalProjectService implements IProjectService {
 		if (!$response) {
 			$this->shareMapper->delete($insertedShare);
 			throw new CospendBasicException('Cannot reach remote server', Http::STATUS_BAD_REQUEST);
+		}
+
+		// The remote server may have mapped the requested user to a different
+		// local ID; keep the cloud ID it confirmed so its SHARE_ACCEPTED
+		// notification can find this share
+		if ($response['cloudId'] !== $insertedShare->getUserCloudId()) {
+			$insertedShare->setUserCloudId($response['cloudId']);
+			$this->shareMapper->update($insertedShare);
 		}
 
 		return $insertedShare;

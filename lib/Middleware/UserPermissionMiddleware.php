@@ -45,8 +45,12 @@ class UserPermissionMiddleware extends Middleware {
 			$paramProjectId = $this->request->getParam('projectId');
 			// federated project ids contain '@' and are permission-checked by FederationMiddleware.
 			// Local project ids may also contain '@', so make sure it is not a local project before skipping.
-			if (str_contains($paramProjectId, '@') && !$this->localProjectService->isLocalProject($paramProjectId)) {
+			if (is_string($paramProjectId) && str_contains($paramProjectId, '@') && !$this->localProjectService->isLocalProject($paramProjectId)) {
 				return;
+			}
+			if (!is_string($paramProjectId)) {
+				// no project to check permissions against: deny by default
+				throw new CospendUserPermissionsException($this->l->t('Insufficient access level'));
 			}
 			$userId = $controller->userId;
 			$userAccessLevel = $this->localProjectService->getUserMaxAccessLevel($userId, $paramProjectId);

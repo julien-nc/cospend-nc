@@ -4,6 +4,25 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](http://keepachangelog.com/)
 and this project adheres to [Semantic Versioning](http://semver.org/).
 
+## 4.4.0 – 2026-11-30
+
+### Added
+
+- Add a plugin system which lets other Nextcloud apps extend the Cospend UI with entry points (navigation items with an updatable counter badge, a "create a project" menu action, project, member and bill context menu actions, a project sidebar tab, an extra section in the bill edition form, a bill list header action and a settings section), rendered as lazily loaded web components and driven by a shared event bus with documented events, an `onDone` result callback and visibility contexts, along with extensive developer documentation and an extended demo plugin, plus fixes for the plugin interactions and the main UI (mobile layout, server error messages, member edition, bill value saving…) @julien-nc [#428](https://github.com/julien-nc/cospend-nc/pull/428)
+- Open the context menu when right-clicking a bill list item @julien-nc
+- Add a 'Total' column to the monthly statistics tables and most other stats tables, lighten the table style @julien-nc
+
+### Changed
+
+- Update npm and composer dependencies, build with Vite 8 and drop the eslint and stylelint plugins from the build to make it much faster @julien-nc
+- Support Nextcloud 34 and use PHP 8.4 in most CI test matrices @julien-nc
+
+### Fixed
+
+- Throw UnknownNotificationException instead of the deprecated InvalidArgumentException in the notifier @julien-nc [#407](https://github.com/julien-nc/cospend-nc/issues/407)
+- Create auto export files as the owner of the project, add unit tests for auto export @julien-nc
+- Fix NcSelect label style @julien-nc
+
 ## 4.3.0 – 2026-10-20
 
 ### Changed

@@ -906,7 +906,7 @@ export default {
 			}
 			// member deletion in Cospend is a deactivation, idempotent by design
 			member.activated = false
-			this.onMemberEdited({ projectId, memberId }, onDone)
+			this.onMemberEdited({ projectId, memberId }, onDone, t('cospend', 'Member deactivated'))
 		},
 		// ===== end plugin system =====
 		removeUnreachableProject(invitationId) {
@@ -1807,10 +1807,10 @@ export default {
 				this.removeBillFromState(this.cospend.currentProjectId, newBill.id)
 			}
 		},
-		onMemberEdited({ projectId, memberId }, onDone = null) {
-			this.saveMember(projectId, memberId, null, onDone)
+		onMemberEdited({ projectId, memberId }, onDone = null, successText = null) {
+			this.saveMember(projectId, memberId, null, onDone, successText)
 		},
-		saveMember(projectId, memberId, changes = null, onDone = null) {
+		saveMember(projectId, memberId, changes = null, onDone = null, successText = null) {
 			this.deleteNewBill()
 			const member = this.members[projectId]?.[memberId]
 			if (!member) {
@@ -1822,7 +1822,7 @@ export default {
 				Object.assign(member, changes)
 			}
 			network.editMember(projectId, member).then((response) => {
-				this.editMemberSuccess(projectId, memberId, response.data.ocs.data, onDone)
+				this.editMemberSuccess(projectId, memberId, response.data.ocs.data, onDone, successText)
 			}).catch((error) => {
 				console.error(error)
 				const message = getErrorMessage(error)
@@ -1834,7 +1834,7 @@ export default {
 				)
 			})
 		},
-		editMemberSuccess(projectId, memberid, member, onDone = null) {
+		editMemberSuccess(projectId, memberid, member, onDone = null, successText = null) {
 			if (!member) {
 				// delete member
 				delete this.members[projectId][memberid]
@@ -1849,7 +1849,7 @@ export default {
 				if (member.userid) {
 					this.addParticipantAccess(projectId, memberid, member.userid)
 				}
-				this.notifyActionDone(onDone, { ok: true, projectId, memberId: memberid }, t('cospend', 'Member saved'), null)
+				this.notifyActionDone(onDone, { ok: true, projectId, memberId: memberid }, successText ?? t('cospend', 'Member saved'), null)
 			}
 		},
 		editProject(projectId, password = null, deselectProject = false, onDone = null) {

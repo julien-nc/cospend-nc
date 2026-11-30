@@ -19,11 +19,13 @@ use OCP\AppFramework\Http\FileDisplayResponse;
 use OCP\Files\SimpleFS\InMemoryFile;
 use OCP\Http\Client\IClient;
 use OCP\Http\Client\IClientService;
+use OCP\IConfig;
 
 class FederatedProjectService implements IProjectService {
 
 	public const REMOTE_TIMEOUT = 30;
 	public const REMOTE_CONNECT_TIMEOUT = 10;
+	private const string SELF_SIGNED_CERT_CONFIG_KEY = 'sharing.federation.allowSelfSignedCertificates';
 
 	private IClient $client;
 	public string $userId;
@@ -32,6 +34,7 @@ class FederatedProjectService implements IProjectService {
 	public function __construct(
 		IClientService $clientService,
 		IAppManager $appManager,
+		private IConfig $config,
 		private InvitationMapper $invitationMapper,
 	) {
 		$this->client = $clientService->newClient();
@@ -39,11 +42,20 @@ class FederatedProjectService implements IProjectService {
 		$this->USER_AGENT = 'Nextcloud Cospend v' . $appVersion;
 	}
 
+	/**
+	 * Follow the same TLS policy as core OCM requests: certificate
+	 * verification can be relaxed for servers with self-signed certificates
+	 */
+	private function getVerifyOption(): bool {
+		return !$this->config->getSystemValueBool(self::SELF_SIGNED_CERT_CONFIG_KEY, false);
+	}
+
 	public static function parseFederatedProjectId(string $federatedProjectId): array {
 		// '@' separates the project ID from the remote server URL. Project IDs
 		// hosted on old cospend versions may contain '@', so only split on the
 		// last one.
-		return preg_split('/@(?=[^@]*$)/', $federatedProjectId);
+		$parts = preg_split('/@(?=[^@]*$)/', $federatedProjectId);
+		return $parts === false ? [$federatedProjectId] : $parts;
 	}
 
 	private function request(string $federatedProjectId, string $endpoint, array $params = [], string $method = 'GET'): mixed {
@@ -66,6 +78,7 @@ class FederatedProjectService implements IProjectService {
 			],
 			'timeout' => self::REMOTE_TIMEOUT,
 			'connect_timeout' => self::REMOTE_CONNECT_TIMEOUT,
+			'verify' => $this->getVerifyOption(),
 		];
 
 		if (!empty($params)) {
@@ -458,6 +471,7 @@ class FederatedProjectService implements IProjectService {
 			],
 			'timeout' => self::REMOTE_TIMEOUT,
 			'connect_timeout' => self::REMOTE_CONNECT_TIMEOUT,
+			'verify' => $this->getVerifyOption(),
 		];
 		$response = $this->client->get($url, $options);
 		if ($response->getStatusCode() !== Http::STATUS_OK) {

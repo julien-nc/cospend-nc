@@ -19,6 +19,7 @@ use OCP\Federation\ICloudIdManager;
 use OCP\Http\Client\IClient;
 use OCP\Http\Client\IClientService;
 use OCP\Http\Client\IResponse;
+use OCP\IConfig;
 use OCP\IURLGenerator;
 use OCP\IUser;
 use OCP\IUserManager;
@@ -63,6 +64,7 @@ class BackendNotifierTest extends TestCase {
 			$this->cloudIdManager,
 			$this->restrictionValidator,
 			$this->clientService,
+			$this->createMock(IConfig::class),
 		);
 	}
 

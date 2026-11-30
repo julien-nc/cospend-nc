@@ -5,7 +5,6 @@
 import { createApp } from 'vue'
 import { reactive } from '@vue/reactivity'
 import App from './App.vue'
-import '@nextcloud/dialogs/style.css'
 import { loadState } from '@nextcloud/initial-state'
 import { getCapabilities } from '@nextcloud/capabilities'
 

@@ -46,7 +46,7 @@ class FederationMiddleware extends Middleware {
 		if (!empty($attributes)) {
 			$paramProjectId = $this->request->getParam('projectId');
 			// federated projects only (local project ids may also contain '@')
-			if (str_contains($paramProjectId, '@') && !$this->localProjectService->isLocalProject($paramProjectId)) {
+			if (is_string($paramProjectId) && str_contains($paramProjectId, '@') && !$this->localProjectService->isLocalProject($paramProjectId)) {
 				[$remoteProjectId, $remoteServerUrl] = FederatedProjectService::parseFederatedProjectId($paramProjectId);
 				$invitations = $this->invitationMapper->getInvitationsForUser($controller->userId, Invitation::STATE_ACCEPTED, $remoteServerUrl, $remoteProjectId);
 				if (empty($invitations)) {

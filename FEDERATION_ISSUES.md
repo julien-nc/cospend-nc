@@ -137,6 +137,36 @@ the invitee side, federated share token → invited user cloud ID on the host si
 Unknown shared secrets still resolve to an empty identity and are rejected by signature
 verification — acceptable, since cospend rejects such notifications anyway.
 
+### 10. `parseFederatedProjectId()` was ambiguous for legacy project IDs
+
+`explode('@', $id)` assumed at most one `@`. Project IDs hosted on old cospend versions
+may contain one, and `my@project@server` was exploded into three parts, mis-parsing both
+the project ID and the remote server URL.
+
+**Fix**: the ID is split on the last `@` only.
+
+### 11. `FederatedProjectService` ignored `sharing.federation.allowSelfSignedCertificates`
+
+Core OCM requests respect this system config (`postOcmPayload()`), but cospend's own HTTP
+calls (capabilities pre-flight, federated proxy, avatar proxy) used the default Guzzle
+client with no `verify` option. On servers with self-signed certificates the OCM layer
+worked while the cospend proxy calls failed TLS verification.
+
+**Fix**: the same `verify` option is passed in all three call sites.
+
+### 12. Miscellaneous robustness fixes
+
+- `getLocalShareAndValidate()` had a dead check (`$share->getUserId() !== $sharedSecret`
+  could never fail — the mapper query already filters on it); removed along with the
+  stale `@throws` docblocks.
+- `BackendNotifier::sendRemoteShare()` now returns false with a warning when the project
+  owner user no longer exists, instead of fataing on the missing cloud ID.
+- `FederationMiddleware` and `UserPermissionMiddleware` passed the `projectId` request
+  parameter straight to `str_contains()` (PHP 8.1+ deprecation on null) and the
+  permission middleware then crashed with a TypeError in `getUserMaxAccessLevel()`. The
+  federated branch is skipped when the parameter is not a string, and permission-checked
+  requests without a project are denied by default.
+
 ## Open / deferred
 
 ### 9. Federation enablement toggles are incomplete
@@ -144,31 +174,10 @@ verification — acceptable, since cospend rejects such notifications anyway.
 `RestrictionValidator` and `CloudFederationProviderCospend` contain commented-out
 "outgoing enabled" / "incoming enabled" / "federation enabled for user" checks (copied
 scaffolding from Talk). Only the global `federation_enabled` app config and the
-trusted-server restriction work. Decide whether to implement the per-user/outgoing checks
-or remove the scaffolding.
+trusted-server restriction work. Deliberately left as is.
 
-### 10. `parseFederatedProjectId()` is ambiguous for legacy project IDs
+### Remaining by-design observations
 
-`explode('@', $id)` assumes at most one `@`. New local project IDs may not contain `@`
-(enforced since the check in `createProject()`), but projects hosted on older cospend
-versions could still have one, and the federated project ID would then be parsed wrong.
-
-### 11. `FederatedProjectService` ignores `sharing.federation.allowSelfSignedCertificates`
-
-Core OCM requests respect this system config (`postOcmPayload()`), but cospend's own HTTP
-calls (capabilities pre-flight, federated proxy, avatar proxy) use the default Guzzle
-client with no `verify` option. On servers with self-signed certificates the OCM layer
-works while the cospend proxy calls fail TLS verification.
-
-### 12. Miscellaneous
-
-- `getLocalShareAndValidate()` has a dead check (`$share->getUserId() !== $sharedSecret`
-  can never fail — the mapper query already filters on it).
-- `BackendNotifier::sendRemoteShare()` does not null-check the project owner
-  (`$projectOwner->getCloudId()` fatals if the owner was deleted).
-- `str_contains($paramProjectId, '@')` in `FederationMiddleware` and
-  `UserPermissionMiddleware` passes `null` when the `projectId` parameter is missing
-  (PHP 8.1+ deprecation).
 - Incoming OCM notifications resolve to an empty sender identity when the shared secret
   is unknown and are then rejected by signature verification (related to issue 8).
 - Talk pushes permission/participant changes via notifications; cospend access-level

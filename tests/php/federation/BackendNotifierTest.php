@@ -115,6 +115,52 @@ class BackendNotifierTest extends TestCase {
 		return $client;
 	}
 
+	public function testSendRemoteShareStripsProtocolFromShareWith(): void {
+		$this->setUpSendRemoteShareMocks();
+
+		$federationShare = $this->createMock(ICloudFederationShare::class);
+		$federationShare->method('getProtocol')->willReturn([]);
+		$federationShare->method('setProtocol')->willReturn(null);
+		$this->cloudFederationFactory->expects($this->once())
+			->method('getCloudFederationShare')
+			->with('remoteuser@remote.example.com')
+			->willReturn($federationShare);
+
+		$sharedBy = $this->createMock(IUser::class);
+		$sharedBy->method('getCloudId')->willReturn('owner@local.example.com');
+		$sharedBy->method('getDisplayName')->willReturn('Owner');
+
+		$project = new Project();
+		$project->setId('proj1');
+		$project->setName('Test Project');
+		$project->setUserId('owner');
+
+		$this->backendNotifier->sendRemoteShare('proj1', 'token123', 'remoteuser@remote.example.com', $sharedBy, 'user', $project);
+	}
+
+	public function testGetValidatedInvitedCloudIdReturnsResolvedCloudId(): void {
+		$cloudId = $this->createMock(ICloudId::class);
+		$this->cloudIdManager->method('resolveCloudId')->willReturn($cloudId);
+		$this->restrictionValidator->expects($this->once())
+			->method('isAllowedToInvite');
+
+		$sharedBy = $this->createMock(IUser::class);
+
+		$this->assertSame($cloudId, $this->backendNotifier->getValidatedInvitedCloudId('remoteuser@remote.example.com', $sharedBy));
+	}
+
+	public function testGetValidatedInvitedCloudIdThrowsOnInvalidCloudId(): void {
+		$this->cloudIdManager->method('resolveCloudId')
+			->willThrowException(new \InvalidArgumentException('Invalid cloud id'));
+		$this->restrictionValidator->expects($this->never())
+			->method('isAllowedToInvite');
+
+		$sharedBy = $this->createMock(IUser::class);
+
+		$this->expectException(\InvalidArgumentException::class);
+		$this->backendNotifier->getValidatedInvitedCloudId('invalid', $sharedBy);
+	}
+
 	public function testSendRemoteShareThrowsWhenRemoteFederationDisabled(): void {
 		$this->setUpSendRemoteShareMocks();
 

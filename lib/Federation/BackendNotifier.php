@@ -15,6 +15,7 @@ use OCP\AppFramework\Http;
 use OCP\Federation\ICloudFederationFactory;
 use OCP\Federation\ICloudFederationNotification;
 use OCP\Federation\ICloudFederationProviderManager;
+use OCP\Federation\ICloudId;
 use OCP\Federation\ICloudIdManager;
 use OCP\Http\Client\IClientService;
 use OCP\IURLGenerator;
@@ -37,6 +38,18 @@ class BackendNotifier {
 		private RestrictionValidator $restrictionValidator,
 		private IClientService $clientService,
 	) {
+	}
+
+	/**
+	 * Resolve a cloud ID typed by the sharer and check that sharing to it is allowed.
+	 * This must be called before any local record is created for the invite.
+	 *
+	 * @throws \InvalidArgumentException when the cloud ID is invalid or inviting is not allowed
+	 */
+	public function getValidatedInvitedCloudId(string $userCloudId, IUser $sharedBy): ICloudId {
+		$invitedCloudId = $this->cloudIdManager->resolveCloudId($userCloudId);
+		$this->restrictionValidator->isAllowedToInvite($sharedBy, $invitedCloudId);
+		return $invitedCloudId;
 	}
 
 	/**
@@ -118,6 +131,10 @@ class BackendNotifier {
 		// Pre-flight: verify the remote server has Cospend federation enabled
 		// before attempting to send the OCM invite.
 		$this->checkRemoteCospendFederationCapabilities($remote);
+
+		if (str_starts_with($remote, 'https://')) {
+			$remote = substr($remote, 8);
+		}
 
 		$shareWithCloudId = $invitedCloudId->getUser() . '@' . $remote;
 		$share = $this->cloudFederationFactory->getCloudFederationShare(

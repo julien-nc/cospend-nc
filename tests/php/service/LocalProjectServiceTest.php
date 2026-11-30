@@ -143,6 +143,7 @@ class LocalProjectServiceTest extends TestCase {
 			'tdm',
 			'testGetSettlement',
 			'123456',
+			'fedproj',
 		];
 		foreach ($projIds as $projId) {
 			try {
@@ -2187,5 +2188,23 @@ class LocalProjectServiceTest extends TestCase {
 		$resp = $this->apiController->createProject('bad@id', 'BadProj');
 		$this->assertEquals(Http::STATUS_BAD_REQUEST, $resp->getStatus());
 		$this->assertEquals(['message' => 'Invalid project id'], $resp->getData());
+	}
+
+	public function testCreateFederatedShareInvalidCloudId() {
+		$this->localProjectService->createProject('FederatedProj', 'fedproj', null, 'test');
+
+		$thrown = false;
+		try {
+			$this->localProjectService->createFederatedShare('fedproj', 'invalid!user@remote.example.net', 'test');
+		} catch (CospendBasicException $e) {
+			$thrown = true;
+		}
+		$this->assertTrue($thrown, 'An invalid cloud id should be rejected');
+
+		// nothing must be left behind, the next invite attempt must not fail
+		// with "Share already exists"
+		$shareMapper = (new Application())->getContainer()->get(ShareMapper::class);
+		$shares = $shareMapper->getSharesOfProject('fedproj', Share::TYPE_FEDERATION);
+		$this->assertCount(0, $shares);
 	}
 }

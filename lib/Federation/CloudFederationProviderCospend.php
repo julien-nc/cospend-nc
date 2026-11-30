@@ -31,7 +31,6 @@ use OCP\HintException;
 use OCP\IAppConfig;
 use OCP\ICache;
 use OCP\ICacheFactory;
-use OCP\IConfig;
 use OCP\IUser;
 use OCP\IUserManager;
 use OCP\Notification\IManager as INotificationManager;
@@ -48,7 +47,6 @@ class CloudFederationProviderCospend implements ICloudFederationProvider, ISigne
 		private AddressHandler $addressHandler,
 		private FederationManager $federationManager,
 		private ShareMapper $shareMapper,
-		private IConfig $config,
 		private IAppConfig $appConfig,
 		private INotificationManager $notificationManager,
 		private InvitationMapper $invitationMapper,
@@ -75,12 +73,6 @@ class CloudFederationProviderCospend implements ICloudFederationProvider, ISigne
 			$this->logger->debug('Received a federation invite but federation is disabled');
 			throw new ProviderCouldNotAddShareException('Server does not support Cospend federation', '', Http::STATUS_SERVICE_UNAVAILABLE);
 		}
-		/*
-		if (!$this->appConfig->getAppValueBool('federation_incoming_enabled', true)) {
-			$this->logger->warning('Received a federation invite but incoming federation is disabled');
-			throw new ProviderCouldNotAddShareException('Server does not support talk federation', '', Http::STATUS_SERVICE_UNAVAILABLE);
-		}
-		*/
 		if (!in_array($share->getShareType(), $this->getSupportedShareTypes(), true)) {
 			$this->logger->debug('Received a federation invite for invalid share type');
 			throw new ProviderCouldNotAddShareException('Support for sharing with non-users not implemented yet', '', Http::STATUS_NOT_IMPLEMENTED);
@@ -128,13 +120,6 @@ class CloudFederationProviderCospend implements ICloudFederationProvider, ISigne
 				$cloudId = $this->cloudIdManager->resolveCloudId($localCloudId);
 				$localCloudId = $shareWithUser->getUID() . '@' . $cloudId->getRemote();
 			}
-
-			/*
-			if (!$this->config->isFederationEnabledForUserId($shareWithUser)) {
-				$this->logger->debug('Received a federation invite for user that is not allowed to use Talk Federation');
-				throw new ProviderCouldNotAddShareException('User does not exist', '', Http::STATUS_BAD_REQUEST);
-			}
-			*/
 
 			$invite = $this->federationManager->addRemoteProject(
 				$shareWithUser, $remoteProjectId, $remoteProjectName, $remote, $shareSecret, $sharedByFederatedId, $sharedByDisplayName

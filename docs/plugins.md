@@ -723,6 +723,20 @@ Like all Cospend event bus events, their names carry the `cospend:` app prefix.
 | `cospend:delete-member` | `{ projectId, memberId }` | Deactivate a member (idempotent, unlike the toggleable "Delete" member action). |
 | `cospend:archive-project` | `{ projectId }` | Toggle the project's archive state. |
 
+Payload objects are filtered to the contract fields:
+
+* The `bill` object of `cospend:create-bill` and `cospend:save-bill` accepts the
+  same fields as the `values` object of `cospend:set-bill-values`
+  (see [Setting bill values](#setting-bill-values)), plus `id` on `cospend:save-bill`
+  to identify the bill to update.
+* The `member` object of `cospend:save-member` accepts `name`, `userid`, `weight`,
+  `activated` and `color` (plus `id` to identify the member to update, or omit it to
+  create one).
+
+Unknown fields are dropped with a console warning and never reach Cospend's state;
+field values are sent to the API as given, so values of the wrong type are rejected
+by the server and reported through the usual failure result.
+
 Example:
 
 ```js

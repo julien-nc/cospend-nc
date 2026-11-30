@@ -208,7 +208,7 @@ import { defineAsyncComponent } from 'vue'
 import * as network from './network.js'
 import * as constants from './constants.js'
 import { rgbObjToHex, slugify, getErrorMessage } from './utils.js'
-import { findEntryPoint, snapshot } from './plugin/registry.js'
+import { findEntryPoint, snapshot, pickFields, EDITABLE_BILL_FIELDS, EDITABLE_MEMBER_FIELDS } from './plugin/registry.js'
 
 export default {
 	name: 'App',
@@ -761,35 +761,60 @@ export default {
 			const error = t('cospend', 'Unknown project: {id}', { id: projectId })
 			this.notifyActionDone(onDone, { ok: false, projectId, error }, null, error)
 		},
+		/**
+		 * Warn about the plugin-provided fields that are not part of the event
+		 * contract and will be dropped instead of polluting the app state.
+		 * The `id` key is always tolerated: it targets the object to act on and
+		 * is never applied to the state fields.
+		 *
+		 * @param {object} object plugin-provided object
+		 * @param {string[]} fields the allowed keys
+		 * @param {string} event the action event name, for the warning message
+		 */
+		warnDroppedFields(object, fields, event) {
+			if (!object || typeof object !== 'object') {
+				return
+			}
+			const dropped = Object.keys(object).filter((key) => key !== 'id' && !fields.includes(key))
+			if (dropped.length > 0) {
+				console.warn(`[cospend] ${event}: ignoring unsupported field(s) ${dropped.join(', ')}`)
+			}
+		},
 		onCreateBill({ projectId, bill, onDone }) {
 			if (!this.isKnownProject(projectId)) {
 				this.notifyUnknownProject(onDone, projectId)
 				return
 			}
+			if (!bill || typeof bill !== 'object') {
+				this.notifyActionDone(onDone, { ok: false, projectId, error: t('cospend', 'Invalid bill object') }, null, t('cospend', 'Invalid bill object'))
+				return
+			}
+			this.warnDroppedFields(bill, EDITABLE_BILL_FIELDS, 'cospend:create-bill')
+			const billData = pickFields(bill, EDITABLE_BILL_FIELDS)
 			const req = {
-				what: bill.what ?? '',
-				comment: bill.comment ?? '',
-				timestamp: bill.timestamp ?? moment().unix(),
-				payer: bill.payer_id,
-				payedFor: (bill.owerIds ?? []).join(','),
-				amount: bill.amount ?? 0,
-				repeat: bill.repeat ?? 'n',
-				repeatAllActive: bill.repeatallactive ? 1 : 0,
-				repeatUntil: bill.repeatuntil ?? null,
-				repeatFreq: bill.repeatfreq ? parseInt(bill.repeatfreq) : 1,
-				paymentModeId: bill.paymentmodeid ?? 0,
-				categoryId: bill.categoryid ?? 0,
+				what: billData.what ?? '',
+				comment: billData.comment ?? '',
+				timestamp: billData.timestamp ?? moment().unix(),
+				payer: billData.payer_id,
+				payedFor: (Array.isArray(billData.owerIds) ? billData.owerIds : []).join(','),
+				amount: billData.amount ?? 0,
+				repeat: billData.repeat ?? 'n',
+				repeatAllActive: billData.repeatallactive ? 1 : 0,
+				repeatUntil: billData.repeatuntil ?? null,
+				repeatFreq: billData.repeatfreq ? parseInt(billData.repeatfreq) : 1,
+				paymentModeId: billData.paymentmodeid ?? 0,
+				categoryId: billData.categoryid ?? 0,
 			}
 			network.createBill(projectId, req).then((response) => {
 				const billId = response.data.ocs.data
 				const createdBill = {
-					...bill,
+					...billData,
 					id: billId,
 					what: req.what,
 					comment: req.comment,
 					timestamp: req.timestamp,
 					payer_id: req.payer,
-					owerIds: bill.owerIds ?? [],
+					owerIds: Array.isArray(billData.owerIds) ? billData.owerIds : [],
 					amount: req.amount,
 					repeat: req.repeat,
 					repeatallactive: req.repeatAllActive,
@@ -817,9 +842,14 @@ export default {
 				this.notifyUnknownProject(onDone, projectId)
 				return
 			}
+			if (!member || typeof member !== 'object') {
+				this.notifyActionDone(onDone, { ok: false, projectId, error: t('cospend', 'Invalid member object') }, null, t('cospend', 'Invalid member object'))
+				return
+			}
 			const members = this.members[projectId] ?? {}
 			if (member.id && members[member.id]) {
-				this.saveMember(projectId, member.id, member, onDone)
+				this.warnDroppedFields(member, EDITABLE_MEMBER_FIELDS, 'cospend:save-member')
+				this.saveMember(projectId, member.id, pickFields(member, EDITABLE_MEMBER_FIELDS), onDone)
 			} else {
 				this.createMember(projectId, member.name, member.userid ?? null, onDone)
 			}
@@ -829,13 +859,23 @@ export default {
 				this.notifyUnknownProject(onDone, projectId)
 				return
 			}
+			if (!bill || typeof bill !== 'object') {
+				this.notifyActionDone(onDone, { ok: false, projectId, error: t('cospend', 'Invalid bill object') }, null, t('cospend', 'Invalid bill object'))
+				return
+			}
 			const existing = this.findBill(projectId, bill.id)
 			if (!existing) {
 				const error = t('cospend', 'Bill {id} not found in the displayed bill list', { id: bill.id })
 				this.notifyActionDone(onDone, { ok: false, projectId, error }, null, error)
 				return
 			}
-			const merged = { ...existing, ...bill }
+			this.warnDroppedFields(bill, EDITABLE_BILL_FIELDS, 'cospend:save-bill')
+			const changes = pickFields(bill, EDITABLE_BILL_FIELDS)
+			// a non-array owerIds would crash applyBillChanges()/editBill()
+			if ('owerIds' in changes && !Array.isArray(changes.owerIds)) {
+				delete changes.owerIds
+			}
+			const merged = { ...existing, ...changes }
 			network.editBill(projectId, merged).then(() => {
 				this.applyBillChanges(projectId, existing, merged)
 				this.notifyActionDone(onDone, { ok: true, projectId, billId: bill.id }, t('cospend', 'Bill saved'), null)

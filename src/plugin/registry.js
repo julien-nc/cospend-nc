@@ -49,6 +49,15 @@ const ID_ENTRY_POINT_TYPES = [
 	'settingsSection',
 ]
 
+// bill fields a plugin may set through the action events and
+// 'cospend:set-bill-values' (see docs/plugins.md); anything else is dropped
+export const EDITABLE_BILL_FIELDS = [
+	'what', 'comment', 'timestamp', 'amount', 'payer_id', 'owerIds',
+	'repeat', 'repeatfreq', 'repeatallactive', 'repeatuntil', 'paymentmodeid', 'categoryid',
+]
+// member fields a plugin may set through 'cospend:save-member'
+export const EDITABLE_MEMBER_FIELDS = ['name', 'userid', 'weight', 'activated', 'color']
+
 let initialized = false
 
 /**
@@ -317,6 +326,24 @@ export function findEntryPoint(pluginId, type, entryPointId = null) {
  */
 export function isPluginElementDefined(tag) {
 	return typeof customElements !== 'undefined' && customElements.get(tag) !== undefined
+}
+
+/**
+ * Copy only the whitelisted fields of a plugin-provided object, so that
+ * unknown keys (e.g. a typo) never reach the app state.
+ *
+ * @param {object} object plugin-provided object
+ * @param {string[]} fields the allowed keys
+ * @return {object} a new object holding the allowed present keys
+ */
+export function pickFields(object, fields) {
+	const picked = {}
+	for (const field of fields) {
+		if (field in object) {
+			picked[field] = object[field]
+		}
+	}
+	return picked
 }
 
 /**

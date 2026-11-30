@@ -14,6 +14,7 @@ use OCP\AppFramework\Db\QBMapper;
 use OCP\DB\Exception;
 use OCP\DB\QueryBuilder\IQueryBuilder;
 use OCP\IDBConnection;
+use SensitiveParameter;
 
 /**
  * Class InvitationMapper
@@ -110,6 +111,31 @@ class InvitationMapper extends QBMapper {
 			->from($this->getTableName())
 			->where($qb->expr()->eq('remote_server_url', $qb->createNamedParameter($remoteServerUrl, IQueryBuilder::PARAM_STR)))
 			->andWhere($qb->expr()->eq('remote_project_id', $qb->createNamedParameter($remoteProjectId, IQueryBuilder::PARAM_STR)))
+			->andWhere($qb->expr()->eq('access_token', $qb->createNamedParameter($accessToken, IQueryBuilder::PARAM_STR)));
+
+		return $this->findEntity($qb);
+	}
+
+	/**
+	 * Does not check any user relation, only that the token is known for this remote server
+	 *
+	 * @param string $remoteServerUrl
+	 * @param string $accessToken
+	 * @return Invitation
+	 * @throws DoesNotExistException
+	 * @throws Exception
+	 * @throws MultipleObjectsReturnedException
+	 */
+	public function getByRemoteServerAndAccessToken(
+		string $remoteServerUrl,
+		#[SensitiveParameter]
+		string $accessToken,
+	): Invitation {
+		$qb = $this->db->getQueryBuilder();
+
+		$qb->select('*')
+			->from($this->getTableName())
+			->where($qb->expr()->eq('remote_server_url', $qb->createNamedParameter($remoteServerUrl, IQueryBuilder::PARAM_STR)))
 			->andWhere($qb->expr()->eq('access_token', $qb->createNamedParameter($accessToken, IQueryBuilder::PARAM_STR)));
 
 		return $this->findEntity($qb);

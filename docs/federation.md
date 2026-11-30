@@ -107,10 +107,9 @@ docker exec julius-nextcloud-1 curl -s -o /dev/null -w '%{http_code}\n' https://
 ```
 
 Note: this is not persisted if the container is recreated (only `docker cp`, no volume).
-Related caveat: core OCM requests honor the system config
-`sharing.federation.allowSelfSignedCertificates`, but cospend's own HTTP calls
-(capabilities pre-flight, federated proxy, avatar proxy) currently do not — see
-`FEDERATION_ISSUES.md`, issue 11.
+All server-to-server HTTP calls (core OCM and cospend's own) honor the system config
+`sharing.federation.allowSelfSignedCertificates`, so installing the CA is the preferred
+setup — but setting that config is a valid alternative.
 
 ### Provisioning
 
@@ -155,4 +154,3 @@ databases (`julius-database-mysql-1`, databases `nextcloud` and `nextcloud2`) an
 - `lib/Middleware/PublicAuthMiddleware.php` — host-side public API auth (token, state, access level)
 - `lib/Controller/FederationController.php` — invitee API (pending invitations, accept, reject, remote avatar)
 - `lib/Notification/Notifier.php` — renders the invitation notification
-- `FEDERATION_ISSUES.md` — review findings and their status

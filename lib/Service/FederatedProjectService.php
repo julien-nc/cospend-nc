@@ -11,6 +11,7 @@ namespace OCA\Cospend\Service;
 use OCA\Cospend\AppInfo\Application;
 use OCA\Cospend\Db\Invitation;
 use OCA\Cospend\Db\InvitationMapper;
+use OCA\Cospend\Exception\CospendBasicException;
 use OCP\App\IAppManager;
 use OCP\AppFramework\Db\DoesNotExistException;
 use OCP\AppFramework\Http;
@@ -20,6 +21,9 @@ use OCP\Http\Client\IClient;
 use OCP\Http\Client\IClientService;
 
 class FederatedProjectService implements IProjectService {
+
+	public const REMOTE_TIMEOUT = 30;
+	public const REMOTE_CONNECT_TIMEOUT = 10;
 
 	private IClient $client;
 	public string $userId;
@@ -57,6 +61,8 @@ class FederatedProjectService implements IProjectService {
 				'Accept' => 'application/json',
 				'OCS-apirequest' => 'true',
 			],
+			'timeout' => self::REMOTE_TIMEOUT,
+			'connect_timeout' => self::REMOTE_CONNECT_TIMEOUT,
 		];
 
 		if (!empty($params)) {
@@ -90,8 +96,13 @@ class FederatedProjectService implements IProjectService {
 		} else {
 			throw new \Exception('Bad HTTP method');
 		}
-		$body = $response->getBody();
-		$parsedBody = json_decode($body, true);
+		$parsedBody = json_decode((string)$response->getBody(), true);
+		if (!is_array($parsedBody) || !isset($parsedBody['ocs']) || !array_key_exists('data', $parsedBody['ocs'])) {
+			throw new CospendBasicException(
+				'Unexpected response from remote server ' . $remoteServerUrl,
+				Http::STATUS_BAD_REQUEST,
+			);
+		}
 		return $parsedBody['ocs']['data'];
 	}
 
@@ -442,8 +453,13 @@ class FederatedProjectService implements IProjectService {
 			'headers' => [
 				'User-Agent' => $this->USER_AGENT,
 			],
+			'timeout' => self::REMOTE_TIMEOUT,
+			'connect_timeout' => self::REMOTE_CONNECT_TIMEOUT,
 		];
 		$response = $this->client->get($url, $options);
+		if ($response->getStatusCode() !== Http::STATUS_OK) {
+			throw new \Exception('Unexpected status code ' . $response->getStatusCode() . ' for remote avatar');
+		}
 		$content = $response->getBody();
 		if ($content === '') {
 			throw new \Exception('No avatar content received');

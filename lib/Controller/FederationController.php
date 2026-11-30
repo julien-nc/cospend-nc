@@ -63,6 +63,7 @@ class FederationController extends OCSController {
 	 * 303: The remote avatar can't be obtained, fallback to a locally generated guest avatar
 	 */
 	#[OpenAPI(scope: OpenAPI::SCOPE_FEDERATION)]
+	#[NoAdminRequired]
 	#[NoCSRFRequired]
 	public function getRemoteUserAvatar(int $size, string $cloudId, bool $darkTheme = false): FileDisplayResponse|RedirectResponse {
 		try {

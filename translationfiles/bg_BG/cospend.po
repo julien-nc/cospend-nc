@@ -3,7 +3,7 @@ msgstr ""
 "Project-Id-Version: moneybuster\n"
 "Report-Msgid-Bugs-To: translations\\@example.com\n"
 "POT-Creation-Date: 2026-02-19 00:32+0100\n"
-"PO-Revision-Date: 2026-02-18 23:33\n"
+"PO-Revision-Date: 2026-12-01 18:26\n"
 "Last-Translator: \n"
 "Language-Team: Bulgarian\n"
 "Language: bg_BG\n"
@@ -105,7 +105,7 @@ msgstr "кръг %1$s"
 #: /home/julien/html/dev/server/apps-extra/cospend/specialAppInfoFakeDummyForL10nScript.php:2
 #: /home/julien/html/dev/server/apps-extra/cospend/specialVueFakeDummyForL10nScript.js:8883
 msgid "Cospend"
-msgstr ""
+msgstr "Cospend"
 
 #: /home/julien/html/dev/server/apps-extra/cospend/lib/Activity/Setting.php:43
 msgid "A Cospend <strong>project</strong> has been shared or unshared"
@@ -961,7 +961,7 @@ msgstr "Натиснете Shift+Enter, за да валидирате"
 #: /home/julien/html/dev/server/apps-extra/cospend/specialVueFakeDummyForL10nScript.js:2323
 #: /home/julien/html/dev/server/apps-extra/cospend/specialVueFakeDummyForL10nScript.js:2325
 msgid "Impossible to duplicate a bill with a disabled payer"
-msgstr "Невъзможно е да се дублира сметка с дезактивиран платец"
+msgstr "Невъзможно е да се дублира сметка с деактивиран платец"
 
 #. TRANSLATORS src/components/BillListItem.vue:60
 #: /home/julien/html/dev/server/apps-extra/cospend/specialVueFakeDummyForL10nScript.js:2323
@@ -1137,7 +1137,7 @@ msgstr "Повече информация за повтарянето на см�
 #. TRANSLATORS src/BillForm.vue:285
 #: /home/julien/html/dev/server/apps-extra/cospend/specialVueFakeDummyForL10nScript.js:2393
 msgid "Frequency"
-msgstr "Честота"
+msgstr "Периодичност"
 
 #. TRANSLATORS src/BillForm.vue:295
 #: /home/julien/html/dev/server/apps-extra/cospend/specialVueFakeDummyForL10nScript.js:2395
@@ -1212,7 +1212,7 @@ msgstr "Режим „Класически + личен“: този режим 
 #. TRANSLATORS src/BillForm.vue:400
 #: /home/julien/html/dev/server/apps-extra/cospend/specialVueFakeDummyForL10nScript.js:2425
 msgid "Custom mode, uneven split: Choose a payer, ignore the bill amount (which is disabled) and enter a custom owed amount for each member who is concerned. Then press \"Create the bills\". Multiple bills will be created. Real life example: One person pays the whole restaurant bill but there are big price differences between what each person ate."
-msgstr "Персонализиран режим, неравномерно разпределен: изберете платец, не отчитайте сумата на сметката (която е дезактивирана) и въведете дължима сума за всеки засегнат член. После натиснете „Създаване на сметки“. Ще бъдат създадени множество сметки. Пример от реалния живот: един плаща цялата сметка в ресторант, но има големи разлики в консумацията на всеки човек."
+msgstr "Персонализиран режим, неравномерно разпределен: изберете платец, не отчитайте сумата на сметката (която е деактивирана) и въведете дължима сума за всеки засегнат член. После натиснете „Създаване на сметки“. Ще бъдат създадени множество сметки. Пример от реалния живот: един плаща цялата сметка в ресторант, но има големи разлики в консумацията на всеки човек."
 
 #. TRANSLATORS src/BillForm.vue:404
 #: /home/julien/html/dev/server/apps-extra/cospend/specialVueFakeDummyForL10nScript.js:2427
@@ -1864,7 +1864,7 @@ msgstr "Няма друга дейност"
 
 #: /home/julien/html/dev/server/apps-extra/cospend/specialVueFakeDummyForL10nScript.js:4190
 msgid "Deactivate"
-msgstr "Дезактивиране"
+msgstr "Деактивиране"
 
 #: /home/julien/html/dev/server/apps-extra/cospend/specialVueFakeDummyForL10nScript.js:4191
 msgid "Reactivate"
@@ -2295,12 +2295,12 @@ msgstr ""
 #. TRANSLATORS src/components/PendingInvitationsModal.vue:27
 #: /home/julien/html/dev/server/apps-extra/cospend/specialVueFakeDummyForL10nScript.js:6051
 msgid "Reject"
-msgstr ""
+msgstr "Отхвърли"
 
 #. TRANSLATORS src/components/PendingInvitationsModal.vue:34
 #: /home/julien/html/dev/server/apps-extra/cospend/specialVueFakeDummyForL10nScript.js:6053
 msgid "Accept"
-msgstr ""
+msgstr "Приемам"
 
 #: /home/julien/html/dev/server/apps-extra/cospend/specialVueFakeDummyForL10nScript.js:6329
 msgid "New member name"
@@ -2342,7 +2342,7 @@ msgstr "Изнасяне на проекта"
 #. TRANSLATORS src/components/SettingsTabSidebar.vue:49
 #: /home/julien/html/dev/server/apps-extra/cospend/specialVueFakeDummyForL10nScript.js:6550
 msgid "Members"
-msgstr "Членове"
+msgstr "Потребители"
 
 #. TRANSLATORS src/components/SettingsTabSidebar.vue:52
 #: /home/julien/html/dev/server/apps-extra/cospend/specialVueFakeDummyForL10nScript.js:6552
@@ -2700,7 +2700,7 @@ msgstr "Плащания на член ежемесечно"
 #. TRANSLATORS src/components/statistics/Statistics.vue:252
 #: /home/julien/html/dev/server/apps-extra/cospend/specialVueFakeDummyForL10nScript.js:8782
 msgid "Monthly spent per member"
-msgstr "Средномесечни харчове на един член"
+msgstr "Средно месечни харчове на един член"
 
 #. TRANSLATORS src/components/statistics/Statistics.vue:259
 #: /home/julien/html/dev/server/apps-extra/cospend/specialVueFakeDummyForL10nScript.js:8784
@@ -2795,7 +2795,7 @@ msgstr ""
 #. TRANSLATORS src/views/AdminSettings.vue:17
 #: /home/julien/html/dev/server/apps-extra/cospend/specialVueFakeDummyForL10nScript.js:8887
 msgid "Only consider past bills to compute balances"
-msgstr ""
+msgstr "Вземайте предвид само минали сметки, за да изчислите салдата"
 
 #. TRANSLATORS src/views/Dashboard.vue:8
 #: /home/julien/html/dev/server/apps-extra/cospend/specialVueFakeDummyForL10nScript.js:9063

@@ -141,6 +141,7 @@ class LocalProjectServiceTest extends TestCase {
 			'superprojS',
 			'tsl',
 			'tdm',
+			'tdmt',
 			'testGetSettlement',
 			'123456',
 			'fedproj',
@@ -1855,6 +1856,49 @@ class LocalProjectServiceTest extends TestCase {
 			$this->assertFalse(true);
 		} catch (CospendBasicException) {
 		}
+
+		$this->localProjectService->deleteProject($projectId);
+	}
+
+	public function testDeleteMemberWithTrashedBills() {
+		$projectId = 'tdmt';
+		$this->createAndPopulateProject($projectId);
+		$member4 = $this->localProjectService->getMemberByName($projectId, 'member4');
+		$idMember4 = $member4['id'];
+		$member5 = $this->localProjectService->createMember($projectId, 'member5');
+		$idMember5 = $member5['id'];
+
+		// give each member a bill of their own and move them to the trash bin
+		$idBill4 = $this->localProjectService->createBill(
+			$projectId, '2019-01-22', 'four', $idMember4, (string)$idMember4, 42.0, Application::FREQUENCY_NO
+		);
+		$this->localProjectService->deleteBill($projectId, $idBill4);
+		$idBill5 = $this->localProjectService->createBill(
+			$projectId, '2019-01-22', 'five', $idMember5, (string)$idMember5, 21.0, Application::FREQUENCY_NO
+		);
+		$this->localProjectService->deleteBill($projectId, $idBill5);
+
+		$trashBills = $this->localProjectService->getBills($projectId, deleted: 1)['bills'];
+		$this->assertCount(2, $trashBills);
+
+		// deleting a member who is only involved in trashed bills must not
+		// hard-delete them, the trashed bills would lose their payer and owers
+		$this->localProjectService->deleteMember($projectId, $idMember4);
+		$member = $this->localProjectService->getMemberById($projectId, $idMember4);
+		$this->assertNotNull($member);
+		$this->assertFalse($member['activated']);
+
+		// same when disabling a member involved in trashed bills
+		$this->localProjectService->editMember($projectId, $idMember5, null, null, null, false);
+		$member = $this->localProjectService->getMemberById($projectId, $idMember5);
+		$this->assertNotNull($member);
+		$this->assertFalse($member['activated']);
+
+		// the trashed bills still reference their members
+		$bill = $this->localProjectService->getBill($projectId, $idBill4);
+		$this->assertSame($idMember4, $bill['payer_id']);
+		$this->assertCount(1, $bill['owers']);
+		$this->assertSame($idMember4, $bill['owers'][0]['id']);
 
 		$this->localProjectService->deleteProject($projectId);
 	}

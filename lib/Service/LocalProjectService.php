@@ -1477,9 +1477,10 @@ class LocalProjectService implements IProjectService {
 		}
 		$member = $dbMember->jsonSerialize();
 		// delete member if it has no bill and we are disabling it
+		// bills in the trash also count, deleting the member would corrupt them
 		if ($member['activated']
 			&& $activated === false
-			&& count($this->memberMapper->getBillIdsOfMember($memberId)) === 0
+			&& count($this->memberMapper->getBillIdsOfMember($memberId, null)) === 0
 		) {
 			$this->memberMapper->delete($dbMember);
 			return null;
@@ -2192,7 +2193,8 @@ class LocalProjectService implements IProjectService {
 		$dbMemberToDelete = $this->memberMapper->getMemberById($projectId, $memberId);
 		if ($dbMemberToDelete !== null) {
 			$memberToDelete = $dbMemberToDelete->jsonSerialize();
-			if (count($this->memberMapper->getBillIdsOfMember($memberId)) === 0) {
+			// trashed bills also count, deleting the member would corrupt them
+			if (count($this->memberMapper->getBillIdsOfMember($memberId, null)) === 0) {
 				$this->memberMapper->delete($dbMemberToDelete);
 			} elseif ($memberToDelete['activated']) {
 				$dbMemberToDelete->setActivated(0);

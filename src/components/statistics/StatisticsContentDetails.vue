@@ -375,7 +375,7 @@
 					:key="mid"
 					:sort-key="mid.toString()"
 					class="avatared centered-cell"
-					:style="'border: 2px solid #' + myGetMemberColor(mid) + ';'">
+					:style="'border-left: 4px solid #' + myGetMemberColor(mid) + ';' + myGetRowTintStyle(mid)">
 					<div class="left-aligned-cell-content">
 						<MemberAvatar
 							:member="members[mid]"

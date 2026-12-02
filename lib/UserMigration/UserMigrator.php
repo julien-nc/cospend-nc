@@ -75,7 +75,8 @@ class UserMigrator implements IMigrator, ISizeEstimationMigrator {
 				$exportFilePath = self::PROJECTS_PATH . '/' . $projectId . '.csv';
 				$content = '';
 				$projectInfo = $this->localProjectService->getProjectInfoWithAccessLevel($projectId, $userId);
-				$bills = $this->localProjectService->getBills($projectId);
+				// include trashed bills so a migration round-trip does not lose them
+				$bills = $this->localProjectService->getBills($projectId, deleted: null);
 				foreach ($this->cospendService->getJsonProject($projectInfo, $bills['bills'] ?? []) as $chunk) {
 					$content .= $chunk;
 				}

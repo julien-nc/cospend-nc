@@ -70,7 +70,7 @@ class ExportProject extends Base {
 		}
 
 		$projectInfo = $this->localProjectService->getProjectInfoWithAccessLevel($projectId, $dbProject->getUserId());
-		$bills = $this->localProjectService->getBills($projectId);
+		$bills = $this->localProjectService->getBills($projectId, deleted: null);
 
 		if ($fsPath !== null) {
 			$result = $this->cospendService->exportCsvProject($projectId, $dbProject->getUserId(), $projectInfo, $bills['bills'] ?? [], $fsPath, true);

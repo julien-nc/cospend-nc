@@ -1590,7 +1590,7 @@ class ApiController extends OCSController {
 	public function exportCsvProject(string $projectId, ?string $name = null): DataResponse {
 		try {
 			$projectInfo = $this->projectService->getProjectInfoWithAccessLevel($projectId, $this->userId);
-			$bills = $this->projectService->getBills($projectId);
+			$bills = $this->projectService->getBills($projectId, deleted: null);
 			$result = $this->cospendService->exportCsvProject($projectId, $this->userId, $projectInfo, $bills['bills'], $name);
 		} catch (CospendBasicException $e) {
 			return new DataResponse($e->data, Http::STATUS_BAD_REQUEST);

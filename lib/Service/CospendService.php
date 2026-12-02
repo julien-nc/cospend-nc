@@ -795,7 +795,8 @@ class CospendService {
 
 					if (!$userFolder->nodeExists($outPath . '/' . $exportName)) {
 						$projectInfo = $this->localProjectService->getProjectInfoWithAccessLevel($dbProjectId, $uid);
-						$bills = $this->localProjectService->getBills($dbProjectId);
+						// include trashed bills so auto-export keeps a full project backup
+						$bills = $this->localProjectService->getBills($dbProjectId, deleted: null);
 						$this->exportCsvProject($dbProjectId, $uid, $projectInfo, $bills['bills'] ?? [], $exportName);
 					}
 				}

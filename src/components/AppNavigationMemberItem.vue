@@ -42,8 +42,7 @@
 				:title="balanceCounter"
 				:raw="true" />
 		</template>
-		<template v-if="maintenerAccess || pluginMemberActions.length > 0"
-			#actions>
+		<template #actions>
 			<NcActionButton v-if="maintenerAccess"
 				@click="onMenuColorClick">
 				<template #icon>

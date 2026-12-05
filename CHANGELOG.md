@@ -4,6 +4,12 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](http://keepachangelog.com/)
 and this project adheres to [Semantic Versioning](http://semver.org/).
 
+## Unreleased
+
+### Fixed
+
+- Honor the "Only consider past bills to compute balances" admin setting in the project settlement and the statistics global balances, so all balances agree on whether future bills count (idea and report by @AkshayRao27 [#425](https://github.com/julien-nc/cospend-nc/issues/425))
+
 ## 4.4.0 – 2026-11-30
 
 ### Added

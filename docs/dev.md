@@ -25,6 +25,12 @@ This bit us in the past (see [issue #103](https://github.com/julien-nc/cospend-n
 
 The `FixAutoincrementSequences` repair step (registered in `appinfo/info.xml`) runs on every app update and raises the autoincrement sequence of every Cospend table when it is below the max id. If you write a migration that copies rows with explicit ids, don't drop the source tables before the copy has succeeded, and let the repair step handle the sequence.
 
+# Bill list filters and federation
+
+The bill list API (`getBills` in `ApiController`, `PublicApiController` and `OldApiController`) supports optional filter query params (`payerId`, `categoryId`, `paymentModeId`, `memberId`, `searchTerm`, ...). To add one: thread it through `LocalProjectService::getBills` -> `BillMapper` (bills query and `countBills` so pagination counts stay correct) and forward it in `FederatedProjectService::getBills`.
+
+For federated projects the filters are proxied to the server hosting the project. `FederatedProjectService` forwards the query params generically, and a remote server running an older Cospend simply ignores unknown params, so new filters degrade gracefully (no filtering instead of an error) without any version handshake.
+
 # Public API
 
 Plan was to make Cospend public API strictly identical to [IHateMoney API](https://ihatemoney.readthedocs.io/en/latest/api.html) but there is a restriction i couldn't bypass : the authentication system. IHateMoney uses the basic HTTP authentication, just like Nextcloud user authentication. So, to get a guest access to a Cospend project, this type of authentication was first rejected by Nextcloud user auth system and then accepted by Cospend with a huge latency.

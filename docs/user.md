@@ -98,6 +98,13 @@ Just provide a user name and that's it. Member is added with a weight of 1 and i
 
 Pretty simple too. Press the "new bill" button. Fill all fields and press the "Save bill" button.
 
+# <a id='s4-1' />Filter the bill list
+
+The bill list can be filtered with the search field and the "Filters" button on top of the list.
+You can filter by category, by payment mode and by member.
+The member filter shows the bills the selected member paid or is among the owers of.
+Filters also apply to the trash bin view.
+
 # <a id='s5' />Project statistics
 
 The filters on top of the statistics page apply to all the statistics charts and tables.

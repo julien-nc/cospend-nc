@@ -736,12 +736,13 @@ class ApiController extends OCSController {
 	 * @param string $projectId
 	 * @param list<int> $billIds
 	 * @param bool $moveToTrash
-	 * @return DataResponse<Http::STATUS_OK, '', array{}>|DataResponse<Http::STATUS_NOT_FOUND|Http::STATUS_FAILED_DEPENDENCY, array<string, string>, array{}>
+	 * @return DataResponse<Http::STATUS_OK, '', array{}>|DataResponse<Http::STATUS_FORBIDDEN|Http::STATUS_NOT_FOUND|Http::STATUS_FAILED_DEPENDENCY, array<string, string>, array{}>
 	 * @throws DoesNotExistException
 	 * @throws Exception
 	 * @throws MultipleObjectsReturnedException
 	 *
 	 * 200: Bills were successfully deleted
+	 * 403: Deleting bills is not allowed on this project
 	 * 404: The bill was not found
 	 */
 	#[NoAdminRequired]
@@ -755,6 +756,9 @@ class ApiController extends OCSController {
 		} catch (ClientException $e) {
 			return $this->getResponseFromClientException($e);
 		} catch (CospendBasicException $e) {
+			if ($e->getCode() === Http::STATUS_FORBIDDEN) {
+				return new DataResponse($e->data, Http::STATUS_FORBIDDEN);
+			}
 			return new DataResponse($e->data, Http::STATUS_NOT_FOUND);
 		}
 	}

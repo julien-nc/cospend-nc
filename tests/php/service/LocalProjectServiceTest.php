@@ -147,6 +147,7 @@ class LocalProjectServiceTest extends TestCase {
 			'tpbo',
 			'123456',
 			'fedproj',
+			'delforb',
 		];
 		foreach ($projIds as $projId) {
 			try {
@@ -2079,6 +2080,72 @@ class LocalProjectServiceTest extends TestCase {
 			}
 		}
 		return null;
+	}
+
+	public function testLegacyDeleteBillForbiddenReturns403() {
+		$app = new Application();
+		$c = $app->getContainer();
+		$oldApiController = new OldApiController(
+			Application::APP_ID,
+			$this->createMock(IRequest::class),
+			$c->get(IL10N::class),
+			$c->get(BillMapper::class),
+			$c->get(ProjectMapper::class),
+			$c->get(LocalProjectService::class),
+			$c->get(ActivityManager::class),
+			'test'
+		);
+
+		$projectId = 'delforb';
+		$resp = $this->apiController->createProject($projectId, 'DelForb');
+		$this->assertEquals(Http::STATUS_OK, $resp->getStatus(), json_encode($resp->getData()));
+		$member = $this->localProjectService->createMember($projectId, 'bobby');
+		$billId = $this->localProjectService->createBill(
+			$projectId, '2019-01-22', 'boomerang', $member['id'], (string)$member['id'], 22.5, Application::FREQUENCY_NO
+		);
+		$this->assertGreaterThan(0, $billId);
+		$share = $this->localProjectService->createPublicShare($projectId, 'test');
+		$token = $share['userid'];
+
+		// disable bill deletion in the project
+		$resp = $this->apiController->editProject($projectId, null, null, null, true);
+		$this->assertEquals(Http::STATUS_OK, $resp->getStatus());
+
+		// deleting a bill while deletion is disabled must be reported
+		// with 403, not 404, on every legacy delete endpoint
+		$resp = $oldApiController->apiDeleteBill($token, $billId);
+		$this->assertEquals(Http::STATUS_FORBIDDEN, $resp->getStatus());
+		$this->assertEquals(['error' => 'project deletion is disabled'], $resp->getData());
+
+		$resp = $oldApiController->apiDeleteBills($token, [$billId]);
+		$this->assertEquals(Http::STATUS_FORBIDDEN, $resp->getStatus());
+
+		$resp = $oldApiController->apiPrivDeleteBill($projectId, $billId);
+		$this->assertEquals(Http::STATUS_FORBIDDEN, $resp->getStatus());
+
+		// same rule for the authenticated bulk endpoint
+		$billId2 = $this->localProjectService->createBill(
+			$projectId, '2019-01-23', 'second bill', $member['id'], (string)$member['id'], 12.3, Application::FREQUENCY_NO
+		);
+		$this->assertGreaterThan(0, $billId2);
+		$resp = $this->apiController->deleteBills($projectId, [$billId2]);
+		$this->assertEquals(Http::STATUS_FORBIDDEN, $resp->getStatus());
+
+		// once deletion is allowed again, the same requests go through
+		$resp = $this->apiController->editProject($projectId, null, null, null, false);
+		$this->assertEquals(Http::STATUS_OK, $resp->getStatus());
+
+		$resp = $oldApiController->apiDeleteBill($token, $billId);
+		$this->assertEquals(Http::STATUS_OK, $resp->getStatus());
+
+		$resp = $oldApiController->apiDeleteBills($token, [$billId]);
+		$this->assertEquals(Http::STATUS_OK, $resp->getStatus());
+
+		// the bill was moved to the trash then deleted for good by the
+		// previous calls: deleting it again is reported as missing
+		$resp = $oldApiController->apiPrivDeleteBill($projectId, $billId);
+		$this->assertEquals(Http::STATUS_NOT_FOUND, $resp->getStatus());
+		$this->assertEquals(['error' => 'not found'], $resp->getData());
 	}
 
 	public function testGetProjectInfoNotFound() {

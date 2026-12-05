@@ -578,6 +578,11 @@ class OldApiController extends ApiController {
 				);
 			}
 			return new DataResponse('OK');
+		} catch (CospendBasicException $e) {
+			if ($e->getCode() === Http::STATUS_FORBIDDEN) {
+				return new DataResponse($e->data, Http::STATUS_FORBIDDEN);
+			}
+			return new DataResponse($e->data, Http::STATUS_NOT_FOUND);
 		} catch (\Throwable $e) {
 			return new DataResponse('', Http::STATUS_NOT_FOUND);
 		}
@@ -608,6 +613,11 @@ class OldApiController extends ApiController {
 						['share_label' => $shareLabel],
 					);
 				}
+			} catch (CospendBasicException $e) {
+				if ($e->getCode() === Http::STATUS_FORBIDDEN) {
+					return new DataResponse($e->data, Http::STATUS_FORBIDDEN);
+				}
+				return new DataResponse($e->data, Http::STATUS_NOT_FOUND);
 			} catch (\Throwable $e) {
 				return new DataResponse('', Http::STATUS_NOT_FOUND);
 			}
@@ -636,6 +646,11 @@ class OldApiController extends ApiController {
 		try {
 			$this->localProjectService->deleteBill($projectId, $billid, false, $moveToTrash, true);
 			return new DataResponse('OK');
+		} catch (CospendBasicException $e) {
+			if ($e->getCode() === Http::STATUS_FORBIDDEN) {
+				return new DataResponse($e->data, Http::STATUS_FORBIDDEN);
+			}
+			return new DataResponse($e->data, Http::STATUS_NOT_FOUND);
 		} catch (\Throwable $e) {
 			return new DataResponse('', Http::STATUS_NOT_FOUND);
 		}

@@ -250,7 +250,7 @@ class PageController extends Controller {
 			$info = $this->projectService->getLinkShareInfoFromShareToken($token);
 			// if the token is good and no password (or it matches the share one)
 			if (!is_null($info['projectid'] ?? null)
-				&& (is_null($info['password'] ?? null) || $password === $info['password'])
+				&& (is_null($info['password'] ?? null) || ($password !== null && hash_equals($info['password'], $password)))
 			) {
 				$this->initialStateService->provideInitialState('projectid', $token);
 				$this->initialStateService->provideInitialState('password', $password);

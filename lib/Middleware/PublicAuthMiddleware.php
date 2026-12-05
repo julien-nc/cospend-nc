@@ -64,7 +64,7 @@ class PublicAuthMiddleware extends Middleware {
 					$paramToken, $paramPassword, 'federation share not accepted'
 				);
 			}
-			if ($share->getType() === Share::TYPE_PUBLIC_LINK && $share->getPassword() !== null && $paramPassword !== $share->getPassword()) {
+			if ($share->getType() === Share::TYPE_PUBLIC_LINK && $share->getPassword() !== null && ($paramPassword === null || !hash_equals($share->getPassword(), $paramPassword))) {
 				throw new CospendPublicAuthNotValidException(
 					$this->l->t('Project password is invalid'), Http::STATUS_UNAUTHORIZED,
 					$paramToken, $paramPassword, 'invalid link password'

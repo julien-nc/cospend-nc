@@ -34,9 +34,10 @@
 				:size="24"
 				:force-is-no-user="project.federated" />
 		</template>
-		<template v-if="inNavigation && !(cospend.hideOwnBalance && member.userid && isCurrentUser(member.userid))"
+		<template v-if="inNavigation"
 			#counter>
-			<NcCounterBubble :class="balanceClass"
+			<NcCounterBubble v-if="!(cospend.hideOwnBalance && member.userid && isCurrentUser(member.userid))"
+				:class="balanceClass"
 				:count="balanceCounter"
 				:title="balanceCounter"
 				:raw="true" />

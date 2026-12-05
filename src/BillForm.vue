@@ -2002,6 +2002,20 @@ button {
 			margin-top: 6px;
 		}
 	}
+	// the NcSelect built-in labels of those fields render taller than the
+	// manual labels of the other fields, anchor the icon to the bottom of
+	// the field (which is the bottom of the select) instead of guessing
+	// the label height
+	&.bill-payer,
+	&.bill-payment-mode,
+	&.bill-category {
+		.icon {
+			align-self: flex-end;
+			margin-top: 0;
+			// centers the 20px icon on the 40px select
+			margin-bottom: 10px;
+		}
+	}
 	.select {
 		flex-grow: 1;
 	}

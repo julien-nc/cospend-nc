@@ -16,4 +16,5 @@ export const defaultState = {
 	useTime: true,
 	activity_enabled: false,
 	showMyBalance: false,
+	hideOwnBalance: false,
 }

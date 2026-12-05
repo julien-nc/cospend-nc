@@ -6,7 +6,8 @@
 	<NcSelect
 		:model-value="selectedPmItem"
 		class="pmMultiSelect"
-		:aria-label-combobox="t('cospend', 'Payment mode selector')"
+		:input-label="inputLabel"
+		:aria-label-combobox="inputLabel ? undefined : t('cospend', 'Payment mode selector')"
 		label="displayName"
 		:disabled="disabled"
 		:clearable="false"
@@ -29,6 +30,10 @@ export default {
 		disabled: {
 			type: Boolean,
 			default: false,
+		},
+		inputLabel: {
+			type: String,
+			default: null,
 		},
 		placeholder: {
 			type: String,

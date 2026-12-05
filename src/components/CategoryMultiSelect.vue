@@ -6,7 +6,8 @@
 	<NcSelect
 		:model-value="selectedCategoryItem"
 		class="categoryMultiSelect"
-		:aria-label-combobox="t('cospend', 'Category selector')"
+		:input-label="inputLabel"
+		:aria-label-combobox="inputLabel ? undefined : t('cospend', 'Category selector')"
 		label="displayName"
 		:disabled="disabled"
 		:clearable="false"
@@ -29,6 +30,10 @@ export default {
 		disabled: {
 			type: Boolean,
 			default: false,
+		},
+		inputLabel: {
+			type: String,
+			default: null,
 		},
 		placeholder: {
 			type: String,

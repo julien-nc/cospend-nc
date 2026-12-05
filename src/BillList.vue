@@ -115,17 +115,20 @@
 						<CategoryMultiSelect
 							:value="selectedCategoryFilter"
 							:categories="sortedFilterCategories"
+							:input-label="t('cospend', 'Category')"
 							:placeholder="t('cospend', 'Select a category')"
 							@input="onFilterCategoryChange" />
 						<PaymentModeMultiSelect
 							:value="selectedPaymentModeFilter"
 							:payment-modes="sortedFilterPms"
+							:input-label="t('cospend', 'Payment mode')"
 							:placeholder="t('cospend', 'Select a payment mode')"
 							@input="onFilterPaymentModeChange" />
 						<MemberMultiSelect
 							:value="selectedMemberFilter"
 							:project-id="projectId"
 							:members="sortedFilterMembers"
+							:input-label="t('cospend', 'Member (who paid or for whom the bill was payed)')"
 							:placeholder="t('cospend', 'Select a member')"
 							@input="onFilterMemberChange" />
 					</div>

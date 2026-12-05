@@ -17,6 +17,14 @@ and run this in cospend directory:
 npm run serve
 ```
 
+# Database migrations and autoincrement sequences
+
+A migration that copies rows into a table with an autoincrement id by inserting explicit ids must not assume the id sequence is updated: PostgreSQL only advances the sequence on automatic inserts, so the sequence can end up below the max id and the next automatic insert fails with a primary key violation. MySQL and SQLite raise the counter on explicit id inserts, but their counter can also end up too low after a database dump import.
+
+This bit us in the past (see [issue #103](https://github.com/julien-nc/cospend-nc/issues/103)): after the categories and payment modes tables were renamed, the rows were copied with explicit ids and, on some installations, no new category or payment mode could be created anymore.
+
+The `FixAutoincrementSequences` repair step (registered in `appinfo/info.xml`) runs on every app update and raises the autoincrement sequence of every Cospend table when it is below the max id. If you write a migration that copies rows with explicit ids, don't drop the source tables before the copy has succeeded, and let the repair step handle the sequence.
+
 # Public API
 
 Plan was to make Cospend public API strictly identical to [IHateMoney API](https://ihatemoney.readthedocs.io/en/latest/api.html) but there is a restriction i couldn't bypass : the authentication system. IHateMoney uses the basic HTTP authentication, just like Nextcloud user authentication. So, to get a guest access to a Cospend project, this type of authentication was first rejected by Nextcloud user auth system and then accepted by Cospend with a huge latency.

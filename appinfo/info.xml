@@ -30,6 +30,7 @@
     <repair-steps>
         <post-migration>
             <step>OCA\Cospend\Migration\CleanupUserMembers</step>
+            <step>OCA\Cospend\Migration\FixAutoincrementSequences</step>
         </post-migration>
     </repair-steps>
 	<settings>

@@ -6,6 +6,10 @@ and this project adheres to [Semantic Versioning](http://semver.org/).
 
 ## Unreleased
 
+### Added
+
+- Add a member filter to the bill list filter block: it shows the bills the selected member paid or is among the owers of, applied server-side so it works with pagination on large bill lists @julien-nc [#411](https://github.com/julien-nc/cospend-nc/issues/411)
+
 ### Fixed
 
 - Fix Cospend autoincrement sequences that are below the max id (broken by migrations copying rows with explicit ids), making it impossible to create new categories, payment modes or bills on some databases @julien-nc [#103](https://github.com/julien-nc/cospend-nc/issues/103)

@@ -544,6 +544,7 @@ class PublicApiController extends OCSController {
 	 * @param int|null $includeBillId
 	 * @param string|null $searchTerm
 	 * @param int|null $deleted
+	 * @param int|null $memberId bills this member paid or is among the owers of
 	 * @return DataResponse<Http::STATUS_OK, array{nb_bills: int, allBillIds: list<int>, timestamp: int, bills: list<CospendBill>}, array{}>
 	 * @throws Exception
 	 */
@@ -556,26 +557,26 @@ class PublicApiController extends OCSController {
 	public function publicGetBills(
 		string $token, ?int $lastChanged = null, ?int $offset = 0, ?int $limit = null, bool $reverse = false,
 		?int $payerId = null, ?int $categoryId = null, ?int $paymentModeId = null, ?int $includeBillId = null,
-		?string $searchTerm = null, ?int $deleted = 0,
+		?string $searchTerm = null, ?int $deleted = 0, ?int $memberId = null,
 	): DataResponse {
 		if ($limit) {
 			$bills = $this->billMapper->getBillsWithLimit(
 				$this->projectId, null, null,
 				null, $paymentModeId, $categoryId, null, null,
-				$lastChanged, $limit, $reverse, $offset, $payerId, $includeBillId, $searchTerm, $deleted
+				$lastChanged, $limit, $reverse, $offset, $payerId, $includeBillId, $searchTerm, $deleted, $memberId
 			);
 		} else {
 			$bills = $this->billMapper->getBillsClassic(
 				$this->projectId, null, null,
 				null, $paymentModeId, $categoryId, null, null,
-				$lastChanged, null, $reverse, $payerId, $deleted
+				$lastChanged, null, $reverse, $payerId, $deleted, $memberId
 			);
 		}
 		$billIds = $this->billMapper->getAllBillIds($this->projectId, $deleted);
 		$ts = (new DateTime())->getTimestamp();
 		$result = [
 			'nb_bills' => $this->billMapper->countBills(
-				$this->projectId, $payerId, $categoryId, $paymentModeId, $deleted
+				$this->projectId, $payerId, $categoryId, $paymentModeId, $deleted, $memberId
 			),
 			'bills' => $bills,
 			'allBillIds' => $billIds,

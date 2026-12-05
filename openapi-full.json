@@ -4993,6 +4993,17 @@
                         }
                     },
                     {
+                        "name": "memberId",
+                        "in": "query",
+                        "description": "bills this member paid or is among the owers of",
+                        "schema": {
+                            "type": "integer",
+                            "format": "int64",
+                            "nullable": true,
+                            "default": null
+                        }
+                    },
+                    {
                         "name": "OCS-APIRequest",
                         "in": "header",
                         "description": "Required to be true for the API request to pass",
@@ -7318,6 +7329,17 @@
                             "format": "int64",
                             "nullable": true,
                             "default": 0
+                        }
+                    },
+                    {
+                        "name": "memberId",
+                        "in": "query",
+                        "description": "bills this member paid or is among the owers of",
+                        "schema": {
+                            "type": "integer",
+                            "format": "int64",
+                            "nullable": true,
+                            "default": null
                         }
                     },
                     {

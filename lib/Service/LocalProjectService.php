@@ -971,23 +971,23 @@ class LocalProjectService implements IProjectService {
 	public function getBills(
 		string $projectId, ?int $lastChanged = null, ?int $offset = 0, ?int $limit = null, bool $reverse = false,
 		?int $payerId = null, ?int $categoryId = null, ?int $paymentModeId = null, ?int $includeBillId = null,
-		?string $searchTerm = null, ?int $deleted = 0,
+		?string $searchTerm = null, ?int $deleted = 0, ?int $memberId = null,
 	): array {
 		if ($limit) {
 			$bills = $this->billMapper->getBillsWithLimit(
 				$projectId, null, null, null, $paymentModeId, $categoryId, null, null,
-				$lastChanged, $limit, $reverse, $offset, $payerId, $includeBillId, $searchTerm, $deleted
+				$lastChanged, $limit, $reverse, $offset, $payerId, $includeBillId, $searchTerm, $deleted, $memberId
 			);
 		} else {
 			$bills = $this->billMapper->getBillsClassic(
 				$projectId, null, null, null, $paymentModeId, $categoryId, null, null,
-				$lastChanged, null, $reverse, $payerId, $deleted
+				$lastChanged, null, $reverse, $payerId, $deleted, $memberId
 			);
 		}
 		$billIds = $this->billMapper->getAllBillIds($projectId, $deleted);
 		$ts = (new DateTime())->getTimestamp();
 		return [
-			'nb_bills' => $this->billMapper->countBills($projectId, $payerId, $categoryId, $paymentModeId, $deleted),
+			'nb_bills' => $this->billMapper->countBills($projectId, $payerId, $categoryId, $paymentModeId, $deleted, $memberId),
 			'bills' => $bills,
 			'allBillIds' => $billIds,
 			'timestamp' => $ts,

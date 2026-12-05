@@ -773,6 +773,7 @@ class ApiController extends OCSController {
 	 * @param int|null $includeBillId
 	 * @param string|null $searchTerm
 	 * @param int|null $deleted
+	 * @param int|null $memberId bills this member paid or is among the owers of
 	 * @return DataResponse<Http::STATUS_OK, array{nb_bills: int, allBillIds: list<int>, timestamp: int, bills: list<CospendBill>}, array{}>|DataResponse<Http::STATUS_FAILED_DEPENDENCY, array<string, string>, array{}>
 	 */
 	#[NoAdminRequired]
@@ -782,13 +783,13 @@ class ApiController extends OCSController {
 	public function getBills(
 		string $projectId, ?int $lastChanged = null, ?int $offset = 0, ?int $limit = null, bool $reverse = false,
 		?int $payerId = null, ?int $categoryId = null, ?int $paymentModeId = null, ?int $includeBillId = null,
-		?string $searchTerm = null, ?int $deleted = 0,
+		?string $searchTerm = null, ?int $deleted = 0, ?int $memberId = null,
 	): DataResponse {
 		try {
 			return new DataResponse(
 				$this->projectService->getBills(
 					$projectId, $lastChanged, $offset, $limit, $reverse, $payerId, $categoryId,
-					$paymentModeId, $includeBillId, $searchTerm, $deleted
+					$paymentModeId, $includeBillId, $searchTerm, $deleted, $memberId
 				)
 			);
 		} catch (ClientException $e) {

@@ -38,9 +38,11 @@
 					:trashbin-enabled="trashbinEnabled"
 					:selected-category-id-filter="selectedCategoryFilter"
 					:selected-payment-mode-id-filter="selectedPaymentModeFilter"
+					:selected-member-id-filter="selectedMemberFilter"
 					@reset-filters="onResetFilters"
 					@set-category-filter="onSetCategoryFilter"
 					@set-paymentmode-filter="onSetPaymentModeFilter"
+					@set-member-filter="onSetMemberFilter"
 					@load-more-bills="loadMoreBills"
 					@items-deleted="onBillsDeleted"
 					@multi-bill-edit="onMultiBillEdit"
@@ -256,6 +258,7 @@ export default {
 			filterQuery: null,
 			selectedCategoryFilter: null,
 			selectedPaymentModeFilter: null,
+			selectedMemberFilter: null,
 			isSidebarOpen: false,
 			activeSidebarTab: 'sharing',
 			selectedMemberId: null,
@@ -925,6 +928,7 @@ export default {
 		onResetFilters() {
 			this.selectedCategoryFilter = null
 			this.selectedPaymentModeFilter = null
+			this.selectedMemberFilter = null
 			this.onFilterChange()
 		},
 		onSetCategoryFilter(catId) {
@@ -933,6 +937,10 @@ export default {
 		},
 		onSetPaymentModeFilter(pmId) {
 			this.selectedPaymentModeFilter = pmId
+			this.onFilterChange()
+		},
+		onSetMemberFilter(memberId) {
+			this.selectedMemberFilter = memberId
 			this.onFilterChange()
 		},
 		onFilterChange() {
@@ -1293,6 +1301,7 @@ export default {
 			this.selectedMemberId = null
 			this.selectedCategoryFilter = null
 			this.selectedPaymentModeFilter = null
+			this.selectedMemberFilter = null
 			if (restoreSelectedBill) {
 				this.getBills(projectId, this.cospend.restoredCurrentBillId, false, this.trashbinEnabled)
 			} else {
@@ -1534,10 +1543,11 @@ export default {
 			this.billsLoading = true
 			const catFilter = this.selectedCategoryFilter
 			const pmFilter = this.selectedPaymentModeFilter
+			const memberFilter = this.selectedMemberFilter
 			const searchTerm = this.filterQuery
 			return network.getBills(
 				projectId, 0, 50, this.selectedMemberId,
-				catFilter, pmFilter, selectBillId, searchTerm, deleted,
+				catFilter, pmFilter, selectBillId, searchTerm, deleted, memberFilter,
 			).then((response) => {
 				const responseData = response.data.ocs.data
 				this.updateProjectInfo(projectId).then(() => {
@@ -1580,10 +1590,11 @@ export default {
 		loadMoreBills(projectId, state, deleted = false) {
 			const catFilter = this.selectedCategoryFilter
 			const pmFilter = this.selectedPaymentModeFilter
+			const memberFilter = this.selectedMemberFilter
 			const searchTerm = this.filterQuery
 			network.getBills(
 				projectId, this.billLists[projectId].length, 20, this.selectedMemberId,
-				catFilter, pmFilter, null, searchTerm, deleted,
+				catFilter, pmFilter, null, searchTerm, deleted, memberFilter,
 			).then((response) => {
 				const responseData = response.data.ocs.data
 				// update number of filtered bills

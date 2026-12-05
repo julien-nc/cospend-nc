@@ -229,25 +229,25 @@ class OldApiController extends ApiController {
 	public function apiv3GetBills(
 		string $token, ?int $lastchanged = null, ?int $offset = 0, ?int $limit = null, bool $reverse = false,
 		?int $payerId = null, ?int $categoryId = null, ?int $paymentModeId = null, ?int $includeBillId = null,
-		?string $searchTerm = null, ?int $deleted = 0,
+		?string $searchTerm = null, ?int $deleted = 0, ?int $memberId = null,
 	): DataResponse {
 		$publicShareInfo = $this->localProjectService->getLinkShareInfoFromShareToken($token);
 		if ($limit) {
 			$bills = $this->billMapper->getBillsWithLimit(
 				$publicShareInfo['projectid'], null, null,
 				null, $paymentModeId, $categoryId, null, null,
-				$lastchanged, $limit, $reverse, $offset, $payerId, $includeBillId, $searchTerm, $deleted
+				$lastchanged, $limit, $reverse, $offset, $payerId, $includeBillId, $searchTerm, $deleted, $memberId
 			);
 		} else {
 			$bills = $this->billMapper->getBillsClassic(
 				$publicShareInfo['projectid'], null, null,
 				null, $paymentModeId, $categoryId, null, null,
-				$lastchanged, null, $reverse, $payerId, $deleted
+				$lastchanged, null, $reverse, $payerId, $deleted, $memberId
 			);
 		}
 		$result = [
 			'nb_bills' => $this->billMapper->countBills(
-				$publicShareInfo['projectid'], $payerId, $categoryId, $paymentModeId, $deleted
+				$publicShareInfo['projectid'], $payerId, $categoryId, $paymentModeId, $deleted, $memberId
 			),
 			'bills' => $bills,
 		];

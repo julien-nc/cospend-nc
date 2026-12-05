@@ -151,7 +151,7 @@ class FederatedProjectService implements IProjectService {
 	public function getBills(
 		string $projectId, ?int $lastChanged = null, ?int $offset = 0, ?int $limit = null, bool $reverse = false,
 		?int $payerId = null, ?int $categoryId = null, ?int $paymentModeId = null, ?int $includeBillId = null,
-		?string $searchTerm = null, ?int $deleted = 0,
+		?string $searchTerm = null, ?int $deleted = 0, ?int $memberId = null,
 	): array {
 		$params = [
 			'lastChanged' => $lastChanged,
@@ -164,6 +164,7 @@ class FederatedProjectService implements IProjectService {
 			'includeBillId' => $includeBillId,
 			'searchTerm' => $searchTerm,
 			'deleted' => $deleted,
+			'memberId' => $memberId,
 		];
 		return $this->request($projectId, 'api/v1/public/projects/{token}/{password}/bills', $params);
 	}

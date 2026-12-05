@@ -1549,13 +1549,11 @@ class LocalProjectServiceTest extends TestCase {
 		$result = $this->localProjectService->createProject('Numeric project', '123456', null, 'test');
 		$this->assertEquals('123456', $result['id']);
 
-		$projectNames = $this->localProjectService->getProjectNames('test');
-		$projectIds = array_keys($projectNames);
-		$this->assertContains(123456, $projectIds);
-
+		// numerical string project IDs become int array keys (PHP behavior),
+		// but getLocalProjects must return them as strings
 		$projects = $this->localProjectService->getLocalProjects('test');
 		$this->assertCount(1, $projects);
-		$this->assertEquals('123456', $projects[0]['id']);
+		$this->assertSame('123456', $projects[0]['id']);
 		$this->assertEquals('Numeric project', $projects[0]['name']);
 	}
 

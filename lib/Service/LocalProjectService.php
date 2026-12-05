@@ -1910,12 +1910,12 @@ class LocalProjectService implements IProjectService {
 	 * @throws \OCP\DB\Exception
 	 */
 	public function getLocalProjects(string $userId): array {
-		$projectIds = array_keys($this->getProjectNames($userId));
+		// numerical string project IDs become int array keys, cast them back to string
+		$projectIds = array_map('strval', array_keys($this->getProjectNames($userId)));
 
 		// get the projects
 		$projects = [];
 		foreach ($projectIds as $projectId) {
-			$projectId = (string)$projectId;
 			$projects[] = $this->getProjectInfoWithAccessLevel($projectId, $userId);
 		}
 

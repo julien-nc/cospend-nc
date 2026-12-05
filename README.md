@@ -75,7 +75,7 @@ If you'd like to support the creation and maintenance of this software, consider
 
 ## Known issues
 
-* ...
+* If a mobile client shows "Can't find the server", your IP might be blocked by brute force protection after failed connection attempts. See the [admin documentation](https://github.com/julien-nc/cospend-nc/blob/main/docs/admin.md#brute-force-protection-and-mobile-clients).
 
 Any feedback will be appreciated.
 

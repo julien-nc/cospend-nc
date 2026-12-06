@@ -150,6 +150,7 @@ class LocalProjectServiceTest extends TestCase {
 			'fedproj',
 			'delforb',
 			'billleni',
+			'commentlen',
 		];
 		foreach ($projIds as $projId) {
 			try {

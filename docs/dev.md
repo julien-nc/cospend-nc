@@ -43,3 +43,34 @@ So the only differences between IHateMoney API and Cospend API are :
 That's it.
 
 Detailed API description will come later.
+
+The full OCS API (authenticated and public link access) is documented with the
+[Nextcloud OpenAPI extractor](https://github.com/nextcloud/openapi-extractor) and can be browsed with the
+OCS API Viewer Nextcloud app. On error, the reason is given in the OCS meta `message` field.
+
+### Creating a bill with the OCS API
+
+When creating a bill, the required fields are `amount`, `payer`, `payedFor`, and a `date` (format `YYYY-MM-DD`)
+or a `timestamp` in seconds. `payedFor` is a comma-separated list of member IDs the bill is paid for.
+An empty `repeat` value (`""` or `null`) is accepted and means "never repeat".
+
+Here is a minimal example for a project accessed with a public share link, using a JSON body:
+
+```bash
+curl -X POST 'https://mynextcloud.org/ocs/v2.php/apps/cospend/api/v1/public/projects/<shareToken>/<password>/bills' \
+    -H 'OCS-APIRequest: true' \
+    -H 'Content-Type: application/json' \
+    -d '{"date": "2026-12-06", "what": "Groceries", "payer": 1, "payedFor": "1,2", "amount": 38.5}'
+```
+
+For a project accessed with a Nextcloud user login, use basic authentication and the authenticated route:
+
+```bash
+curl -u 'username:password' -X POST 'https://mynextcloud.org/ocs/v2.php/apps/cospend/api/v1/projects/<projectId>/bills' \
+    -H 'OCS-APIRequest: true' \
+    -H 'Content-Type: application/json' \
+    -d '{"date": "2026-12-06", "what": "Groceries", "payer": 1, "payedFor": "1,2", "amount": 38.5}'
+```
+
+On success the response data contains the created bill ID. On failure, the HTTP status is 400 and the OCS
+meta `message` contains the reason (for example `Invalid date (22.10.2026), expected YYYY-MM-DD format`).

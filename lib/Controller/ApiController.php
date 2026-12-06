@@ -27,6 +27,7 @@ use OCP\AppFramework\Http;
 use OCP\AppFramework\Http\Attribute\NoAdminRequired;
 use OCP\AppFramework\Http\Attribute\OpenAPI;
 use OCP\AppFramework\Http\DataResponse;
+use OCP\AppFramework\OCS\OCSBadRequestException;
 use OCP\AppFramework\OCSController;
 use OCP\Constants;
 use OCP\DB\Exception;
@@ -467,7 +468,10 @@ class ApiController extends OCSController {
 	 * @param string|null $comment
 	 * @param int|null $repeatFreq
 	 * @param int|null $deleted
-	 * @return DataResponse<Http::STATUS_OK, int, array{}>|DataResponse<Http::STATUS_BAD_REQUEST|Http::STATUS_FAILED_DEPENDENCY, array<string, string>, array{}>
+	 * @return DataResponse<Http::STATUS_OK, int, array{}>|DataResponse<Http::STATUS_FAILED_DEPENDENCY, array<string, string>, array{}>
+	 *
+	 * 200: The bill was successfully edited
+	 * @throws OCSBadRequestException Invalid bill data, the reason is given in the OCS meta message
 	 * @throws DoesNotExistException
 	 * @throws Exception
 	 * @throws MultipleObjectsReturnedException
@@ -493,7 +497,7 @@ class ApiController extends OCSController {
 		} catch (ClientException $e) {
 			return $this->getResponseFromClientException($e);
 		} catch (CospendBasicException $e) {
-			return new DataResponse($e->data, Http::STATUS_BAD_REQUEST);
+			throw new OCSBadRequestException($e->getResponseMessage());
 		}
 	}
 
@@ -517,7 +521,10 @@ class ApiController extends OCSController {
 	 * @param string|null $comment
 	 * @param int|null $repeatFreq
 	 * @param int|null $deleted
-	 * @return DataResponse<Http::STATUS_OK, list<int>, array{}>|DataResponse<Http::STATUS_BAD_REQUEST|Http::STATUS_FAILED_DEPENDENCY, array<string, string>, array{}>
+	 * @return DataResponse<Http::STATUS_OK, list<int>, array{}>|DataResponse<Http::STATUS_FAILED_DEPENDENCY, array<string, string>, array{}>
+	 *
+	 * 200: The bills were successfully edited
+	 * @throws OCSBadRequestException Invalid bill data, the reason is given in the OCS meta message
 	 * @throws Exception
 	 */
 	#[NoAdminRequired]
@@ -542,7 +549,7 @@ class ApiController extends OCSController {
 		} catch (ClientException $e) {
 			return $this->getResponseFromClientException($e);
 		} catch (CospendBasicException $e) {
-			return new DataResponse($e->data, Http::STATUS_BAD_REQUEST);
+			throw new OCSBadRequestException($e->getResponseMessage());
 		}
 		return new DataResponse($billIds);
 	}
@@ -638,21 +645,24 @@ class ApiController extends OCSController {
 	 * Create a bill
 	 *
 	 * @param string $projectId
-	 * @param string|null $date
-	 * @param string|null $what
-	 * @param int|null $payer
-	 * @param string|null $payedFor
-	 * @param float|null $amount
-	 * @param string|null $repeat
-	 * @param string|null $paymentMode
-	 * @param int|null $paymentModeId
-	 * @param int|null $categoryId
-	 * @param int $repeatAllActive
-	 * @param string|null $repeatUntil
-	 * @param int|null $timestamp
-	 * @param string|null $comment
-	 * @param int|null $repeatFreq
-	 * @return DataResponse<Http::STATUS_OK, int, array{}>|DataResponse<Http::STATUS_BAD_REQUEST|Http::STATUS_FAILED_DEPENDENCY, array<string, string>, array{}>
+	 * @param string|null $date Date of the bill, format YYYY-MM-DD. Required if `timestamp` is not provided
+	 * @param string|null $what Description of the bill
+	 * @param int|null $payer Member ID of the payer
+	 * @param string|null $payedFor Comma-separated list of member IDs the bill is paid for, for example `1,2,3`
+	 * @param float|null $amount Amount paid by the payer
+	 * @param string|null $repeat How the bill repeats, one of: n (never), d (daily), w (weekly), b (bi-weekly), s (semi-monthly), m (monthly), y (yearly)
+	 * @param string|null $paymentMode Legacy payment mode ID (single letter)
+	 * @param int|null $paymentModeId Payment mode ID
+	 * @param int|null $categoryId Category ID
+	 * @param int $repeatAllActive 1 to automatically include new active members in the repetition
+	 * @param string|null $repeatUntil Date until which the bill repeats, format YYYY-MM-DD
+	 * @param int|null $timestamp Alternative to `date`, UNIX timestamp in seconds
+	 * @param string|null $comment Additional comment for the bill
+	 * @param int|null $repeatFreq Repetition frequency, related to the `repeat` value
+	 * @return DataResponse<Http::STATUS_OK, int, array{}>|DataResponse<Http::STATUS_FAILED_DEPENDENCY, array<string, string>, array{}>
+	 *
+	 * 200: The bill was successfully created
+	 * @throws OCSBadRequestException Invalid bill data, the reason is given in the OCS meta message
 	 * @throws Exception
 	 */
 	#[NoAdminRequired]
@@ -675,7 +685,7 @@ class ApiController extends OCSController {
 		} catch (ClientException $e) {
 			return $this->getResponseFromClientException($e);
 		} catch (CospendBasicException $e) {
-			return new DataResponse($e->data, Http::STATUS_BAD_REQUEST);
+			throw new OCSBadRequestException($e->getResponseMessage());
 		}
 	}
 

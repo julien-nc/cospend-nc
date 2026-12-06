@@ -23,4 +23,23 @@ class CospendBasicException extends \Exception {
 		}
 		parent::__construct($message, $code);
 	}
+
+	/**
+	 * A plain text message describing the error, to be displayed to API clients
+	 */
+	public function getResponseMessage(): string {
+		if (isset($this->data['error']) && is_string($this->data['error'])) {
+			return $this->data['error'];
+		}
+		if (isset($this->data['message']) && is_string($this->data['message'])) {
+			return $this->data['message'];
+		}
+		$parts = [];
+		foreach ($this->data as $key => $value) {
+			if (is_scalar($value)) {
+				$parts[] = ((string)$key) . ': ' . ((string)$value);
+			}
+		}
+		return $parts === [] ? $this->message : implode(' - ', $parts);
+	}
 }

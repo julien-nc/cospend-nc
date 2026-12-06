@@ -21,6 +21,7 @@ use OCA\Cospend\Db\ShareMapper;
 use OCA\Cospend\Exception\CospendBasicException;
 use OCP\AppFramework\Db\DoesNotExistException;
 use OCP\AppFramework\Http;
+use OCP\AppFramework\OCS\OCSBadRequestException;
 use OCP\Files\IRootFolder;
 use OCP\IAppConfig;
 use OCP\IGroupManager;
@@ -148,6 +149,7 @@ class LocalProjectServiceTest extends TestCase {
 			'123456',
 			'fedproj',
 			'delforb',
+			'billleni',
 		];
 		foreach ($projIds as $projId) {
 			try {
@@ -1563,6 +1565,69 @@ class LocalProjectServiceTest extends TestCase {
 		$this->assertEquals(Http::STATUS_OK, $status);
 		$data = $resp->getData();
 		$this->assertEquals('DELETED', $data['message'] ?? '');
+	}
+
+	public function testCreateBillLeniency(): void {
+		$result = $this->localProjectService->createProject('BillLeni', 'billleni', null, 'toto');
+		$this->assertEquals('billleni', $result['id']);
+		$idMember1 = $this->localProjectService->createMember('billleni', 'bob')['id'];
+		$idMember2 = $this->localProjectService->createMember('billleni', 'alice')['id'];
+
+		// empty repeat value is accepted and means "never repeat"
+		$idBill = $this->localProjectService->createBill(
+			'billleni', '2026-12-06', 'diner', $idMember1, (string)$idMember2, 10.0, ''
+		);
+		$bill = $this->billMapper->getBill('billleni', $idBill);
+		$this->assertEquals(Application::FREQUENCY_NO, $bill['repeat']);
+
+		// millisecond timestamps are normalized to seconds on creation
+		$seconds = 1765000000;
+		$idBill = $this->localProjectService->createBill(
+			'billleni', null, 'diner', $idMember1, (string)$idMember2, 10.0, 'n',
+			null, null, null, 0, null, $seconds * 1000
+		);
+		$bill = $this->billMapper->getBill('billleni', $idBill);
+		$this->assertEquals($seconds, $bill['timestamp']);
+
+		// millisecond timestamps are normalized to seconds on edit
+		$this->localProjectService->editBill(
+			'billleni', $idBill, null, null, null, null, null, null,
+			null, null, null, null, null, $seconds * 1000
+		);
+		$bill = $this->billMapper->getBill('billleni', $idBill);
+		$this->assertEquals($seconds, $bill['timestamp']);
+
+		// invalid repeat value error mentions the allowed values
+		try {
+			$this->localProjectService->createBill(
+				'billleni', '2026-12-06', 'diner', $idMember1, (string)$idMember2, 10.0, 'zzz'
+			);
+			$this->fail('expected CospendBasicException');
+		} catch (CospendBasicException $e) {
+			$this->assertStringContainsString('Invalid repeat value', $e->getMessage());
+			$this->assertStringContainsString(Application::FREQUENCY_NO, $e->getMessage());
+		}
+
+		// invalid date error mentions the expected format
+		try {
+			$this->localProjectService->createBill(
+				'billleni', '22.12.2026', 'diner', $idMember1, (string)$idMember2, 10.0, 'n'
+			);
+			$this->fail('expected CospendBasicException');
+		} catch (CospendBasicException $e) {
+			$this->assertStringContainsString('YYYY-MM-DD', $e->getMessage());
+		}
+
+		// the controller maps bill validation errors to OCSBadRequestException,
+		// the reason is then visible in the OCS meta message
+		try {
+			$this->apiController->createBill(
+				'billleni', '22.12.2026', 'diner', $idMember1, (string)$idMember2, 10.0, 'n'
+			);
+			$this->fail('expected OCSBadRequestException');
+		} catch (OCSBadRequestException $e) {
+			$this->assertStringContainsString('YYYY-MM-DD', $e->getMessage());
+		}
 	}
 
 	public function testGetLocalProjectsWithNumericalProjectId(): void {

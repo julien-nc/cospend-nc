@@ -4610,78 +4610,92 @@
                                     "date": {
                                         "type": "string",
                                         "nullable": true,
-                                        "default": null
+                                        "default": null,
+                                        "description": "Date of the bill, format YYYY-MM-DD. Required if `timestamp` is not provided"
                                     },
                                     "what": {
                                         "type": "string",
                                         "nullable": true,
-                                        "default": null
+                                        "default": null,
+                                        "description": "Description of the bill"
                                     },
                                     "payer": {
                                         "type": "integer",
                                         "format": "int64",
                                         "nullable": true,
-                                        "default": null
+                                        "default": null,
+                                        "description": "Member ID of the payer"
                                     },
                                     "payedFor": {
                                         "type": "string",
                                         "nullable": true,
-                                        "default": null
+                                        "default": null,
+                                        "description": "Comma-separated list of member IDs the bill is paid for, for example `1,2,3`"
                                     },
                                     "amount": {
                                         "type": "number",
                                         "format": "double",
                                         "nullable": true,
-                                        "default": null
+                                        "default": null,
+                                        "description": "Amount paid by the payer"
                                     },
                                     "repeat": {
                                         "type": "string",
                                         "nullable": true,
-                                        "default": null
+                                        "default": null,
+                                        "description": "How the bill repeats, one of: n (never), d (daily), w (weekly), b (bi-weekly), s (semi-monthly), m (monthly), y (yearly)"
                                     },
                                     "paymentMode": {
                                         "type": "string",
                                         "nullable": true,
-                                        "default": null
+                                        "default": null,
+                                        "description": "Legacy payment mode ID (single letter)"
                                     },
                                     "paymentModeId": {
                                         "type": "integer",
                                         "format": "int64",
                                         "nullable": true,
-                                        "default": null
+                                        "default": null,
+                                        "description": "Payment mode ID"
                                     },
                                     "categoryId": {
                                         "type": "integer",
                                         "format": "int64",
                                         "nullable": true,
-                                        "default": null
+                                        "default": null,
+                                        "description": "Category ID"
                                     },
                                     "repeatAllActive": {
                                         "type": "integer",
                                         "format": "int64",
-                                        "default": 0
+                                        "default": 0,
+                                        "description": "1 to automatically include new active members in the repetition"
                                     },
                                     "repeatUntil": {
                                         "type": "string",
                                         "nullable": true,
-                                        "default": null
+                                        "default": null,
+                                        "description": "Date until which the bill repeats, format YYYY-MM-DD"
                                     },
                                     "timestamp": {
                                         "type": "integer",
                                         "format": "int64",
                                         "nullable": true,
-                                        "default": null
+                                        "default": null,
+                                        "description": "Alternative to `date`, UNIX timestamp in seconds"
                                     },
                                     "comment": {
                                         "type": "string",
                                         "nullable": true,
-                                        "default": null
+                                        "default": null,
+                                        "description": "Additional comment for the bill"
                                     },
                                     "repeatFreq": {
                                         "type": "integer",
                                         "format": "int64",
                                         "nullable": true,
-                                        "default": null
+                                        "default": null,
+                                        "description": "Repetition frequency, related to the `repeat` value"
                                     }
                                 }
                             }
@@ -4723,7 +4737,7 @@
                 ],
                 "responses": {
                     "200": {
-                        "description": "",
+                        "description": "The bill was successfully created",
                         "content": {
                             "application/json": {
                                 "schema": {
@@ -4745,39 +4759,6 @@
                                                 "data": {
                                                     "type": "integer",
                                                     "format": "int64"
-                                                }
-                                            }
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                    },
-                    "400": {
-                        "description": "",
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "type": "object",
-                                    "required": [
-                                        "ocs"
-                                    ],
-                                    "properties": {
-                                        "ocs": {
-                                            "type": "object",
-                                            "required": [
-                                                "meta",
-                                                "data"
-                                            ],
-                                            "properties": {
-                                                "meta": {
-                                                    "$ref": "#/components/schemas/OCSMeta"
-                                                },
-                                                "data": {
-                                                    "type": "object",
-                                                    "additionalProperties": {
-                                                        "type": "string"
-                                                    }
                                                 }
                                             }
                                         }
@@ -4812,6 +4793,34 @@
                                                         "type": "string"
                                                     }
                                                 }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "Invalid bill data, the reason is given in the OCS meta message",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "required": [
+                                        "ocs"
+                                    ],
+                                    "properties": {
+                                        "ocs": {
+                                            "type": "object",
+                                            "required": [
+                                                "meta",
+                                                "data"
+                                            ],
+                                            "properties": {
+                                                "meta": {
+                                                    "$ref": "#/components/schemas/OCSMeta"
+                                                },
+                                                "data": {}
                                             }
                                         }
                                     }
@@ -5528,7 +5537,7 @@
                 ],
                 "responses": {
                     "200": {
-                        "description": "",
+                        "description": "The bills were successfully edited",
                         "content": {
                             "application/json": {
                                 "schema": {
@@ -5552,39 +5561,6 @@
                                                     "items": {
                                                         "type": "integer",
                                                         "format": "int64"
-                                                    }
-                                                }
-                                            }
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                    },
-                    "400": {
-                        "description": "",
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "type": "object",
-                                    "required": [
-                                        "ocs"
-                                    ],
-                                    "properties": {
-                                        "ocs": {
-                                            "type": "object",
-                                            "required": [
-                                                "meta",
-                                                "data"
-                                            ],
-                                            "properties": {
-                                                "meta": {
-                                                    "$ref": "#/components/schemas/OCSMeta"
-                                                },
-                                                "data": {
-                                                    "type": "object",
-                                                    "additionalProperties": {
-                                                        "type": "string"
                                                     }
                                                 }
                                             }
@@ -5620,6 +5596,34 @@
                                                         "type": "string"
                                                     }
                                                 }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "Invalid bill data, the reason is given in the OCS meta message",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "required": [
+                                        "ocs"
+                                    ],
+                                    "properties": {
+                                        "ocs": {
+                                            "type": "object",
+                                            "required": [
+                                                "meta",
+                                                "data"
+                                            ],
+                                            "properties": {
+                                                "meta": {
+                                                    "$ref": "#/components/schemas/OCSMeta"
+                                                },
+                                                "data": {}
                                             }
                                         }
                                     }
@@ -6242,7 +6246,7 @@
                 ],
                 "responses": {
                     "200": {
-                        "description": "",
+                        "description": "The bill was successfully edited",
                         "content": {
                             "application/json": {
                                 "schema": {
@@ -6264,39 +6268,6 @@
                                                 "data": {
                                                     "type": "integer",
                                                     "format": "int64"
-                                                }
-                                            }
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                    },
-                    "400": {
-                        "description": "",
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "type": "object",
-                                    "required": [
-                                        "ocs"
-                                    ],
-                                    "properties": {
-                                        "ocs": {
-                                            "type": "object",
-                                            "required": [
-                                                "meta",
-                                                "data"
-                                            ],
-                                            "properties": {
-                                                "meta": {
-                                                    "$ref": "#/components/schemas/OCSMeta"
-                                                },
-                                                "data": {
-                                                    "type": "object",
-                                                    "additionalProperties": {
-                                                        "type": "string"
-                                                    }
                                                 }
                                             }
                                         }
@@ -6331,6 +6302,34 @@
                                                         "type": "string"
                                                     }
                                                 }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "Invalid bill data, the reason is given in the OCS meta message",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "required": [
+                                        "ocs"
+                                    ],
+                                    "properties": {
+                                        "ocs": {
+                                            "type": "object",
+                                            "required": [
+                                                "meta",
+                                                "data"
+                                            ],
+                                            "properties": {
+                                                "meta": {
+                                                    "$ref": "#/components/schemas/OCSMeta"
+                                                },
+                                                "data": {}
                                             }
                                         }
                                     }
@@ -7022,77 +7021,91 @@
                                     "date": {
                                         "type": "string",
                                         "nullable": true,
-                                        "default": null
+                                        "default": null,
+                                        "description": "Date of the bill, format YYYY-MM-DD. Required if `timestamp` is not provided"
                                     },
                                     "what": {
                                         "type": "string",
                                         "nullable": true,
-                                        "default": null
+                                        "default": null,
+                                        "description": "Description of the bill"
                                     },
                                     "payer": {
                                         "type": "integer",
                                         "format": "int64",
                                         "nullable": true,
-                                        "default": null
+                                        "default": null,
+                                        "description": "Member ID of the payer"
                                     },
                                     "payedFor": {
                                         "type": "string",
                                         "nullable": true,
-                                        "default": null
+                                        "default": null,
+                                        "description": "Comma-separated list of member IDs the bill is paid for, for example `1,2,3`"
                                     },
                                     "amount": {
                                         "type": "number",
                                         "format": "double",
                                         "nullable": true,
-                                        "default": null
+                                        "default": null,
+                                        "description": "Amount paid by the payer"
                                     },
                                     "repeat": {
                                         "type": "string",
-                                        "default": "n"
+                                        "default": "n",
+                                        "description": "How the bill repeats, one of: n (never), d (daily), w (weekly), b (bi-weekly), s (semi-monthly), m (monthly), y (yearly)"
                                     },
                                     "paymentMode": {
                                         "type": "string",
                                         "nullable": true,
-                                        "default": null
+                                        "default": null,
+                                        "description": "Legacy payment mode ID (single letter)"
                                     },
                                     "paymentModeId": {
                                         "type": "integer",
                                         "format": "int64",
                                         "nullable": true,
-                                        "default": null
+                                        "default": null,
+                                        "description": "Payment mode ID"
                                     },
                                     "categoryId": {
                                         "type": "integer",
                                         "format": "int64",
                                         "nullable": true,
-                                        "default": null
+                                        "default": null,
+                                        "description": "Category ID"
                                     },
                                     "repeatAllActive": {
                                         "type": "integer",
                                         "format": "int64",
-                                        "default": 0
+                                        "default": 0,
+                                        "description": "1 to automatically include new active members in the repetition"
                                     },
                                     "repeatUntil": {
                                         "type": "string",
                                         "nullable": true,
-                                        "default": null
+                                        "default": null,
+                                        "description": "Date until which the bill repeats, format YYYY-MM-DD"
                                     },
                                     "timestamp": {
                                         "type": "integer",
                                         "format": "int64",
                                         "nullable": true,
-                                        "default": null
+                                        "default": null,
+                                        "description": "Alternative to `date`, UNIX timestamp in seconds"
                                     },
                                     "comment": {
                                         "type": "string",
                                         "nullable": true,
-                                        "default": null
+                                        "default": null,
+                                        "description": "Additional comment for the bill"
                                     },
                                     "repeatFreq": {
                                         "type": "integer",
                                         "format": "int64",
                                         "nullable": true,
-                                        "default": null
+                                        "default": null,
+                                        "description": "Repetition frequency, related to the `repeat` value"
                                     }
                                 }
                             }
@@ -7143,7 +7156,7 @@
                 ],
                 "responses": {
                     "200": {
-                        "description": "",
+                        "description": "The bill was successfully created",
                         "content": {
                             "application/json": {
                                 "schema": {
@@ -7174,7 +7187,7 @@
                         }
                     },
                     "400": {
-                        "description": "",
+                        "description": "Invalid bill data, the reason is given in the OCS meta message",
                         "content": {
                             "application/json": {
                                 "schema": {
@@ -7193,17 +7206,7 @@
                                                 "meta": {
                                                     "$ref": "#/components/schemas/OCSMeta"
                                                 },
-                                                "data": {
-                                                    "type": "object",
-                                                    "required": [
-                                                        "error"
-                                                    ],
-                                                    "properties": {
-                                                        "error": {
-                                                            "type": "string"
-                                                        }
-                                                    }
-                                                }
+                                                "data": {}
                                             }
                                         }
                                     }
@@ -7804,7 +7807,7 @@
                 ],
                 "responses": {
                     "200": {
-                        "description": "",
+                        "description": "The bills were successfully edited",
                         "content": {
                             "application/json": {
                                 "schema": {
@@ -7838,7 +7841,7 @@
                         }
                     },
                     "400": {
-                        "description": "",
+                        "description": "Invalid bill data, the reason is given in the OCS meta message",
                         "content": {
                             "application/json": {
                                 "schema": {
@@ -7857,12 +7860,7 @@
                                                 "meta": {
                                                     "$ref": "#/components/schemas/OCSMeta"
                                                 },
-                                                "data": {
-                                                    "type": "object",
-                                                    "additionalProperties": {
-                                                        "type": "string"
-                                                    }
-                                                }
+                                                "data": {}
                                             }
                                         }
                                     }
@@ -8512,7 +8510,7 @@
                 ],
                 "responses": {
                     "200": {
-                        "description": "",
+                        "description": "The bill was successfully edited",
                         "content": {
                             "application/json": {
                                 "schema": {
@@ -8543,7 +8541,7 @@
                         }
                     },
                     "400": {
-                        "description": "",
+                        "description": "Invalid bill data, the reason is given in the OCS meta message",
                         "content": {
                             "application/json": {
                                 "schema": {
@@ -8562,12 +8560,7 @@
                                                 "meta": {
                                                     "$ref": "#/components/schemas/OCSMeta"
                                                 },
-                                                "data": {
-                                                    "type": "object",
-                                                    "additionalProperties": {
-                                                        "type": "string"
-                                                    }
-                                                }
+                                                "data": {}
                                             }
                                         }
                                     }

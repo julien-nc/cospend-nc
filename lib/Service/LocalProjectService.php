@@ -61,6 +61,9 @@ use OCP\Security\ISecureRandom;
  */
 class LocalProjectService implements IProjectService {
 
+	// beyond this (year 5138 in seconds), a received timestamp is considered to be in milliseconds
+	private const MAX_TIMESTAMP_IN_SECONDS = 100000000000;
+
 	public array $defaultCategories;
 	public array $defaultPaymentModes;
 	private array $hardCodedCategoryNames;
@@ -983,6 +986,18 @@ class LocalProjectService implements IProjectService {
 	}
 
 	/**
+	 * Timestamps sent by clients are expected in seconds, but some clients
+	 * (JS Date.now()) send milliseconds. Values corresponding to a year
+	 * beyond 5138 cannot be intentional, so treat them as milliseconds.
+	 */
+	private function normalizeTimestamp(?int $timestamp): ?int {
+		if ($timestamp !== null && $timestamp > self::MAX_TIMESTAMP_IN_SECONDS) {
+			$timestamp = intdiv($timestamp, 1000);
+		}
+		return $timestamp;
+	}
+
+	/**
 	 * @param string $projectId
 	 * @param string|null $date
 	 * @param string|null $what
@@ -1019,11 +1034,13 @@ class LocalProjectService implements IProjectService {
 			$this->paymentModes = $this->getCategoriesOrPaymentModes($projectId, false);
 		}
 
-		if ($repeat === null || $repeat === '' || strlen($repeat) !== 1) {
-			throw new CospendBasicException('Invalid repeat value (' . $repeat . ')', Http::STATUS_BAD_REQUEST);
-		} elseif (!in_array($repeat, Application::FREQUENCIES)) {
-			throw new CospendBasicException('Invalid repeat frequency value (' . $repeat . ')', Http::STATUS_BAD_REQUEST);
+		if ($repeat === null || $repeat === '') {
+			// clients send an empty repeat value for non-repeating bills
+			$repeat = Application::FREQUENCY_NO;
+		} elseif (strlen($repeat) !== 1 || !in_array($repeat, Application::FREQUENCIES, true)) {
+			throw new CospendBasicException('Invalid repeat value (' . $repeat . '), should be one of: ' . implode(', ', Application::FREQUENCIES), Http::STATUS_BAD_REQUEST);
 		}
+		$timestamp = $this->normalizeTimestamp($timestamp);
 		if ($repeatUntil !== null && $repeatUntil === '') {
 			$repeatUntil = null;
 		}
@@ -1034,7 +1051,7 @@ class LocalProjectService implements IProjectService {
 			} else {
 				$datetime = DateTime::createFromFormat('Y-m-d', $date);
 				if ($datetime === false) {
-					throw new CospendBasicException('Invalid date', Http::STATUS_BAD_REQUEST);
+					throw new CospendBasicException('Invalid date (' . $date . '), expected YYYY-MM-DD format', Http::STATUS_BAD_REQUEST);
 				}
 				$dateTs = $datetime->getTimestamp();
 			}
@@ -2285,15 +2302,16 @@ class LocalProjectService implements IProjectService {
 		// validate params
 
 		if ($repeat !== null && $repeat !== '') {
-			if (!in_array($repeat, Application::FREQUENCIES)) {
+			if (!in_array($repeat, Application::FREQUENCIES, true)) {
 				throw new CospendBasicException('', Http::STATUS_BAD_REQUEST, ['repeat' => $this->l10n->t('Invalid value')]);
 			}
 		}
 
+		$timestamp = $this->normalizeTimestamp($timestamp);
 		if ($timestamp === null && $date !== null && $date !== '') {
 			$datetime = DateTime::createFromFormat('Y-m-d', $date);
 			if ($datetime === false) {
-				throw new CospendBasicException('', Http::STATUS_BAD_REQUEST, ['date' => $this->l10n->t('Invalid value')]);
+				throw new CospendBasicException('', Http::STATUS_BAD_REQUEST, ['date' => $this->l10n->t('Invalid value, expected YYYY-MM-DD format')]);
 			}
 		}
 

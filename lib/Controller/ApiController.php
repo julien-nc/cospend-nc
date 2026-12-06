@@ -838,6 +838,11 @@ class ApiController extends OCSController {
 		?int $payerId = null, ?int $categoryId = null, ?int $paymentModeId = null, ?int $includeBillId = null,
 		?string $searchTerm = null, ?int $deleted = 0, ?int $memberId = null,
 	): DataResponse {
+		// Nextcloud core already rejects limit values outside [1, 500] in the request dispatcher,
+		// keep the cap as a safety net in case that core behavior changes
+		if ($limit !== null) {
+			$limit = min($limit, 500);
+		}
 		try {
 			return new DataResponse(
 				$this->projectService->getBills(

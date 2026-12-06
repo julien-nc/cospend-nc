@@ -10,6 +10,7 @@
 * [Create a bill](#s4)
 * [Project statistics](#s5)
 * [Settle the project](#s6)
+* [Use a member as a shared bank account or cash pot :bank: ?](#s7)
 
 # <a id='s1' />Introduction
 
@@ -59,7 +60,7 @@ A member can also be a sub-group of persons. For example, if Alice and Bob are a
 
 For example if Roger, with a weight of 1, pays a 30 euros bill which concerns Robert and "Alice & Bob", the balance of Roger is going up of 30. The bill concerns Roger (weight = 1) and "Alice & Bob" (weight = 2). The sum of the members weight is 3, this means we have to split the bill in 3 shares. Roger will owe 1 share (10 euros) and "Alice & Bob" will owe 2 shares (20 euros).
 
-A member can also have a weight of 0. It then consumes no share of the bills it is concerned by: it never owes anything, but it is still credited the whole amount when it is the payer. This is handy to represent a money holder which is not a real group member, for example a shared bank account which pays the group's bills but should never be refunded, or a member who collects money from outside the group (gifts, street shows, etc.). To credit such a member, set it as the bill payer and include it among the owers.
+A member can also have a weight of 0. It then consumes no share of the bills it is concerned by: it never owes anything, but it is still credited the whole amount when it is the payer. This is handy to represent a money holder which is not a real group member, for example a shared bank account which pays the group's bills but should never be refunded, or a member who collects money from outside the group (gifts, street shows, etc.). To credit such a member, set it as the bill payer and include it among the owers. See [Use a member as a shared bank account or cash pot](#s7) for a detailed example.
 
 If all the owers of a bill have a weight of 0, the bill is split evenly between them, as if they all had a weight of 1.
 
@@ -116,3 +117,61 @@ The filters on top of the statistics page apply to all the statistics charts and
 # <a id='s6' />Settle the project
 
 This feature gives you an optimal project settlement/reimbursement plan to put everyone's balance back to 0.
+
+# <a id='s7' />Use a member as a shared bank account or cash pot :bank: ?
+
+Some groups don't pay bills from personal pockets. The money sits in a shared place: a joint bank account, a cash box, an envelope. Bills are paid from there, and members top it up from time to time.
+
+You can represent this shared place with a member having a weight of 0 and keep tracking who owes what to the group.
+
+## The pot member's balance
+
+Create a member named "Bank" (or "Cash pot") with a weight of 0.
+
+Its balance has a special meaning: **the bank member's balance is the opposite of what is actually in the pot.**
+
+* bank balance = -100 => the pot contains 100
+* bank balance = 0 => the pot is empty
+
+This is because a balance is what a member owes to the group, and the pot always holds the group's money.
+
+## Putting money in the pot
+
+When a member puts money in the pot (deposit, refill), create a bill with this member as payer and the bank as the only ower:
+
+* bill "Alice's deposit": payer = Alice, amount = 100, ower = Bank
+
+Alice's balance goes up (she paid in) and the bank's balance goes down: the pot now holds her money.
+
+## Paying a bill from the pot
+
+When the pot pays for the group, create a normal bill with the bank as payer and the real members as owers. Ticking the bank in the owers is harmless, it will owe nothing (weight 0):
+
+* bill "Rent": payer = Bank, amount = 100, owers = Alice, Bob
+
+Each ower owes their share of the rent to the pot, and the bank's balance goes back up: the pot shrank by 100.
+
+## A full example
+
+| bill | payer | amount | owers | Bank balance | Alice | Bob | actually in the pot |
+|---|---|---|---|---|---|---|---|
+| (start) | | | | 0 | 0 | 0 | 0 |
+| Alice's deposit | Alice | 100 | Bank | -100 | +100 | 0 | 100 |
+| Bob's deposit | Bob | 100 | Bank | -200 | +100 | +100 | 200 |
+| Rent | Bank | 100 | Alice, Bob | -100 | +50 | +50 | 100 |
+
+How to read it: the pot contains 100, which is the opposite of the bank's -100 balance. Alice put 100 in and consumed 50 of rent, so she still has 50 of credit in the pot. Bob is in the same situation. A negative balance for a real member would mean they consumed more than they put in and must top the pot up.
+
+Settlement suggestions involving the bank member are not reimbursements between people: "Bank pays Alice 50" simply means Alice can withdraw 50 from the pot, and "Alice pays Bank 50" means Alice should put 50 in.
+
+## What not to do
+
+Do not create a bill "paid by the bank, for everybody" to say that the pot contains 200. This makes the bank a creditor: the members would owe 200 they already put in, and the bank's balance would no longer reflect the pot contents.
+
+Only use bills paid by the bank for money that actually leaves the pot to pay for the group.
+
+## Money coming from outside
+
+Sometimes money appears in the pot without a member putting it in: a gift, show income, collective subsidies. Such a windfall belongs to the group, so record it as if each member had deposited their share: one bill per member, payer = the member, ower = the bank, amount = their share. The bank's balance keeps matching the pot contents, and each member temporarily carries their share as credit, which the bills paid by the pot will consume.
+
+If you prefer not to split the windfall between members, simply don't record it and only record the bills it pays for, refilling the pot with regular deposits afterwards. The bank's balance then only tracks the recorded flows.

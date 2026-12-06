@@ -4985,12 +4985,14 @@
                     {
                         "name": "limit",
                         "in": "query",
-                        "description": "Maximum number of returned bills",
+                        "description": "Maximum number of returned bills, capped to 500",
                         "schema": {
                             "type": "integer",
                             "format": "int64",
                             "nullable": true,
-                            "default": null
+                            "default": null,
+                            "minimum": 1,
+                            "maximum": 500
                         }
                     },
                     {
@@ -7396,12 +7398,14 @@
                     {
                         "name": "limit",
                         "in": "query",
-                        "description": "Maximum number of returned bills",
+                        "description": "Maximum number of returned bills, capped to 500",
                         "schema": {
                             "type": "integer",
                             "format": "int64",
                             "nullable": true,
-                            "default": null
+                            "default": null,
+                            "minimum": 1,
+                            "maximum": 500
                         }
                     },
                     {

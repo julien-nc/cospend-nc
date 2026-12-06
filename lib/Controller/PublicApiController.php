@@ -578,7 +578,7 @@ class PublicApiController extends OCSController {
 	 * @param string $token Project share token
 	 * @param int|null $lastChanged Only return bills whose last changed timestamp is after this UNIX timestamp
 	 * @param int|null $offset Offset of the first returned bill in the filtered list
-	 * @param int|null $limit Maximum number of returned bills
+	 * @param int<1, 500>|null $limit Maximum number of returned bills, capped to 500
 	 * @param bool $reverse Reverse the bill order, from oldest to newest instead of newest to oldest
 	 * @param int|null $payerId Filter bills paid by this member ID
 	 * @param int|null $categoryId Filter bills with this category ID

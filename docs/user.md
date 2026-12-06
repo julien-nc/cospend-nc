@@ -59,6 +59,10 @@ A member can also be a sub-group of persons. For example, if Alice and Bob are a
 
 For example if Roger, with a weight of 1, pays a 30 euros bill which concerns Robert and "Alice & Bob", the balance of Roger is going up of 30. The bill concerns Roger (weight = 1) and "Alice & Bob" (weight = 2). The sum of the members weight is 3, this means we have to split the bill in 3 shares. Roger will owe 1 share (10 euros) and "Alice & Bob" will owe 2 shares (20 euros).
 
+A member can also have a weight of 0. It then consumes no share of the bills it is concerned by: it never owes anything, but it is still credited the whole amount when it is the payer. This is handy to represent a money holder which is not a real group member, for example a shared bank account which pays the group's bills but should never be refunded, or a member who collects money from outside the group (gifts, street shows, etc.). To credit such a member, set it as the bill payer and include it among the owers.
+
+If all the owers of a bill have a weight of 0, the bill is split evenly between them, as if they all had a weight of 1.
+
 It seems simple enough to do it intuitively with a small example but it gets really complicated for a bigger one. Let the tool do the job. :eyeglasses:
 
 ## <a id='s1-4' />What is a bill :dollar: ?

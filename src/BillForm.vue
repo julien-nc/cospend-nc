@@ -849,11 +849,18 @@ export default {
 				this.myBill.owerIds.forEach((mid) => {
 					weightSum += this.members[mid].weight
 				})
-				oneWeight = amount / weightSum
-				this.myBill.owerIds.forEach((mid) => {
-					owerVal = oneWeight * this.members[mid].weight
-					result[mid] = owerVal.toFixed(2)
-				})
+				if (weightSum === 0) {
+					// all owers have a 0 weight, fall back to an even split
+					this.myBill.owerIds.forEach((mid) => {
+						result[mid] = (amount / nbOwers).toFixed(2)
+					})
+				} else {
+					oneWeight = amount / weightSum
+					this.myBill.owerIds.forEach((mid) => {
+						owerVal = oneWeight * this.members[mid].weight
+						result[mid] = owerVal.toFixed(2)
+					})
+				}
 			}
 			return result
 		},
@@ -1782,14 +1789,23 @@ export default {
 					})
 				} else {
 					// here we combine the effect of member's weight and custom share numbers
+					let shareSum = 0
 					Object.keys(shareNumbers).forEach((mid) => {
 						shareWeightSum += this.members[mid].weight * shareNumbers[mid]
+						shareSum += shareNumbers[mid]
 					})
-					Object.keys(shareNumbers).forEach((mid) => {
-						const myProp = this.members[mid].weight * shareNumbers[mid]
-						const owerVal = amount * (myProp / shareWeightSum)
-						result[mid] = owerVal
-					})
+					if (shareWeightSum === 0) {
+						// all concerned members have a 0 weight, only consider the custom share numbers
+						Object.keys(shareNumbers).forEach((mid) => {
+							result[mid] = amount * (shareNumbers[mid] / shareSum)
+						})
+					} else {
+						Object.keys(shareNumbers).forEach((mid) => {
+							const myProp = this.members[mid].weight * shareNumbers[mid]
+							const owerVal = amount * (myProp / shareWeightSum)
+							result[mid] = owerVal
+						})
+					}
 				}
 			}
 			return result

@@ -54,6 +54,7 @@
 				ref="weightInput"
 				type="number"
 				step="0.01"
+				min="0"
 				model-value=""
 				:disabled="false"
 				@update:model-value="onWeightChange"
@@ -327,7 +328,16 @@ export default {
 			}
 		},
 		onWeightChange: debounce(function(value) {
-			this.cMember.weight = parseFloat(value)
+			const weight = parseFloat(value)
+			if (isNaN(weight)) {
+				// the field was cleared, keep the current weight
+				return
+			}
+			if (weight < 0) {
+				showError(t('cospend', 'Weight must be a number greater than or equal to 0'))
+				return
+			}
+			this.cMember.weight = weight
 			emit('cospend:member-edited', { projectId: this.projectId, memberId: this.member.id })
 		}, 2000),
 		updateColor(color) {

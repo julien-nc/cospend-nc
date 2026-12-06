@@ -653,21 +653,11 @@ class LocalProjectService implements IProjectService {
 			$membersFilteredBalance[$payerId] += $amount;
 			$membersPaid[$payerId] += $amount;
 
-			$nbOwerShares = 0.0;
+			$owerWeights = $this->getOwerWeights($owers);
+			$nbOwerShares = array_sum($owerWeights);
 			foreach ($owers as $ower) {
-				$owerWeight = $ower['weight'];
-				if ($owerWeight === 0.0) {
-					$owerWeight = 1.0;
-				}
-				$nbOwerShares += $owerWeight;
-			}
-			foreach ($owers as $ower) {
-				$owerWeight = $ower['weight'];
-				if ($owerWeight === 0.0) {
-					$owerWeight = 1.0;
-				}
 				$owerId = $ower['id'];
-				$spent = $amount / $nbOwerShares * $owerWeight;
+				$spent = $amount / $nbOwerShares * $owerWeights[$owerId];
 				$membersFilteredBalance[$owerId] -= $spent;
 				$membersSpent[$owerId] += $spent;
 				// membersPaidFor
@@ -745,22 +735,12 @@ class LocalProjectService implements IProjectService {
 			// spent value for all members is the bill amount (like the paid value)
 			$memberMonthlySpentStats[$month][$allMembersKey] += $amount;
 			// compute number of shares
-			$nbOwerShares = 0.0;
-			foreach ($owers as $ower) {
-				$owerWeight = $ower['weight'];
-				if ($owerWeight === 0.0) {
-					$owerWeight = 1.0;
-				}
-				$nbOwerShares += $owerWeight;
-			}
+			$owerWeights = $this->getOwerWeights($owers);
+			$nbOwerShares = array_sum($owerWeights);
 			// compute how much each ower has spent
 			foreach ($owers as $ower) {
-				$owerWeight = $ower['weight'];
-				if ($owerWeight === 0.0) {
-					$owerWeight = 1.0;
-				}
 				$owerId = $ower['id'];
-				$spent = $amount / $nbOwerShares * $owerWeight;
+				$spent = $amount / $nbOwerShares * $owerWeights[$owerId];
 				if (array_key_exists($owerId, $membersToDisplay)) {
 					$memberMonthlySpentStats[$month][$owerId] += $spent;
 				}
@@ -1508,7 +1488,7 @@ class LocalProjectService implements IProjectService {
 			}
 		}
 
-		if ($weight !== null && $weight <= 0.0) {
+		if ($weight !== null && $weight < 0.0) {
 			throw new CospendBasicException('', Http::STATUS_BAD_REQUEST, ['weight' => $this->l10n->t('Not a valid decimal value')]);
 		}
 
@@ -1617,7 +1597,7 @@ class LocalProjectService implements IProjectService {
 		if (str_contains($name, '/')) {
 			throw new CospendBasicException('', Http::STATUS_BAD_REQUEST, ['error' => $this->l10n->t('Invalid member name')]);
 		}
-		if ($weight !== null && $weight <= 0.0) {
+		if ($weight !== null && $weight < 0.0) {
 			throw new CospendBasicException('', Http::STATUS_BAD_REQUEST, ['error' => $this->l10n->t('Weight is not a valid decimal value')]);
 		}
 		if ($color !== null && $color !== '' && strlen($color) !== 4 && strlen($color) !== 7) {
@@ -1682,6 +1662,31 @@ class LocalProjectService implements IProjectService {
 	}
 
 	/**
+	 * Get the effective share weight of each ower of a bill.
+	 * A weight of 0 means the ower consumes no share of the bill.
+	 * If all owers have a weight of 0, they are all considered to have a weight of 1
+	 * so the bill can still be split and balances keep summing to zero.
+	 *
+	 * @param array $owers
+	 * @return array<int, float> ower id => effective weight
+	 */
+	private function getOwerWeights(array $owers): array {
+		$weights = [];
+		$total = 0.0;
+		foreach ($owers as $ower) {
+			$weight = (float)$ower['weight'];
+			$weights[$ower['id']] = $weight;
+			$total += $weight;
+		}
+		if ($total === 0.0) {
+			foreach ($weights as $owerId => $weight) {
+				$weights[$owerId] = 1.0;
+			}
+		}
+		return $weights;
+	}
+
+	/**
 	 * Get members balances for a project
 	 *
 	 * @param string $projectId
@@ -1708,21 +1713,11 @@ class LocalProjectService implements IProjectService {
 
 			$membersBalance[$payerId] += $amount;
 
-			$nbOwerShares = 0.0;
+			$owerWeights = $this->getOwerWeights($owers);
+			$nbOwerShares = array_sum($owerWeights);
 			foreach ($owers as $ower) {
-				$owerWeight = $ower['weight'];
-				if ($owerWeight === 0.0) {
-					$owerWeight = 1.0;
-				}
-				$nbOwerShares += $owerWeight;
-			}
-			foreach ($owers as $ower) {
-				$owerWeight = $ower['weight'];
-				if ($owerWeight === 0.0) {
-					$owerWeight = 1.0;
-				}
 				$owerId = $ower['id'];
-				$spent = $amount / $nbOwerShares * $owerWeight;
+				$spent = $amount / $nbOwerShares * $owerWeights[$owerId];
 				$membersBalance[$owerId] -= $spent;
 			}
 		}

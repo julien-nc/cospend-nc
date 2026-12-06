@@ -206,9 +206,16 @@ class LocalProjectServiceTest extends TestCase {
 		$this->assertFalse(isset($res['id']));
 
 		// invalid weight
-		$res = $this->localProjectService->createMember('superproj', 'robert4', 0.0);
+		$res = $this->localProjectService->createMember('superproj', 'robert4', -1.0);
 		$this->assertTrue(isset($res['error']));
 		$this->assertFalse(isset($res['id']));
+
+		// weight 0 is valid
+		$res = $this->localProjectService->createMember('superproj', 'zerow', 0.0);
+		$this->assertFalse(isset($res['error']));
+		$this->assertTrue(isset($res['id']));
+		$this->assertEquals(0.0, $res['weight']);
+		$this->localProjectService->deleteMember('superproj', $res['id']);
 
 		// delete the member
 		$resp = $this->apiController->editMember('superproj', $idMember3, null, null, false);
@@ -442,12 +449,22 @@ class LocalProjectServiceTest extends TestCase {
 		$this->assertFalse(isset($data['id']));
 
 		// invalid weight
-		$resp = $this->apiController->editMember('superproj', $idMember1, 'robert3', 0, true);
+		$resp = $this->apiController->editMember('superproj', $idMember1, 'robert3', -1, true);
 		$status = $resp->getStatus();
 		$this->assertEquals(Http::STATUS_BAD_REQUEST, $status);
 		$data = $resp->getData();
 		$this->assertTrue(isset($data['weight']));
 		$this->assertFalse(isset($data['id']));
+
+		// weight 0 is valid
+		$resp = $this->apiController->editMember('superproj', $idMember1, null, 0, true);
+		$status = $resp->getStatus();
+		$this->assertEquals(Http::STATUS_OK, $status, json_encode($resp->getData()));
+		$data = $resp->getData();
+		$this->assertEquals(0, $data['weight']);
+		// restore the weight, later balance assertions rely on it
+		$resp = $this->apiController->editMember('superproj', $idMember1, null, 1, true);
+		$this->assertEquals(Http::STATUS_OK, $resp->getStatus(), json_encode($resp->getData()));
 
 		// create bills
 		$resp = $this->apiController->createBill(
@@ -1877,6 +1894,50 @@ class LocalProjectServiceTest extends TestCase {
 			$this->assertEqualsWithDelta(-10.0, $getStatBalance(), 0.001);
 		} finally {
 			$appConfig->setValueString(Application::APP_ID, 'balance_past_bills_only', $previous, lazy: true);
+			$this->localProjectService->deleteProject($projectId);
+		}
+	}
+
+	public function testZeroWeightMember() {
+		$projectId = 'tzw';
+		$this->localProjectService->createProject('tzw', $projectId, null, 'test');
+		$m1 = $this->localProjectService->createMember($projectId, 'member1')['id'];
+		$m2 = $this->localProjectService->createMember($projectId, 'member2')['id'];
+		$m0 = $this->localProjectService->createMember($projectId, 'zeromember', 0.0)['id'];
+
+		try {
+			// the 0-weight member pays 90 for all three members including itself:
+			// it is credited the whole bill and owes no share
+			$this->localProjectService->createBill(
+				$projectId, null, 'gift', $m0, $m0 . ',' . $m1 . ',' . $m2, 90.0, Application::FREQUENCY_NO,
+				'n', 0, 0, 0, null, time()
+			);
+			$balances = $this->localProjectService->getProjectSettlement($projectId)['balances'];
+			$this->assertEqualsWithDelta(90.0, $balances[$m0], 0.001);
+			$this->assertEqualsWithDelta(-45.0, $balances[$m1], 0.001);
+			$this->assertEqualsWithDelta(-45.0, $balances[$m2], 0.001);
+
+			// the 0-weight member is the only ower: the fallback considers it
+			// as a normal ower so the bill can still be split
+			$this->localProjectService->createBill(
+				$projectId, null, 'bank owes', $m1, (string)$m0, 30.0, Application::FREQUENCY_NO,
+				'n', 0, 0, 0, null, time()
+			);
+			$balances = $this->localProjectService->getProjectSettlement($projectId)['balances'];
+			$this->assertEqualsWithDelta(60.0, $balances[$m0], 0.001);
+			$this->assertEqualsWithDelta(-15.0, $balances[$m1], 0.001);
+			$this->assertEqualsWithDelta(-45.0, $balances[$m2], 0.001);
+			$this->assertEqualsWithDelta(0.0, array_sum($balances), 0.001);
+
+			// statistics reflect that the 0-weight member consumed no share of the gift bill
+			$stats = $this->localProjectService->getStatistics($projectId)['stats'];
+			foreach ($stats as $stat) {
+				if ($stat['member']['id'] === $m0) {
+					$this->assertEqualsWithDelta(90.0, $stat['paid'], 0.001);
+					$this->assertEqualsWithDelta(30.0, $stat['spent'], 0.001);
+				}
+			}
+		} finally {
 			$this->localProjectService->deleteProject($projectId);
 		}
 	}

@@ -488,3 +488,34 @@ export function slugify(text) {
 		.replace(/^-+/, '') // trim - from start of text
 		.replace(/-+$/, '')
 }
+
+// navigator.clipboard can fail or silently do nothing on some mobile browsers
+// (no transient user activation, permission prompt, non-focused document), so
+// fall back to the deprecated execCommand which still works there
+export async function copyToClipboard(text) {
+	if (navigator.clipboard?.writeText) {
+		try {
+			await navigator.clipboard.writeText(text)
+			return true
+		} catch (error) {
+			console.error('Clipboard API write failed, trying the execCommand fallback', error)
+		}
+	}
+	const textarea = document.createElement('textarea')
+	textarea.value = text
+	textarea.setAttribute('readonly', '')
+	// keep it out of the viewport but inside the document so it can be focused
+	textarea.style.position = 'fixed'
+	textarea.style.opacity = '0'
+	document.body.appendChild(textarea)
+	textarea.focus({ preventScroll: true })
+	textarea.select()
+	let success = false
+	try {
+		success = document.execCommand('copy')
+	} catch (error) {
+		console.error('execCommand copy failed', error)
+	}
+	document.body.removeChild(textarea)
+	return success
+}

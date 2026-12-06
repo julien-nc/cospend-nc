@@ -12,6 +12,7 @@ and this project adheres to [Semantic Versioning](http://semver.org/).
 
 ### Fixed
 
+- Make the "Attach share link to personal file" button fit the bill form column on small screens: it is now aligned with the other input fields and its label can wrap @julien-nc [#284](https://github.com/julien-nc/cospend-nc/issues/284)
 - Fix Cospend autoincrement sequences that are below the max id (broken by migrations copying rows with explicit ids), making it impossible to create new categories, payment modes or bills on some databases @julien-nc [#103](https://github.com/julien-nc/cospend-nc/issues/103)
 - Honor the "Only consider past bills to compute balances" admin setting in the project settlement and the statistics global balances, so all balances agree on whether future bills count (idea and report by @AkshayRao27 [#425](https://github.com/julien-nc/cospend-nc/issues/425))
 

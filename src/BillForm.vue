@@ -1997,8 +1997,19 @@ button {
 
 .bill-link-button {
 	display: flex;
-	justify-content: end;
+	// line the button up with the field controls, which start after the
+	// field icon (20px) and the field gap (8px)
+	padding-inline-start: 28px;
 	margin: 8px 0 8px 0;
+
+	.button-vue {
+		width: 100%;
+	}
+	// the long label must be able to wrap, otherwise its min-content width
+	// forces the whole bill form column wider than small screens
+	.button-vue :deep(.button-vue__text) {
+		white-space: normal;
+	}
 }
 
 .bill-field {

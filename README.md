@@ -44,6 +44,7 @@ All you need is to install Cospend (>= v1.6.0) and use the
 * 👩 Public links for people outside Nextcloud (can be password protected)
 * 👫 Share projects with Nextcloud users/groups/circles
 * 🖫 Import/export projects as csv (compatible with csv files from IHateMoney and SplitWise)
+* 🏦 Support members with a weight of 0, to represent a shared bank account or a cash pot: it pays the group's bills but is never refunded. See the [user documentation](https://github.com/julien-nc/cospend-nc/blob/main/docs/user.md#s7) for how to use it.
 * 🔗 Generate link/QRCode to easily add projects in MoneyBuster
 * 🗲 Implement Nextcloud notifications and activity stream
 

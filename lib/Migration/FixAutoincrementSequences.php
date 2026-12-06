@@ -20,6 +20,9 @@ use OCP\Migration\IRepairStep;
  * primary key violation, making it impossible to create new rows
  * (categories, payment modes, bills...).
  * See https://github.com/julien-nc/cospend-nc/issues/103
+ *
+ * Only Cospend tables are inspected, so a Cospend repair step never touches
+ * core tables or other apps' tables.
  */
 class FixAutoincrementSequences implements IRepairStep {
 
@@ -37,7 +40,7 @@ class FixAutoincrementSequences implements IRepairStep {
 		$schema = $this->connection->createSchema();
 		$fixed = [];
 		foreach ($schema->getTables() as $table) {
-			if (!str_starts_with($table->getName(), $this->getTablePrefix())) {
+			if (!str_starts_with($table->getName(), $this->getTablePrefix() . 'cospend_')) {
 				continue;
 			}
 			foreach ($table->getColumns() as $column) {

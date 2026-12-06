@@ -111,6 +111,12 @@
 					step="1"
 					:label="t('cospend', 'Maximum decimal precision to show in balances')"
 					@update:model-value="onMaxPrecisionChange" />
+				<NcSelect
+					:model-value="selectedDateFormat"
+					:input-label="t('cospend', 'Date format')"
+					:options="Object.values(dateFormatOptions)"
+					:clearable="false"
+					@update:model-value="dateFormat = $event.value ?? 'locale'; onDateFormatChange()" />
 				<NcFormBox>
 					<NcFormBoxSwitch
 						v-model="hideOwnBalance"
@@ -245,6 +251,7 @@ export default {
 			pageIsPublic: OCA.Cospend.state.pageIsPublic,
 			sortOrder: OCA.Cospend.state.sortOrder || 'name',
 			memberOrder: OCA.Cospend.state.memberOrder || 'name',
+			dateFormat: OCA.Cospend.state.dateFormat || 'locale',
 			maxPrecision: OCA.Cospend.state.maxPrecision as number || 2,
 			hideOwnBalance: OCA.Cospend.state.hideOwnBalance as boolean ?? false,
 			useTime: OCA.Cospend.state.useTime as boolean ?? true,
@@ -270,6 +277,28 @@ export default {
 				balance: {
 					value: 'balance',
 					label: t('cospend', 'Balance'),
+				},
+			},
+			dateFormatOptions: {
+				locale: {
+					value: 'locale',
+					label: t('cospend', 'Follow my account locale'),
+				},
+				'DD/MM/YYYY': {
+					value: 'DD/MM/YYYY',
+					label: 'DD/MM/YYYY',
+				},
+				'DD.MM.YYYY': {
+					value: 'DD.MM.YYYY',
+					label: 'DD.MM.YYYY',
+				},
+				'MM/DD/YYYY': {
+					value: 'MM/DD/YYYY',
+					label: 'MM/DD/YYYY',
+				},
+				'YYYY-MM-DD': {
+					value: 'YYYY-MM-DD',
+					label: 'YYYY-MM-DD',
 				},
 			},
 		}
@@ -302,6 +331,9 @@ export default {
 		},
 		selectedMemberOrder(): object {
 			return this.memberOrderOptions[this.memberOrder as keyof typeof this.memberOrderOptions] ?? this.memberOrderOptions.name
+		},
+		selectedDateFormat(): object {
+			return this.dateFormatOptions[this.dateFormat as keyof typeof this.dateFormatOptions] ?? this.dateFormatOptions.locale
 		},
 	},
 
@@ -373,6 +405,10 @@ export default {
 		onCheckboxChange(checked: boolean, key: string): void {
 			emit('cospend:save-option', { key, value: checked ? '1' : '0' })
 			this.cospend[key] = checked
+		},
+		onDateFormatChange(): void {
+			emit('cospend:save-option', { key: 'dateFormat', value: this.dateFormat })
+			this.cospend.dateFormat = this.dateFormat
 		},
 		onImportClick(): void {
 			importCospendProject(() => {

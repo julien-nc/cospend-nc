@@ -117,9 +117,9 @@ import NcListItem from '@nextcloud/vue/components/NcListItem'
 import NcActionButton from '@nextcloud/vue/components/NcActionButton'
 
 import { generateUrl } from '@nextcloud/router'
-import moment from '@nextcloud/moment'
 import { emit } from '@nextcloud/event-bus'
 import { reload, Timer, getCategory, getSmartMemberName } from '../utils.js'
+import { formatUnixDate } from '../utils/dateFormat.js'
 
 export default {
 	name: 'BillListItem',
@@ -283,8 +283,8 @@ export default {
 			}
 		},
 		billDate() {
-			const billMom = moment.unix(this.bill.timestamp)
-			return billMom.format('L')
+			// always a short date without time, time only shows in the bill form
+			return formatUnixDate(this.bill.timestamp)
 		},
 		billIndexText() {
 			return '[' + this.index + '/' + this.nbBills + ']'

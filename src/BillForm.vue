@@ -163,16 +163,17 @@
 						class="icon"
 						:size="20" />
 					<div class="input">
-						<label for="dateInput">
+						<label>
 							{{ t('cospend', 'When?') }}
 						</label>
-						<NcDateTimePickerNative v-if="showDatePicker"
-							id="dateInput"
+						<NcDateTimePicker v-if="editionAccess && showDatePicker"
 							v-model="billDatetime"
 							class="datetime-picker"
-							:type="useTime ? 'datetime-local' : 'date'"
-							:hide-label="true"
-							:disabled="!editionAccess" />
+							:type="useTime ? 'datetime' : 'date'"
+							:format="datePickerFormat"
+							:clearable="false"
+							:aria-label="t('cospend', 'When?')" />
+						<span v-else class="readonly-date">{{ billDateText }}</span>
 					</div>
 				</div>
 				<div class="bill-field bill-payment-mode">
@@ -318,13 +319,15 @@
 								{{ t('cospend', 'Repeat until') }}
 								{{ billStringRepeatUntil ? '' : ' (' + t('cospend', 'No limit') + ')' }}
 							</label>
-							<NcDateTimePickerNative v-if="showDatePicker"
+							<NcDateTimePicker v-if="editionAccess && showDatePicker"
 								v-model="billStringRepeatUntil"
 								class="datetime-picker"
 								type="date"
+								:format="repeatPickerFormat"
 								:min="billDateObject"
-								:hide-label="true"
-								:readonly="!editionAccess" />
+								:clearable="true"
+								:aria-label="t('cospend', 'Repeat until')" />
+							<span v-else class="readonly-date">{{ repeatUntilText }}</span>
 						</div>
 					</div>
 					<div v-if="editionAccess && !isNewBill"
@@ -574,7 +577,7 @@ import CospendIcon from './components/icons/CospendIcon.vue'
 import CurrencyIcon from './components/icons/CurrencyIcon.vue'
 
 import NcButton from '@nextcloud/vue/components/NcButton'
-import NcDateTimePickerNative from '@nextcloud/vue/components/NcDateTimePickerNative'
+import NcDateTimePicker from '@nextcloud/vue/components/NcDateTimePicker'
 import NcAppContentDetails from '@nextcloud/vue/components/NcAppContentDetails'
 import NcRichContenteditable from '@nextcloud/vue/components/NcRichContenteditable'
 import NcSelect from '@nextcloud/vue/components/NcSelect'
@@ -592,7 +595,6 @@ import { getEntryPoints, snapshot } from './plugin/registry.js'
 import { emit, subscribe, unsubscribe } from '@nextcloud/event-bus'
 import { generateUrl } from '@nextcloud/router'
 import { getCurrentUser } from '@nextcloud/auth'
-import { getLocale } from '@nextcloud/l10n'
 import {
 	showSuccess,
 	showError,
@@ -603,6 +605,7 @@ import moment from '@nextcloud/moment'
 import {
 	delay, getCategory, getPaymentMode, strcmp, evalAlgebricFormula,
 } from './utils.js'
+import { formatDate, formatUnixDate, getPickerDateFormat } from './utils/dateFormat.js'
 import * as network from './network.js'
 import * as constants from './constants.js'
 
@@ -614,7 +617,7 @@ export default {
 		CurrencyIcon,
 		CospendIcon,
 		PluginHost,
-		NcDateTimePickerNative,
+		NcDateTimePicker,
 		NcAppContentDetails,
 		NcSelect,
 		NcCheckboxRadioSwitch,
@@ -670,15 +673,6 @@ export default {
 			billLoading: false,
 			progAmountChange: false,
 			showHint: false,
-			locale: getLocale(),
-			formatWhen: {
-				stringify: this.stringify,
-				parse: this.parse,
-			},
-			formatRepeatUntil: {
-				stringify: this.stringifyRepeatUntil,
-				parse: this.parse,
-			},
 			currentFormula: null,
 			nbBillsLeftToCreate: 0,
 			// pseudo deep copy of the bill prop, this myBill is the one we make changes on
@@ -954,6 +948,23 @@ export default {
 		},
 		billDateObject() {
 			return this.billDateMoment.toDate()
+		},
+		// NcDateTimePicker format, following the user's date format setting
+		datePickerFormat() {
+			return getPickerDateFormat(this.useTime)
+		},
+		// repeat until is a date-only picker
+		repeatPickerFormat() {
+			return getPickerDateFormat(false)
+		},
+		// formatted date shown instead of the picker when edition is not allowed
+		billDateText() {
+			return formatUnixDate(this.myBill.timestamp, this.useTime)
+		},
+		repeatUntilText() {
+			return this.myBill.repeatuntil
+				? formatDate(this.myBill.repeatuntil)
+				: ''
 		},
 		billDatetime: {
 			get() {
@@ -1300,33 +1311,6 @@ export default {
 				})
 			}
 			this.categoryQuery = ''
-		},
-		stringifyRepeatUntil(date) {
-			return moment(date).locale(this.locale).format('LL')
-		},
-		stringify(date) {
-			return this.useTime
-				? moment(date).locale(this.locale).format('LLL')
-				: moment(date).locale(this.locale).format('LL')
-		},
-		parse(value) {
-			// in case we detect another format
-			if (value.match(/^\d\d.\d\d.\d\d\d\d$/)) {
-				return moment(value, 'DD.MM.YYYY').toDate()
-			} else if (value.match(/^\d\d\/\d\d\/\d\d\d\d$/)) {
-				return moment(value, 'DD/MM/YYYY').toDate()
-			} else if (value.match(/^\d\d\d\d-\d\d-\d\d$/)) {
-				return moment(value, 'YYYY-MM-DD').toDate()
-			} else if (value.match(/^\d.\d.\d\d$/)) {
-				return moment(value, 'D.M.YY').toDate()
-			} else if (value.match(/^\d\/\d\/\d\d$/)) {
-				return moment(value, 'D/M/YY').toDate()
-			} else if (value.match(/^\d\d-\d-\d$/)) {
-				return moment(value, 'YY-M-D').toDate()
-			}
-			return this.useTime
-				? moment(value, 'LLL', this.locale).toDate()
-				: moment(value, 'LL', this.locale).toDate()
 		},
 		onOwerChecked2(checked, value) {
 			console.debug('ccccccccccccc', checked, value)
@@ -2057,6 +2041,13 @@ button {
 		.input-bill-comment,
 		.datetime-picker {
 			width: 100%;
+		}
+
+		.readonly-date {
+			display: inline-flex;
+			align-items: center;
+			width: 100%;
+			height: var(--default-clickable-area);
 		}
 
 		// the multiline NcRichContenteditable removes the component default

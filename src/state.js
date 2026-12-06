@@ -14,6 +14,7 @@ export const defaultState = {
 	hardCodedCategories: constants.hardCodedCategories,
 	memberOrder: 'name',
 	useTime: true,
+	dateFormat: 'locale',
 	activity_enabled: false,
 	showMyBalance: false,
 	hideOwnBalance: false,

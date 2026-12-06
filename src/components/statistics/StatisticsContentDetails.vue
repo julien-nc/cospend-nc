@@ -29,10 +29,13 @@
 								:size="20" />
 							{{ t('cospend', 'Minimum date') }}
 						</label>
-						<input id="date-min-stats"
-							ref="dateMinFilter"
+						<NcDateTimePicker id="date-min-stats"
+							v-model="dateMin"
 							type="date"
-							@change="getStats">
+							:format="datePickerFormat"
+							:clearable="true"
+							:aria-label="t('cospend', 'Minimum date')"
+							@update:model-value="getStats" />
 					</div>
 					<div class="line">
 						<label for="date-max-stats">
@@ -41,10 +44,13 @@
 								:size="20" />
 							{{ t('cospend', 'Maximum date') }}
 						</label>
-						<input id="date-max-stats"
-							ref="dateMaxFilter"
+						<NcDateTimePicker id="date-max-stats"
+							v-model="dateMax"
 							type="date"
-							@change="getStats">
+							:format="datePickerFormat"
+							:clearable="true"
+							:aria-label="t('cospend', 'Maximum date')"
+							@update:model-value="getStats" />
 					</div>
 					<div class="line">
 						<label for="currency-stats">
@@ -442,6 +448,7 @@ import NcButton from '@nextcloud/vue/components/NcButton'
 import NcAppContentDetails from '@nextcloud/vue/components/NcAppContentDetails'
 import NcCheckboxRadioSwitch from '@nextcloud/vue/components/NcCheckboxRadioSwitch'
 import NcNoteCard from '@nextcloud/vue/components/NcNoteCard'
+import NcDateTimePicker from '@nextcloud/vue/components/NcDateTimePicker'
 
 import MemberAvatar from '../avatar/MemberAvatar.vue'
 import MemberMultiSelect from '../MemberMultiSelect.vue'
@@ -454,6 +461,7 @@ import BarChartJs from '../chart.js/BarChartJs.vue'
 
 import moment from '@nextcloud/moment'
 import { getCategory, getPaymentMode, getSmartMemberName, strcmp } from '../../utils.js'
+import { getPickerDateFormat } from '../../utils/dateFormat.js'
 import * as network from '../../network.js'
 import * as constants from '../../constants.js'
 import { VTable, VTh } from '../../smart-table-components.js'
@@ -474,6 +482,7 @@ export default {
 		NcCheckboxRadioSwitch,
 		NcLoadingIcon,
 		NcNoteCard,
+		NcDateTimePicker,
 		CategoryMultiSelect,
 		PaymentModeMultiSelect,
 		CalendarStartIcon,
@@ -499,6 +508,8 @@ export default {
 	data() {
 		return {
 			stats: null,
+			dateMin: null,
+			dateMax: null,
 			selectedFilterCategory: {
 				id: -100,
 				icon: '',
@@ -528,6 +539,10 @@ export default {
 	computed: {
 		project() {
 			return this.cospend.projects[this.projectId]
+		},
+		// NcDateTimePicker format, following the user's date format setting
+		datePickerFormat() {
+			return getPickerDateFormat(false)
 		},
 		members() {
 			return this.cospend.members[this.projectId]
@@ -1231,10 +1246,10 @@ export default {
 		getStats() {
 			this.stats = null
 			this.loadingStats = true
-			const dateMin = this.$refs.dateMinFilter.value
-			const dateMax = this.$refs.dateMaxFilter.value
-			const tsMin = (dateMin !== '') ? moment(dateMin).unix() : null
-			const tsMax = (dateMax !== '') ? moment(dateMax).unix() + (24 * 60 * 60) - 1 : null
+			const dateMin = this.dateMin
+			const dateMax = this.dateMax
+			const tsMin = (dateMin !== null) ? moment(dateMin).unix() : null
+			const tsMax = (dateMax !== null) ? moment(dateMax).unix() + (24 * 60 * 60) - 1 : null
 			const paymentModeId = this.selectedFilterPm.id
 			const categoryId = this.selectedFilterCategory.id
 			const amountMin = this.$refs.amountMinFilter.value || null
@@ -1253,8 +1268,8 @@ export default {
 				payerId,
 			}
 			const isFiltered = (
-				(dateMin !== null && dateMin !== '')
-				|| (dateMax !== null && dateMax !== '')
+				(dateMin !== null)
+				|| (dateMax !== null)
 				|| (paymentModeId !== null)
 				|| (categoryId !== null)
 				|| (payerId !== null)
@@ -1272,10 +1287,10 @@ export default {
 		},
 		onExportClick() {
 			this.exporting = true
-			const dateMin = this.$refs.dateMinFilter.value
-			const dateMax = this.$refs.dateMaxFilter.value
-			const tsMin = (dateMin !== '') ? moment(dateMin).unix() : null
-			const tsMax = (dateMax !== '') ? moment(dateMax).unix() + (24 * 60 * 60) - 1 : null
+			const dateMin = this.dateMin
+			const dateMax = this.dateMax
+			const tsMin = (dateMin !== null) ? moment(dateMin).unix() : null
+			const tsMax = (dateMax !== null) ? moment(dateMax).unix() + (24 * 60 * 60) - 1 : null
 			const paymentModeId = this.selectedFilterPm.id
 			const category = this.selectedFilterCategory.id
 			const amountMin = this.$refs.amountMinFilter.value

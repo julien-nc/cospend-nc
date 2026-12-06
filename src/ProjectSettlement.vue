@@ -53,13 +53,15 @@
 				<NcDialog v-model:open="showDateInfo"
 					:name="t('cospend', 'Info')"
 					:message="dateInfoText" />
-				<NcDateTimePickerNative
+				<NcDateTimePicker
 					id="max-date"
 					v-model="maxDate"
 					class="datetime-picker"
-					type="datetime-local"
-					:hide-label="true"
-					@change="onChangeMaxDate" />
+					type="datetime"
+					:format="datePickerFormat"
+					:clearable="false"
+					:aria-label="t('cospend', 'Settlement date')"
+					@update:model-value="onChangeMaxDate" />
 				<NcButton
 					:title="t('cospend', 'Set to beginning of this day')"
 					:aria-label="t('cospend', 'Set to beginning of this day')"
@@ -256,7 +258,7 @@ import ReimburseIcon from './components/icons/ReimburseIcon.vue'
 import NcLoadingIcon from '@nextcloud/vue/components/NcLoadingIcon'
 import NcButton from '@nextcloud/vue/components/NcButton'
 import NcAppContentDetails from '@nextcloud/vue/components/NcAppContentDetails'
-import NcDateTimePickerNative from '@nextcloud/vue/components/NcDateTimePickerNative'
+import NcDateTimePicker from '@nextcloud/vue/components/NcDateTimePicker'
 import NcEmptyContent from '@nextcloud/vue/components/NcEmptyContent'
 import NcDialog from '@nextcloud/vue/components/NcDialog'
 
@@ -264,9 +266,9 @@ import MemberAvatar from './components/avatar/MemberAvatar.vue'
 
 import { showSuccess, showError } from '@nextcloud/dialogs'
 import moment from '@nextcloud/moment'
-import { getLocale } from '@nextcloud/l10n'
 import { getCurrentUser } from '@nextcloud/auth'
 import { getSmartMemberName } from './utils.js'
+import { formatDate, getPickerDateFormat } from './utils/dateFormat.js'
 import * as constants from './constants.js'
 import * as network from './network.js'
 import { VTable, VTh } from './smart-table-components.js'
@@ -280,7 +282,7 @@ export default {
 		CospendIcon,
 		NcLoadingIcon,
 		NcAppContentDetails,
-		NcDateTimePickerNative,
+		NcDateTimePicker,
 		NcEmptyContent,
 		NcButton,
 		NcDialog,
@@ -311,11 +313,6 @@ export default {
 			balancesObject: null,
 			centeredOn: 0,
 			maxDate: null,
-			locale: getLocale(),
-			format: {
-				stringify: this.stringify,
-				parse: this.parse,
-			},
 			// individual reimbursement
 			individualPayerId: 0,
 			individualReceiverId: 0,
@@ -356,7 +353,11 @@ export default {
 				: null
 		},
 		formattedMaxDate() {
-			return this.stringify(this.maxDate)
+			return formatDate(this.maxDate, true)
+		},
+		// NcDateTimePicker format, following the user's date format setting
+		datePickerFormat() {
+			return getPickerDateFormat(true)
 		},
 		balances() {
 			const currentUserId = getCurrentUser()?.uid
@@ -473,13 +474,6 @@ export default {
 		},
 		exportSettlementSuccess(response) {
 			showSuccess(t('cospend', 'Project settlement exported in {path}', { path: response.path }))
-		},
-		// datetime picker formatter
-		stringify(date) {
-			return moment(date).locale(this.locale).format('LLL')
-		},
-		parse(value) {
-			return moment(value, 'LLL', this.locale).toDate()
 		},
 		onDayBeginningClicked() {
 			const begin = moment()

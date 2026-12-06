@@ -14,7 +14,7 @@
 		"psalm:update-baseline": "psalm --threads=1 --update-baseline",
 		"psalm:update-baseline:force": "psalm --threads=1 --update-baseline --set-baseline=tests/psalm-baseline.xml",
 		"test:unit": "phpunit --config tests/phpunit.xml",
-		"openapi": "generate-spec --verbose --allow-missing-docs"
+		"openapi": "generate-spec --verbose"
 	},
 	"repositories": [
 		{

@@ -27,6 +27,7 @@ and this project adheres to [Semantic Versioning](http://semver.org/).
 
 ### Changed
 
+- Describe every endpoint parameter (formats, units, accepted values) and every error response in the OpenAPI spec, and drop the `--allow-missing-docs` flag of the spec generator so the OpenAPI CI workflow now enforces complete documentation @julien-nc
 - Update npm and composer dependencies, build with Vite 8 and drop the eslint and stylelint plugins from the build to make it much faster @julien-nc
 - Support Nextcloud 34 and use PHP 8.4 in most CI test matrices @julien-nc
 

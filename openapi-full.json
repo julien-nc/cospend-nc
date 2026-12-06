@@ -848,7 +848,7 @@
                 ],
                 "responses": {
                     "200": {
-                        "description": "",
+                        "description": "Weblogin is valid, the current user ID is returned",
                         "content": {
                             "application/json": {
                                 "schema": {
@@ -1052,10 +1052,12 @@
                                 ],
                                 "properties": {
                                     "id": {
-                                        "type": "string"
+                                        "type": "string",
+                                        "description": "Desired project ID"
                                     },
                                     "name": {
-                                        "type": "string"
+                                        "type": "string",
+                                        "description": "Project name"
                                     }
                                 }
                             }
@@ -1151,7 +1153,7 @@
                         }
                     },
                     "404": {
-                        "description": "",
+                        "description": "Project could not be created",
                         "content": {
                             "application/json": {
                                 "schema": {
@@ -1184,7 +1186,7 @@
                         }
                     },
                     "424": {
-                        "description": "",
+                        "description": "Failed to create the project",
                         "content": {
                             "application/json": {
                                 "schema": {
@@ -1440,7 +1442,7 @@
                     {
                         "name": "projectId",
                         "in": "path",
-                        "description": "",
+                        "description": "Project ID",
                         "required": true,
                         "schema": {
                             "type": "string"
@@ -1530,7 +1532,7 @@
                         }
                     },
                     "424": {
-                        "description": "",
+                        "description": "Failed to delete the project",
                         "content": {
                             "application/json": {
                                 "schema": {
@@ -1616,38 +1618,45 @@
                                     "name": {
                                         "type": "string",
                                         "nullable": true,
-                                        "default": null
+                                        "default": null,
+                                        "description": "New project name"
                                     },
                                     "autoExport": {
                                         "type": "string",
                                         "nullable": true,
-                                        "default": null
+                                        "default": null,
+                                        "description": "'d' (daily), 'w' (weekly), 'm' (monthly) or 'y' (yearly) to enable automatic CSV export, 'n' or null to disable it"
                                     },
                                     "currencyName": {
                                         "type": "string",
                                         "nullable": true,
-                                        "default": null
+                                        "default": null,
+                                        "description": "Main project currency name"
                                     },
                                     "deletionDisabled": {
                                         "type": "boolean",
                                         "nullable": true,
-                                        "default": null
+                                        "default": null,
+                                        "description": "1 to prevent project members from deleting bills"
                                     },
                                     "categorySort": {
                                         "type": "string",
                                         "nullable": true,
-                                        "default": null
+                                        "default": null,
+                                        "description": "Category sort method: 'a' (alphabetical), 'm' (manual), 'mu' (most used), 'ru' (recently used)"
                                     },
                                     "paymentModeSort": {
                                         "type": "string",
                                         "nullable": true,
-                                        "default": null
+                                        "default": null,
+                                        "description": "Payment mode sort method, same values as the category sort method"
                                     },
                                     "archivedTs": {
                                         "type": "integer",
                                         "format": "int64",
                                         "nullable": true,
-                                        "default": null
+                                        "default": null,
+                                        "description": "UNIX timestamp to archive the project, 0 to unarchive"
                                     }
                                 }
                             }
@@ -1670,7 +1679,7 @@
                     {
                         "name": "projectId",
                         "in": "path",
-                        "description": "",
+                        "description": "Project ID",
                         "required": true,
                         "schema": {
                             "type": "string"
@@ -1752,7 +1761,7 @@
                         }
                     },
                     "424": {
-                        "description": "",
+                        "description": "Failed to edit the project",
                         "content": {
                             "application/json": {
                                 "schema": {
@@ -1844,7 +1853,7 @@
                     {
                         "name": "projectId",
                         "in": "path",
-                        "description": "",
+                        "description": "Project ID",
                         "required": true,
                         "schema": {
                             "type": "string"
@@ -1893,7 +1902,7 @@
                         }
                     },
                     "404": {
-                        "description": "",
+                        "description": "Project not found",
                         "content": {
                             "application/json": {
                                 "schema": {
@@ -1926,7 +1935,7 @@
                         }
                     },
                     "424": {
-                        "description": "",
+                        "description": "Failed to get the project info",
                         "content": {
                             "application/json": {
                                 "schema": {
@@ -2031,7 +2040,7 @@
                     {
                         "name": "projectId",
                         "in": "path",
-                        "description": "",
+                        "description": "Project ID",
                         "required": true,
                         "schema": {
                             "type": "string"
@@ -2040,6 +2049,7 @@
                     {
                         "name": "name",
                         "in": "query",
+                        "description": "Target file name (with optional path), relative to the user's files",
                         "schema": {
                             "type": "string",
                             "nullable": true,
@@ -2059,7 +2069,7 @@
                 ],
                 "responses": {
                     "200": {
-                        "description": "",
+                        "description": "The project was successfully exported, the CSV file path is returned",
                         "content": {
                             "application/json": {
                                 "schema": {
@@ -2097,7 +2107,7 @@
                         }
                     },
                     "400": {
-                        "description": "",
+                        "description": "Failed to export the project",
                         "content": {
                             "application/json": {
                                 "schema": {
@@ -2202,6 +2212,7 @@
                     {
                         "name": "path",
                         "in": "query",
+                        "description": "Path of the Cospend CSV file in the user's files",
                         "required": true,
                         "schema": {
                             "type": "string"
@@ -2220,7 +2231,7 @@
                 ],
                 "responses": {
                     "200": {
-                        "description": "",
+                        "description": "The project was successfully imported",
                         "content": {
                             "application/json": {
                                 "schema": {
@@ -2250,7 +2261,7 @@
                         }
                     },
                     "400": {
-                        "description": "",
+                        "description": "Failed to import the project",
                         "content": {
                             "application/json": {
                                 "schema": {
@@ -2360,6 +2371,7 @@
                     {
                         "name": "path",
                         "in": "query",
+                        "description": "Path of the SplitWise CSV file in the user's files",
                         "required": true,
                         "schema": {
                             "type": "string"
@@ -2378,7 +2390,7 @@
                 ],
                 "responses": {
                     "200": {
-                        "description": "",
+                        "description": "The project was successfully imported",
                         "content": {
                             "application/json": {
                                 "schema": {
@@ -2408,7 +2420,7 @@
                         }
                     },
                     "400": {
-                        "description": "",
+                        "description": "Failed to import the project",
                         "content": {
                             "application/json": {
                                 "schema": {
@@ -2517,7 +2529,7 @@
                     {
                         "name": "projectId",
                         "in": "path",
-                        "description": "",
+                        "description": "Project ID",
                         "required": true,
                         "schema": {
                             "type": "string"
@@ -2526,6 +2538,7 @@
                     {
                         "name": "tsMin",
                         "in": "query",
+                        "description": "Only consider bills whose date is after this UNIX timestamp",
                         "schema": {
                             "type": "integer",
                             "format": "int64",
@@ -2536,6 +2549,7 @@
                     {
                         "name": "tsMax",
                         "in": "query",
+                        "description": "Only consider bills whose date is before this UNIX timestamp",
                         "schema": {
                             "type": "integer",
                             "format": "int64",
@@ -2546,6 +2560,7 @@
                     {
                         "name": "paymentModeId",
                         "in": "query",
+                        "description": "Only consider bills with this payment mode ID",
                         "schema": {
                             "type": "integer",
                             "format": "int64",
@@ -2556,6 +2571,7 @@
                     {
                         "name": "categoryId",
                         "in": "query",
+                        "description": "Only consider bills with this category ID",
                         "schema": {
                             "type": "integer",
                             "format": "int64",
@@ -2566,6 +2582,7 @@
                     {
                         "name": "amountMin",
                         "in": "query",
+                        "description": "Only consider bills with an amount greater than this",
                         "schema": {
                             "type": "number",
                             "format": "double",
@@ -2576,6 +2593,7 @@
                     {
                         "name": "amountMax",
                         "in": "query",
+                        "description": "Only consider bills with an amount lower than this",
                         "schema": {
                             "type": "number",
                             "format": "double",
@@ -2586,6 +2604,7 @@
                     {
                         "name": "showDisabled",
                         "in": "query",
+                        "description": "'1' to include disabled members in the statistics, '0' to exclude them",
                         "schema": {
                             "type": "string",
                             "default": "1"
@@ -2594,6 +2613,7 @@
                     {
                         "name": "currencyId",
                         "in": "query",
+                        "description": "Convert the statistics values to this currency ID",
                         "schema": {
                             "type": "integer",
                             "format": "int64",
@@ -2604,6 +2624,7 @@
                     {
                         "name": "payerId",
                         "in": "query",
+                        "description": "Only consider bills paid by this member ID",
                         "schema": {
                             "type": "integer",
                             "format": "int64",
@@ -2624,7 +2645,7 @@
                 ],
                 "responses": {
                     "200": {
-                        "description": "",
+                        "description": "Statistics data",
                         "content": {
                             "application/json": {
                                 "schema": {
@@ -2654,7 +2675,7 @@
                         }
                     },
                     "424": {
-                        "description": "",
+                        "description": "Failed to get the statistics",
                         "content": {
                             "application/json": {
                                 "schema": {
@@ -2759,7 +2780,7 @@
                     {
                         "name": "projectId",
                         "in": "path",
-                        "description": "",
+                        "description": "Project ID",
                         "required": true,
                         "schema": {
                             "type": "string"
@@ -2768,6 +2789,7 @@
                     {
                         "name": "tsMin",
                         "in": "query",
+                        "description": "Only consider bills whose date is after this UNIX timestamp",
                         "schema": {
                             "type": "integer",
                             "format": "int64",
@@ -2778,6 +2800,7 @@
                     {
                         "name": "tsMax",
                         "in": "query",
+                        "description": "Only consider bills whose date is before this UNIX timestamp",
                         "schema": {
                             "type": "integer",
                             "format": "int64",
@@ -2788,6 +2811,7 @@
                     {
                         "name": "paymentModeId",
                         "in": "query",
+                        "description": "Only consider bills with this payment mode ID",
                         "schema": {
                             "type": "integer",
                             "format": "int64",
@@ -2798,6 +2822,7 @@
                     {
                         "name": "category",
                         "in": "query",
+                        "description": "Only consider bills with this category ID",
                         "schema": {
                             "type": "integer",
                             "format": "int64",
@@ -2808,6 +2833,7 @@
                     {
                         "name": "amountMin",
                         "in": "query",
+                        "description": "Only consider bills with an amount greater than this",
                         "schema": {
                             "type": "number",
                             "format": "double",
@@ -2818,6 +2844,7 @@
                     {
                         "name": "amountMax",
                         "in": "query",
+                        "description": "Only consider bills with an amount lower than this",
                         "schema": {
                             "type": "number",
                             "format": "double",
@@ -2828,6 +2855,7 @@
                     {
                         "name": "showDisabled",
                         "in": "query",
+                        "description": "'1' to include disabled members in the statistics, '0' to exclude them",
                         "schema": {
                             "type": "integer",
                             "format": "int64",
@@ -2837,6 +2865,7 @@
                     {
                         "name": "currencyId",
                         "in": "query",
+                        "description": "Convert the statistics values to this currency ID",
                         "schema": {
                             "type": "integer",
                             "format": "int64",
@@ -2857,7 +2886,7 @@
                 ],
                 "responses": {
                     "200": {
-                        "description": "",
+                        "description": "The statistics were successfully exported, the CSV file path is returned",
                         "content": {
                             "application/json": {
                                 "schema": {
@@ -2895,7 +2924,7 @@
                         }
                     },
                     "400": {
-                        "description": "",
+                        "description": "Failed to export the statistics",
                         "content": {
                             "application/json": {
                                 "schema": {
@@ -3004,7 +3033,7 @@
                     {
                         "name": "projectId",
                         "in": "path",
-                        "description": "",
+                        "description": "Project ID",
                         "required": true,
                         "schema": {
                             "type": "string"
@@ -3045,7 +3074,7 @@
                 ],
                 "responses": {
                     "200": {
-                        "description": "",
+                        "description": "Settlement data",
                         "content": {
                             "application/json": {
                                 "schema": {
@@ -3075,7 +3104,7 @@
                         }
                     },
                     "424": {
-                        "description": "",
+                        "description": "Failed to get the settlement",
                         "content": {
                             "application/json": {
                                 "schema": {
@@ -3170,7 +3199,7 @@
                     {
                         "name": "projectId",
                         "in": "path",
-                        "description": "",
+                        "description": "Project ID",
                         "required": true,
                         "schema": {
                             "type": "string"
@@ -3179,6 +3208,7 @@
                     {
                         "name": "centeredOn",
                         "in": "query",
+                        "description": "Center the settlement on this member ID, all suggested transactions will involve this member",
                         "schema": {
                             "type": "integer",
                             "format": "int64",
@@ -3189,6 +3219,7 @@
                     {
                         "name": "precision",
                         "in": "query",
+                        "description": "Number of decimal digits for the suggested transaction amounts",
                         "schema": {
                             "type": "integer",
                             "format": "int64",
@@ -3198,6 +3229,7 @@
                     {
                         "name": "maxTimestamp",
                         "in": "query",
+                        "description": "Only consider bills before this UNIX timestamp, so balances are back to zero at this date",
                         "schema": {
                             "type": "integer",
                             "format": "int64",
@@ -3218,7 +3250,7 @@
                 ],
                 "responses": {
                     "200": {
-                        "description": "",
+                        "description": "The project was successfully settled",
                         "content": {
                             "application/json": {
                                 "schema": {
@@ -3248,7 +3280,7 @@
                         }
                     },
                     "400": {
-                        "description": "",
+                        "description": "Failed to settle the project",
                         "content": {
                             "application/json": {
                                 "schema": {
@@ -3281,7 +3313,7 @@
                         }
                     },
                     "424": {
-                        "description": "",
+                        "description": "Failed to settle the project",
                         "content": {
                             "application/json": {
                                 "schema": {
@@ -3376,7 +3408,7 @@
                     {
                         "name": "projectId",
                         "in": "path",
-                        "description": "",
+                        "description": "Project ID",
                         "required": true,
                         "schema": {
                             "type": "string"
@@ -3385,6 +3417,7 @@
                     {
                         "name": "centeredOn",
                         "in": "query",
+                        "description": "Center the settlement on this member ID, all suggested transactions will involve this member",
                         "schema": {
                             "type": "integer",
                             "format": "int64",
@@ -3395,6 +3428,7 @@
                     {
                         "name": "maxTimestamp",
                         "in": "query",
+                        "description": "Only consider bills before this UNIX timestamp, so balances are back to zero at this date",
                         "schema": {
                             "type": "integer",
                             "format": "int64",
@@ -3415,7 +3449,7 @@
                 ],
                 "responses": {
                     "200": {
-                        "description": "",
+                        "description": "The settlement plan was successfully exported, the CSV file path is returned",
                         "content": {
                             "application/json": {
                                 "schema": {
@@ -3453,7 +3487,7 @@
                         }
                     },
                     "400": {
-                        "description": "",
+                        "description": "Failed to export the settlement plan",
                         "content": {
                             "application/json": {
                                 "schema": {
@@ -3558,7 +3592,8 @@
                                 ],
                                 "properties": {
                                     "path": {
-                                        "type": "string"
+                                        "type": "string",
+                                        "description": "Path of the file to share, relative to the user's files"
                                     }
                                 }
                             }
@@ -3591,7 +3626,7 @@
                 ],
                 "responses": {
                     "200": {
-                        "description": "",
+                        "description": "The file share token",
                         "content": {
                             "application/json": {
                                 "schema": {
@@ -3734,7 +3769,7 @@
                     {
                         "name": "token",
                         "in": "path",
-                        "description": "",
+                        "description": "Project share token",
                         "required": true,
                         "schema": {
                             "type": "string",
@@ -3762,7 +3797,7 @@
                 ],
                 "responses": {
                     "200": {
-                        "description": "",
+                        "description": "The project was successfully deleted",
                         "content": {
                             "application/json": {
                                 "schema": {
@@ -3795,7 +3830,7 @@
                         }
                     },
                     "404": {
-                        "description": "",
+                        "description": "The project was not found",
                         "content": {
                             "application/json": {
                                 "schema": {
@@ -3852,38 +3887,45 @@
                                     "name": {
                                         "type": "string",
                                         "nullable": true,
-                                        "default": null
+                                        "default": null,
+                                        "description": "New project name"
                                     },
                                     "autoExport": {
                                         "type": "string",
                                         "nullable": true,
-                                        "default": null
+                                        "default": null,
+                                        "description": "'d' (daily), 'w' (weekly), 'm' (monthly) or 'y' (yearly) to enable automatic CSV export, 'n' or null to disable it"
                                     },
                                     "currencyName": {
                                         "type": "string",
                                         "nullable": true,
-                                        "default": null
+                                        "default": null,
+                                        "description": "Main project currency name"
                                     },
                                     "deletionDisabled": {
                                         "type": "boolean",
                                         "nullable": true,
-                                        "default": null
+                                        "default": null,
+                                        "description": "1 to prevent project members from deleting bills"
                                     },
                                     "categorySort": {
                                         "type": "string",
                                         "nullable": true,
-                                        "default": null
+                                        "default": null,
+                                        "description": "Category sort method: 'a' (alphabetical), 'm' (manual), 'mu' (most used), 'ru' (recently used)"
                                     },
                                     "paymentModeSort": {
                                         "type": "string",
                                         "nullable": true,
-                                        "default": null
+                                        "default": null,
+                                        "description": "Payment mode sort method, same values as the category sort method"
                                     },
                                     "archivedTs": {
                                         "type": "integer",
                                         "format": "int64",
                                         "nullable": true,
-                                        "default": null
+                                        "default": null,
+                                        "description": "UNIX timestamp to archive the project, 0 to unarchive"
                                     }
                                 }
                             }
@@ -3906,7 +3948,7 @@
                     {
                         "name": "token",
                         "in": "path",
-                        "description": "",
+                        "description": "Project share token",
                         "required": true,
                         "schema": {
                             "type": "string",
@@ -3934,7 +3976,7 @@
                 ],
                 "responses": {
                     "200": {
-                        "description": "",
+                        "description": "The project was successfully edited",
                         "content": {
                             "application/json": {
                                 "schema": {
@@ -3964,7 +4006,7 @@
                         }
                     },
                     "400": {
-                        "description": "",
+                        "description": "Failed to edit the project",
                         "content": {
                             "application/json": {
                                 "schema": {
@@ -4027,7 +4069,7 @@
                     {
                         "name": "token",
                         "in": "path",
-                        "description": "",
+                        "description": "Project share token",
                         "required": true,
                         "schema": {
                             "type": "string",
@@ -4055,7 +4097,7 @@
                 ],
                 "responses": {
                     "200": {
-                        "description": "",
+                        "description": "Project info",
                         "content": {
                             "application/json": {
                                 "schema": {
@@ -4085,7 +4127,7 @@
                         }
                     },
                     "404": {
-                        "description": "",
+                        "description": "The project was not found",
                         "content": {
                             "application/json": {
                                 "schema": {
@@ -4165,7 +4207,7 @@
                     {
                         "name": "token",
                         "in": "path",
-                        "description": "",
+                        "description": "Project share token",
                         "required": true,
                         "schema": {
                             "type": "string",
@@ -4183,6 +4225,7 @@
                     {
                         "name": "tsMin",
                         "in": "query",
+                        "description": "Only consider bills whose date is after this UNIX timestamp",
                         "schema": {
                             "type": "integer",
                             "format": "int64",
@@ -4193,6 +4236,7 @@
                     {
                         "name": "tsMax",
                         "in": "query",
+                        "description": "Only consider bills whose date is before this UNIX timestamp",
                         "schema": {
                             "type": "integer",
                             "format": "int64",
@@ -4203,6 +4247,7 @@
                     {
                         "name": "paymentModeId",
                         "in": "query",
+                        "description": "Only consider bills with this payment mode ID",
                         "schema": {
                             "type": "integer",
                             "format": "int64",
@@ -4213,6 +4258,7 @@
                     {
                         "name": "categoryId",
                         "in": "query",
+                        "description": "Only consider bills with this category ID",
                         "schema": {
                             "type": "integer",
                             "format": "int64",
@@ -4223,6 +4269,7 @@
                     {
                         "name": "amountMin",
                         "in": "query",
+                        "description": "Only consider bills with an amount greater than this",
                         "schema": {
                             "type": "number",
                             "format": "double",
@@ -4233,6 +4280,7 @@
                     {
                         "name": "amountMax",
                         "in": "query",
+                        "description": "Only consider bills with an amount lower than this",
                         "schema": {
                             "type": "number",
                             "format": "double",
@@ -4243,6 +4291,7 @@
                     {
                         "name": "showDisabled",
                         "in": "query",
+                        "description": "'1' to include disabled members in the statistics, '0' to exclude them",
                         "schema": {
                             "type": "string",
                             "default": "1"
@@ -4251,6 +4300,7 @@
                     {
                         "name": "currencyId",
                         "in": "query",
+                        "description": "Convert the statistics values to this currency ID",
                         "schema": {
                             "type": "integer",
                             "format": "int64",
@@ -4261,6 +4311,7 @@
                     {
                         "name": "payerId",
                         "in": "query",
+                        "description": "Only consider bills paid by this member ID",
                         "schema": {
                             "type": "integer",
                             "format": "int64",
@@ -4281,7 +4332,7 @@
                 ],
                 "responses": {
                     "200": {
-                        "description": "",
+                        "description": "Statistics data",
                         "content": {
                             "application/json": {
                                 "schema": {
@@ -4353,7 +4404,7 @@
                     {
                         "name": "token",
                         "in": "path",
-                        "description": "",
+                        "description": "Project share token",
                         "required": true,
                         "schema": {
                             "type": "string",
@@ -4371,6 +4422,7 @@
                     {
                         "name": "centeredOn",
                         "in": "query",
+                        "description": "Center the settlement on this member ID, all suggested transactions will involve this member",
                         "schema": {
                             "type": "integer",
                             "format": "int64",
@@ -4381,6 +4433,7 @@
                     {
                         "name": "maxTimestamp",
                         "in": "query",
+                        "description": "Only consider bills before this UNIX timestamp, so balances are back to zero at this date",
                         "schema": {
                             "type": "integer",
                             "format": "int64",
@@ -4401,7 +4454,7 @@
                 ],
                 "responses": {
                     "200": {
-                        "description": "",
+                        "description": "Settlement data",
                         "content": {
                             "application/json": {
                                 "schema": {
@@ -4463,7 +4516,7 @@
                     {
                         "name": "token",
                         "in": "path",
-                        "description": "",
+                        "description": "Project share token",
                         "required": true,
                         "schema": {
                             "type": "string",
@@ -4481,6 +4534,7 @@
                     {
                         "name": "centeredOn",
                         "in": "query",
+                        "description": "Center the settlement on this member ID, all suggested transactions will involve this member",
                         "schema": {
                             "type": "integer",
                             "format": "int64",
@@ -4491,6 +4545,7 @@
                     {
                         "name": "precision",
                         "in": "query",
+                        "description": "Number of decimal digits for the suggested transaction amounts",
                         "schema": {
                             "type": "integer",
                             "format": "int64",
@@ -4500,6 +4555,7 @@
                     {
                         "name": "maxTimestamp",
                         "in": "query",
+                        "description": "Only consider bills before this UNIX timestamp, so balances are back to zero at this date",
                         "schema": {
                             "type": "integer",
                             "format": "int64",
@@ -4520,7 +4576,7 @@
                 ],
                 "responses": {
                     "200": {
-                        "description": "",
+                        "description": "The project was successfully settled",
                         "content": {
                             "application/json": {
                                 "schema": {
@@ -4550,7 +4606,7 @@
                         }
                     },
                     "403": {
-                        "description": "",
+                        "description": "Failed to settle the project",
                         "content": {
                             "application/json": {
                                 "schema": {
@@ -4718,7 +4774,7 @@
                     {
                         "name": "projectId",
                         "in": "path",
-                        "description": "",
+                        "description": "Project ID",
                         "required": true,
                         "schema": {
                             "type": "string"
@@ -4768,7 +4824,7 @@
                         }
                     },
                     "424": {
-                        "description": "",
+                        "description": "Failed to create the bill",
                         "content": {
                             "application/json": {
                                 "schema": {
@@ -4898,7 +4954,7 @@
                     {
                         "name": "projectId",
                         "in": "path",
-                        "description": "",
+                        "description": "Project ID",
                         "required": true,
                         "schema": {
                             "type": "string"
@@ -4907,6 +4963,7 @@
                     {
                         "name": "lastChanged",
                         "in": "query",
+                        "description": "Only return bills whose last changed timestamp is after this UNIX timestamp",
                         "schema": {
                             "type": "integer",
                             "format": "int64",
@@ -4917,6 +4974,7 @@
                     {
                         "name": "offset",
                         "in": "query",
+                        "description": "Offset of the first returned bill in the filtered list",
                         "schema": {
                             "type": "integer",
                             "format": "int64",
@@ -4927,6 +4985,7 @@
                     {
                         "name": "limit",
                         "in": "query",
+                        "description": "Maximum number of returned bills",
                         "schema": {
                             "type": "integer",
                             "format": "int64",
@@ -4937,6 +4996,7 @@
                     {
                         "name": "reverse",
                         "in": "query",
+                        "description": "Reverse the bill order, from oldest to newest instead of newest to oldest",
                         "schema": {
                             "type": "boolean",
                             "default": false
@@ -4945,6 +5005,7 @@
                     {
                         "name": "payerId",
                         "in": "query",
+                        "description": "Filter bills paid by this member ID",
                         "schema": {
                             "type": "integer",
                             "format": "int64",
@@ -4955,6 +5016,7 @@
                     {
                         "name": "categoryId",
                         "in": "query",
+                        "description": "Filter bills with this category ID",
                         "schema": {
                             "type": "integer",
                             "format": "int64",
@@ -4965,6 +5027,7 @@
                     {
                         "name": "paymentModeId",
                         "in": "query",
+                        "description": "Filter bills with this payment mode ID",
                         "schema": {
                             "type": "integer",
                             "format": "int64",
@@ -4975,6 +5038,7 @@
                     {
                         "name": "includeBillId",
                         "in": "query",
+                        "description": "Always include this bill ID in the returned list, even when it does not match the filters",
                         "schema": {
                             "type": "integer",
                             "format": "int64",
@@ -4985,6 +5049,7 @@
                     {
                         "name": "searchTerm",
                         "in": "query",
+                        "description": "Search term matched against the bill description and comment",
                         "schema": {
                             "type": "string",
                             "nullable": true,
@@ -4994,6 +5059,7 @@
                     {
                         "name": "deleted",
                         "in": "query",
+                        "description": "1 to get the bills from the trash bin instead of the normal bill list",
                         "schema": {
                             "type": "integer",
                             "format": "int64",
@@ -5025,7 +5091,7 @@
                 ],
                 "responses": {
                     "200": {
-                        "description": "",
+                        "description": "The bill list",
                         "content": {
                             "application/json": {
                                 "schema": {
@@ -5084,7 +5150,7 @@
                         }
                     },
                     "424": {
-                        "description": "",
+                        "description": "Failed to get the bills",
                         "content": {
                             "application/json": {
                                 "schema": {
@@ -5176,7 +5242,7 @@
                     {
                         "name": "projectId",
                         "in": "path",
-                        "description": "",
+                        "description": "Project ID",
                         "required": true,
                         "schema": {
                             "type": "string"
@@ -5185,6 +5251,7 @@
                     {
                         "name": "billIds[]",
                         "in": "query",
+                        "description": "IDs of the bills to delete",
                         "required": true,
                         "schema": {
                             "type": "array",
@@ -5197,6 +5264,7 @@
                     {
                         "name": "moveToTrash",
                         "in": "query",
+                        "description": "True to move the bills to the trash bin, false to delete them permanently",
                         "schema": {
                             "type": "boolean",
                             "default": true
@@ -5311,7 +5379,7 @@
                         }
                     },
                     "424": {
-                        "description": "",
+                        "description": "Failed to delete the bills",
                         "content": {
                             "application/json": {
                                 "schema": {
@@ -5409,6 +5477,7 @@
                                 "properties": {
                                     "billIds": {
                                         "type": "array",
+                                        "description": "IDs of the bills to edit",
                                         "items": {
                                             "type": "integer",
                                             "format": "int64"
@@ -5418,84 +5487,99 @@
                                         "type": "integer",
                                         "format": "int64",
                                         "nullable": true,
-                                        "default": null
+                                        "default": null,
+                                        "description": "Category ID"
                                     },
                                     "date": {
                                         "type": "string",
                                         "nullable": true,
-                                        "default": null
+                                        "default": null,
+                                        "description": "Date of the bill, format YYYY-MM-DD. Required if `timestamp` is not provided"
                                     },
                                     "what": {
                                         "type": "string",
                                         "nullable": true,
-                                        "default": null
+                                        "default": null,
+                                        "description": "Description of the bill"
                                     },
                                     "payer": {
                                         "type": "integer",
                                         "format": "int64",
                                         "nullable": true,
-                                        "default": null
+                                        "default": null,
+                                        "description": "Member ID of the payer"
                                     },
                                     "payedFor": {
                                         "type": "string",
                                         "nullable": true,
-                                        "default": null
+                                        "default": null,
+                                        "description": "Comma-separated list of member IDs the bill is paid for, for example `1,2,3`"
                                     },
                                     "amount": {
                                         "type": "number",
                                         "format": "double",
                                         "nullable": true,
-                                        "default": null
+                                        "default": null,
+                                        "description": "Amount paid by the payer"
                                     },
                                     "repeat": {
                                         "type": "string",
                                         "nullable": true,
-                                        "default": null
+                                        "default": null,
+                                        "description": "How the bill repeats, one of: n (never), d (daily), w (weekly), b (bi-weekly), s (semi-monthly), m (monthly), y (yearly)"
                                     },
                                     "paymentMode": {
                                         "type": "string",
                                         "nullable": true,
-                                        "default": null
+                                        "default": null,
+                                        "description": "Legacy payment mode ID (single letter)"
                                     },
                                     "paymentModeId": {
                                         "type": "integer",
                                         "format": "int64",
                                         "nullable": true,
-                                        "default": null
+                                        "default": null,
+                                        "description": "Payment mode ID"
                                     },
                                     "repeatAllActive": {
                                         "type": "integer",
                                         "format": "int64",
                                         "nullable": true,
-                                        "default": null
+                                        "default": null,
+                                        "description": "1 to automatically include new active members in the repetition"
                                     },
                                     "repeatUntil": {
                                         "type": "string",
                                         "nullable": true,
-                                        "default": null
+                                        "default": null,
+                                        "description": "Date until which the bill repeats, format YYYY-MM-DD"
                                     },
                                     "timestamp": {
                                         "type": "integer",
                                         "format": "int64",
                                         "nullable": true,
-                                        "default": null
+                                        "default": null,
+                                        "description": "Alternative to `date`, UNIX timestamp in seconds"
                                     },
                                     "comment": {
                                         "type": "string",
                                         "nullable": true,
-                                        "default": null
+                                        "default": null,
+                                        "description": "Additional comment for the bill"
                                     },
                                     "repeatFreq": {
                                         "type": "integer",
                                         "format": "int64",
                                         "nullable": true,
-                                        "default": null
+                                        "default": null,
+                                        "description": "Repetition frequency, related to the `repeat` value"
                                     },
                                     "deleted": {
                                         "type": "integer",
                                         "format": "int64",
                                         "nullable": true,
-                                        "default": null
+                                        "default": null,
+                                        "description": "1 to move the bills to the trash bin, 0 to restore them"
                                     }
                                 }
                             }
@@ -5518,7 +5602,7 @@
                     {
                         "name": "projectId",
                         "in": "path",
-                        "description": "",
+                        "description": "Project ID",
                         "required": true,
                         "schema": {
                             "type": "string"
@@ -5571,7 +5655,7 @@
                         }
                     },
                     "424": {
-                        "description": "",
+                        "description": "Failed to edit the bills",
                         "content": {
                             "application/json": {
                                 "schema": {
@@ -5703,7 +5787,7 @@
                     {
                         "name": "projectId",
                         "in": "path",
-                        "description": "",
+                        "description": "Project ID",
                         "required": true,
                         "schema": {
                             "type": "string"
@@ -5712,7 +5796,7 @@
                     {
                         "name": "billId",
                         "in": "path",
-                        "description": "",
+                        "description": "Bill ID",
                         "required": true,
                         "schema": {
                             "type": "integer",
@@ -5795,7 +5879,7 @@
                         }
                     },
                     "424": {
-                        "description": "",
+                        "description": "Failed to get the bill",
                         "content": {
                             "application/json": {
                                 "schema": {
@@ -5887,7 +5971,7 @@
                     {
                         "name": "projectId",
                         "in": "path",
-                        "description": "",
+                        "description": "Project ID",
                         "required": true,
                         "schema": {
                             "type": "string"
@@ -5896,7 +5980,7 @@
                     {
                         "name": "billId",
                         "in": "path",
-                        "description": "",
+                        "description": "Bill ID",
                         "required": true,
                         "schema": {
                             "type": "integer",
@@ -5906,6 +5990,7 @@
                     {
                         "name": "moveToTrash",
                         "in": "query",
+                        "description": "True to move the bill to the trash bin, false to delete it permanently",
                         "schema": {
                             "type": "boolean",
                             "default": true
@@ -5924,7 +6009,7 @@
                 ],
                 "responses": {
                     "200": {
-                        "description": "",
+                        "description": "The bill was successfully deleted",
                         "content": {
                             "application/json": {
                                 "schema": {
@@ -5954,7 +6039,7 @@
                         }
                     },
                     "404": {
-                        "description": "",
+                        "description": "The bill was not found",
                         "content": {
                             "application/json": {
                                 "schema": {
@@ -5987,7 +6072,7 @@
                         }
                     },
                     "403": {
-                        "description": "",
+                        "description": "Deleting bills is not allowed on this project",
                         "content": {
                             "application/json": {
                                 "schema": {
@@ -6020,7 +6105,7 @@
                         }
                     },
                     "424": {
-                        "description": "",
+                        "description": "Failed to delete the bill",
                         "content": {
                             "application/json": {
                                 "schema": {
@@ -6116,85 +6201,100 @@
                                     "date": {
                                         "type": "string",
                                         "nullable": true,
-                                        "default": null
+                                        "default": null,
+                                        "description": "Date of the bill, format YYYY-MM-DD. Required if `timestamp` is not provided"
                                     },
                                     "what": {
                                         "type": "string",
                                         "nullable": true,
-                                        "default": null
+                                        "default": null,
+                                        "description": "Description of the bill"
                                     },
                                     "payer": {
                                         "type": "integer",
                                         "format": "int64",
                                         "nullable": true,
-                                        "default": null
+                                        "default": null,
+                                        "description": "Member ID of the payer"
                                     },
                                     "payedFor": {
                                         "type": "string",
                                         "nullable": true,
-                                        "default": null
+                                        "default": null,
+                                        "description": "Comma-separated list of member IDs the bill is paid for, for example `1,2,3`"
                                     },
                                     "amount": {
                                         "type": "number",
                                         "format": "double",
                                         "nullable": true,
-                                        "default": null
+                                        "default": null,
+                                        "description": "Amount paid by the payer"
                                     },
                                     "repeat": {
                                         "type": "string",
                                         "nullable": true,
-                                        "default": null
+                                        "default": null,
+                                        "description": "How the bill repeats, one of: n (never), d (daily), w (weekly), b (bi-weekly), s (semi-monthly), m (monthly), y (yearly)"
                                     },
                                     "paymentMode": {
                                         "type": "string",
                                         "nullable": true,
-                                        "default": null
+                                        "default": null,
+                                        "description": "Legacy payment mode ID (single letter)"
                                     },
                                     "paymentModeId": {
                                         "type": "integer",
                                         "format": "int64",
                                         "nullable": true,
-                                        "default": null
+                                        "default": null,
+                                        "description": "Payment mode ID"
                                     },
                                     "categoryId": {
                                         "type": "integer",
                                         "format": "int64",
                                         "nullable": true,
-                                        "default": null
+                                        "default": null,
+                                        "description": "Category ID"
                                     },
                                     "repeatAllActive": {
                                         "type": "integer",
                                         "format": "int64",
                                         "nullable": true,
-                                        "default": null
+                                        "default": null,
+                                        "description": "1 to automatically include new active members in the repetition"
                                     },
                                     "repeatUntil": {
                                         "type": "string",
                                         "nullable": true,
-                                        "default": null
+                                        "default": null,
+                                        "description": "Date until which the bill repeats, format YYYY-MM-DD"
                                     },
                                     "timestamp": {
                                         "type": "integer",
                                         "format": "int64",
                                         "nullable": true,
-                                        "default": null
+                                        "default": null,
+                                        "description": "Alternative to `date`, UNIX timestamp in seconds"
                                     },
                                     "comment": {
                                         "type": "string",
                                         "nullable": true,
-                                        "default": null
+                                        "default": null,
+                                        "description": "Additional comment for the bill"
                                     },
                                     "repeatFreq": {
                                         "type": "integer",
                                         "format": "int64",
                                         "nullable": true,
-                                        "default": null
+                                        "default": null,
+                                        "description": "Repetition frequency, related to the `repeat` value"
                                     },
                                     "deleted": {
                                         "type": "integer",
                                         "format": "int64",
                                         "nullable": true,
-                                        "default": null
+                                        "default": null,
+                                        "description": "1 to move the bill to the trash bin, 0 to restore it"
                                     }
                                 }
                             }
@@ -6217,7 +6317,7 @@
                     {
                         "name": "projectId",
                         "in": "path",
-                        "description": "",
+                        "description": "Project ID",
                         "required": true,
                         "schema": {
                             "type": "string"
@@ -6226,7 +6326,7 @@
                     {
                         "name": "billId",
                         "in": "path",
-                        "description": "",
+                        "description": "Bill ID",
                         "required": true,
                         "schema": {
                             "type": "integer",
@@ -6277,7 +6377,7 @@
                         }
                     },
                     "424": {
-                        "description": "",
+                        "description": "Failed to edit the bill",
                         "content": {
                             "application/json": {
                                 "schema": {
@@ -6409,7 +6509,7 @@
                     {
                         "name": "projectId",
                         "in": "path",
-                        "description": "",
+                        "description": "Project ID",
                         "required": true,
                         "schema": {
                             "type": "string"
@@ -6548,7 +6648,8 @@
                                 ],
                                 "properties": {
                                     "toProjectId": {
-                                        "type": "string"
+                                        "type": "string",
+                                        "description": "ID of the target project"
                                     }
                                 }
                             }
@@ -6571,7 +6672,7 @@
                     {
                         "name": "projectId",
                         "in": "path",
-                        "description": "",
+                        "description": "ID of the source project",
                         "required": true,
                         "schema": {
                             "type": "string"
@@ -6580,7 +6681,7 @@
                     {
                         "name": "billId",
                         "in": "path",
-                        "description": "",
+                        "description": "ID of the bill to move",
                         "required": true,
                         "schema": {
                             "type": "integer",
@@ -6814,7 +6915,7 @@
                     {
                         "name": "projectId",
                         "in": "path",
-                        "description": "",
+                        "description": "Project ID",
                         "required": true,
                         "schema": {
                             "type": "string"
@@ -6823,7 +6924,7 @@
                     {
                         "name": "billId",
                         "in": "path",
-                        "description": "",
+                        "description": "Bill ID",
                         "required": true,
                         "schema": {
                             "type": "integer",
@@ -6843,7 +6944,7 @@
                 ],
                 "responses": {
                     "200": {
-                        "description": "",
+                        "description": "The bill was successfully repeated",
                         "content": {
                             "application/json": {
                                 "schema": {
@@ -6901,7 +7002,7 @@
                         }
                     },
                     "404": {
-                        "description": "",
+                        "description": "The bill was not found",
                         "content": {
                             "application/json": {
                                 "schema": {
@@ -6934,7 +7035,7 @@
                         }
                     },
                     "424": {
-                        "description": "",
+                        "description": "Failed to repeat the bill",
                         "content": {
                             "application/json": {
                                 "schema": {
@@ -7128,7 +7229,7 @@
                     {
                         "name": "token",
                         "in": "path",
-                        "description": "",
+                        "description": "Project share token",
                         "required": true,
                         "schema": {
                             "type": "string",
@@ -7255,7 +7356,7 @@
                     {
                         "name": "token",
                         "in": "path",
-                        "description": "",
+                        "description": "Project share token",
                         "required": true,
                         "schema": {
                             "type": "string",
@@ -7273,6 +7374,7 @@
                     {
                         "name": "lastChanged",
                         "in": "query",
+                        "description": "Only return bills whose last changed timestamp is after this UNIX timestamp",
                         "schema": {
                             "type": "integer",
                             "format": "int64",
@@ -7283,6 +7385,7 @@
                     {
                         "name": "offset",
                         "in": "query",
+                        "description": "Offset of the first returned bill in the filtered list",
                         "schema": {
                             "type": "integer",
                             "format": "int64",
@@ -7293,6 +7396,7 @@
                     {
                         "name": "limit",
                         "in": "query",
+                        "description": "Maximum number of returned bills",
                         "schema": {
                             "type": "integer",
                             "format": "int64",
@@ -7303,6 +7407,7 @@
                     {
                         "name": "reverse",
                         "in": "query",
+                        "description": "Reverse the bill order, from oldest to newest instead of newest to oldest",
                         "schema": {
                             "type": "boolean",
                             "default": false
@@ -7311,6 +7416,7 @@
                     {
                         "name": "payerId",
                         "in": "query",
+                        "description": "Filter bills paid by this member ID",
                         "schema": {
                             "type": "integer",
                             "format": "int64",
@@ -7321,6 +7427,7 @@
                     {
                         "name": "categoryId",
                         "in": "query",
+                        "description": "Filter bills with this category ID",
                         "schema": {
                             "type": "integer",
                             "format": "int64",
@@ -7331,6 +7438,7 @@
                     {
                         "name": "paymentModeId",
                         "in": "query",
+                        "description": "Filter bills with this payment mode ID",
                         "schema": {
                             "type": "integer",
                             "format": "int64",
@@ -7341,6 +7449,7 @@
                     {
                         "name": "includeBillId",
                         "in": "query",
+                        "description": "Always include this bill ID in the returned list, even when it does not match the filters",
                         "schema": {
                             "type": "integer",
                             "format": "int64",
@@ -7351,6 +7460,7 @@
                     {
                         "name": "searchTerm",
                         "in": "query",
+                        "description": "Search term matched against the bill description and comment",
                         "schema": {
                             "type": "string",
                             "nullable": true,
@@ -7360,6 +7470,7 @@
                     {
                         "name": "deleted",
                         "in": "query",
+                        "description": "1 to get the bills from the trash bin instead of the normal bill list",
                         "schema": {
                             "type": "integer",
                             "format": "int64",
@@ -7391,7 +7502,7 @@
                 ],
                 "responses": {
                     "200": {
-                        "description": "",
+                        "description": "The bill list",
                         "content": {
                             "application/json": {
                                 "schema": {
@@ -7490,7 +7601,7 @@
                     {
                         "name": "token",
                         "in": "path",
-                        "description": "",
+                        "description": "Project share token",
                         "required": true,
                         "schema": {
                             "type": "string",
@@ -7508,6 +7619,7 @@
                     {
                         "name": "billIds[]",
                         "in": "query",
+                        "description": "IDs of the bills to delete",
                         "required": true,
                         "schema": {
                             "type": "array",
@@ -7520,6 +7632,7 @@
                     {
                         "name": "moveToTrash",
                         "in": "query",
+                        "description": "True to move the bills to the trash bin, false to delete them permanently",
                         "schema": {
                             "type": "boolean",
                             "default": true
@@ -7538,7 +7651,7 @@
                 ],
                 "responses": {
                     "200": {
-                        "description": "",
+                        "description": "The bills were successfully deleted",
                         "content": {
                             "application/json": {
                                 "schema": {
@@ -7568,7 +7681,7 @@
                         }
                     },
                     "403": {
-                        "description": "",
+                        "description": "Deleting bills is not allowed on this project",
                         "content": {
                             "application/json": {
                                 "schema": {
@@ -7601,7 +7714,7 @@
                         }
                     },
                     "404": {
-                        "description": "",
+                        "description": "A bill was not found",
                         "content": {
                             "application/json": {
                                 "schema": {
@@ -7670,6 +7783,7 @@
                                 "properties": {
                                     "billIds": {
                                         "type": "array",
+                                        "description": "IDs of the bills to edit",
                                         "items": {
                                             "type": "integer",
                                             "format": "int64"
@@ -7679,84 +7793,99 @@
                                         "type": "integer",
                                         "format": "int64",
                                         "nullable": true,
-                                        "default": null
+                                        "default": null,
+                                        "description": "Category ID"
                                     },
                                     "date": {
                                         "type": "string",
                                         "nullable": true,
-                                        "default": null
+                                        "default": null,
+                                        "description": "Date of the bill, format YYYY-MM-DD. Required if `timestamp` is not provided"
                                     },
                                     "what": {
                                         "type": "string",
                                         "nullable": true,
-                                        "default": null
+                                        "default": null,
+                                        "description": "Description of the bill"
                                     },
                                     "payer": {
                                         "type": "integer",
                                         "format": "int64",
                                         "nullable": true,
-                                        "default": null
+                                        "default": null,
+                                        "description": "Member ID of the payer"
                                     },
                                     "payedFor": {
                                         "type": "string",
                                         "nullable": true,
-                                        "default": null
+                                        "default": null,
+                                        "description": "Comma-separated list of member IDs the bill is paid for, for example `1,2,3`"
                                     },
                                     "amount": {
                                         "type": "number",
                                         "format": "double",
                                         "nullable": true,
-                                        "default": null
+                                        "default": null,
+                                        "description": "Amount paid by the payer"
                                     },
                                     "repeat": {
                                         "type": "string",
                                         "nullable": true,
-                                        "default": "n"
+                                        "default": "n",
+                                        "description": "How the bill repeats, one of: n (never), d (daily), w (weekly), b (bi-weekly), s (semi-monthly), m (monthly), y (yearly)"
                                     },
                                     "paymentMode": {
                                         "type": "string",
                                         "nullable": true,
-                                        "default": null
+                                        "default": null,
+                                        "description": "Legacy payment mode ID (single letter)"
                                     },
                                     "paymentModeId": {
                                         "type": "integer",
                                         "format": "int64",
                                         "nullable": true,
-                                        "default": null
+                                        "default": null,
+                                        "description": "Payment mode ID"
                                     },
                                     "repeatAllActive": {
                                         "type": "integer",
                                         "format": "int64",
                                         "nullable": true,
-                                        "default": null
+                                        "default": null,
+                                        "description": "1 to automatically include new active members in the repetition"
                                     },
                                     "repeatUntil": {
                                         "type": "string",
                                         "nullable": true,
-                                        "default": null
+                                        "default": null,
+                                        "description": "Date until which the bill repeats, format YYYY-MM-DD"
                                     },
                                     "timestamp": {
                                         "type": "integer",
                                         "format": "int64",
                                         "nullable": true,
-                                        "default": null
+                                        "default": null,
+                                        "description": "Alternative to `date`, UNIX timestamp in seconds"
                                     },
                                     "comment": {
                                         "type": "string",
                                         "nullable": true,
-                                        "default": null
+                                        "default": null,
+                                        "description": "Additional comment for the bill"
                                     },
                                     "repeatFreq": {
                                         "type": "integer",
                                         "format": "int64",
                                         "nullable": true,
-                                        "default": null
+                                        "default": null,
+                                        "description": "Repetition frequency, related to the `repeat` value"
                                     },
                                     "deleted": {
                                         "type": "integer",
                                         "format": "int64",
                                         "nullable": true,
-                                        "default": null
+                                        "default": null,
+                                        "description": "1 to move the bills to the trash bin, 0 to restore them"
                                     }
                                 }
                             }
@@ -7779,7 +7908,7 @@
                     {
                         "name": "token",
                         "in": "path",
-                        "description": "",
+                        "description": "Project share token",
                         "required": true,
                         "schema": {
                             "type": "string",
@@ -7911,7 +8040,7 @@
                     {
                         "name": "token",
                         "in": "path",
-                        "description": "",
+                        "description": "Project share token",
                         "required": true,
                         "schema": {
                             "type": "string",
@@ -7929,7 +8058,7 @@
                     {
                         "name": "billId",
                         "in": "path",
-                        "description": "",
+                        "description": "Bill ID",
                         "required": true,
                         "schema": {
                             "type": "integer",
@@ -7949,7 +8078,7 @@
                 ],
                 "responses": {
                     "200": {
-                        "description": "",
+                        "description": "The bill was successfully repeated",
                         "content": {
                             "application/json": {
                                 "schema": {
@@ -8007,7 +8136,7 @@
                         }
                     },
                     "404": {
-                        "description": "",
+                        "description": "The bill was not found",
                         "content": {
                             "application/json": {
                                 "schema": {
@@ -8042,7 +8171,8 @@
         "/ocs/v2.php/apps/cospend/api/{apiVersion}/public/projects/{token}/{password}/bills/{billId}": {
             "get": {
                 "operationId": "public_api-public-get-bill",
-                "summary": "This endpoint allows CORS requests",
+                "summary": "Get a bill",
+                "description": "Get a bill\nThis endpoint allows CORS requests",
                 "tags": [
                     "Public-API_Bills"
                 ],
@@ -8068,7 +8198,7 @@
                     {
                         "name": "token",
                         "in": "path",
-                        "description": "",
+                        "description": "Project share token",
                         "required": true,
                         "schema": {
                             "type": "string",
@@ -8086,7 +8216,7 @@
                     {
                         "name": "billId",
                         "in": "path",
-                        "description": "",
+                        "description": "Bill ID",
                         "required": true,
                         "schema": {
                             "type": "integer",
@@ -8196,7 +8326,7 @@
                     {
                         "name": "token",
                         "in": "path",
-                        "description": "",
+                        "description": "Project share token",
                         "required": true,
                         "schema": {
                             "type": "string",
@@ -8214,7 +8344,7 @@
                     {
                         "name": "billId",
                         "in": "path",
-                        "description": "",
+                        "description": "Bill ID",
                         "required": true,
                         "schema": {
                             "type": "integer",
@@ -8224,6 +8354,7 @@
                     {
                         "name": "moveToTrash",
                         "in": "query",
+                        "description": "True to move the bill to the trash bin, false to delete it permanently",
                         "schema": {
                             "type": "boolean",
                             "default": true
@@ -8242,7 +8373,7 @@
                 ],
                 "responses": {
                     "200": {
-                        "description": "",
+                        "description": "The bill was successfully deleted",
                         "content": {
                             "application/json": {
                                 "schema": {
@@ -8272,7 +8403,7 @@
                         }
                     },
                     "403": {
-                        "description": "",
+                        "description": "Deleting bills is not allowed on this project",
                         "content": {
                             "application/json": {
                                 "schema": {
@@ -8305,7 +8436,7 @@
                         }
                     },
                     "404": {
-                        "description": "",
+                        "description": "The bill was not found",
                         "content": {
                             "application/json": {
                                 "schema": {
@@ -8372,84 +8503,99 @@
                                     "date": {
                                         "type": "string",
                                         "nullable": true,
-                                        "default": null
+                                        "default": null,
+                                        "description": "Date of the bill, format YYYY-MM-DD. Required if `timestamp` is not provided"
                                     },
                                     "what": {
                                         "type": "string",
                                         "nullable": true,
-                                        "default": null
+                                        "default": null,
+                                        "description": "Description of the bill"
                                     },
                                     "payer": {
                                         "type": "integer",
                                         "format": "int64",
                                         "nullable": true,
-                                        "default": null
+                                        "default": null,
+                                        "description": "Member ID of the payer"
                                     },
                                     "payedFor": {
                                         "type": "string",
                                         "nullable": true,
-                                        "default": null
+                                        "default": null,
+                                        "description": "Comma-separated list of member IDs the bill is paid for, for example `1,2,3`"
                                     },
                                     "amount": {
                                         "type": "number",
                                         "format": "double",
                                         "nullable": true,
-                                        "default": null
+                                        "default": null,
+                                        "description": "Amount paid by the payer"
                                     },
                                     "repeat": {
                                         "type": "string",
-                                        "default": "n"
+                                        "default": "n",
+                                        "description": "How the bill repeats, one of: n (never), d (daily), w (weekly), b (bi-weekly), s (semi-monthly), m (monthly), y (yearly)"
                                     },
                                     "paymentMode": {
                                         "type": "string",
                                         "nullable": true,
-                                        "default": null
+                                        "default": null,
+                                        "description": "Legacy payment mode ID (single letter)"
                                     },
                                     "paymentModeId": {
                                         "type": "integer",
                                         "format": "int64",
                                         "nullable": true,
-                                        "default": null
+                                        "default": null,
+                                        "description": "Payment mode ID"
                                     },
                                     "categoryId": {
                                         "type": "integer",
                                         "format": "int64",
                                         "nullable": true,
-                                        "default": null
+                                        "default": null,
+                                        "description": "Category ID"
                                     },
                                     "repeatAllActive": {
                                         "type": "integer",
                                         "format": "int64",
                                         "nullable": true,
-                                        "default": null
+                                        "default": null,
+                                        "description": "1 to automatically include new active members in the repetition"
                                     },
                                     "repeatUntil": {
                                         "type": "string",
                                         "nullable": true,
-                                        "default": null
+                                        "default": null,
+                                        "description": "Date until which the bill repeats, format YYYY-MM-DD"
                                     },
                                     "timestamp": {
                                         "type": "integer",
                                         "format": "int64",
                                         "nullable": true,
-                                        "default": null
+                                        "default": null,
+                                        "description": "Alternative to `date`, UNIX timestamp in seconds"
                                     },
                                     "comment": {
                                         "type": "string",
                                         "nullable": true,
-                                        "default": null
+                                        "default": null,
+                                        "description": "Additional comment for the bill"
                                     },
                                     "repeatFreq": {
                                         "type": "integer",
                                         "format": "int64",
                                         "nullable": true,
-                                        "default": null
+                                        "default": null,
+                                        "description": "Repetition frequency, related to the `repeat` value"
                                     },
                                     "deleted": {
                                         "type": "integer",
                                         "format": "int64",
                                         "nullable": true,
-                                        "default": null
+                                        "default": null,
+                                        "description": "1 to move the bill to the trash bin, 0 to restore it"
                                     }
                                 }
                             }
@@ -8472,7 +8618,7 @@
                     {
                         "name": "token",
                         "in": "path",
-                        "description": "",
+                        "description": "Project share token",
                         "required": true,
                         "schema": {
                             "type": "string",
@@ -8490,7 +8636,7 @@
                     {
                         "name": "billId",
                         "in": "path",
-                        "description": "",
+                        "description": "Bill ID",
                         "required": true,
                         "schema": {
                             "type": "integer",
@@ -8611,7 +8757,7 @@
                     {
                         "name": "token",
                         "in": "path",
-                        "description": "",
+                        "description": "Project share token",
                         "required": true,
                         "schema": {
                             "type": "string",
@@ -8639,7 +8785,7 @@
                 ],
                 "responses": {
                     "200": {
-                        "description": "",
+                        "description": "The trash bin was successfully cleared",
                         "content": {
                             "application/json": {
                                 "schema": {
@@ -8669,7 +8815,7 @@
                         }
                     },
                     "400": {
-                        "description": "",
+                        "description": "Failed to clear the trash bin",
                         "content": {
                             "application/json": {
                                 "schema": {
@@ -8732,7 +8878,7 @@
                     {
                         "name": "projectId",
                         "in": "path",
-                        "description": "",
+                        "description": "Project ID",
                         "required": true,
                         "schema": {
                             "type": "string"
@@ -8741,6 +8887,7 @@
                     {
                         "name": "lastChanged",
                         "in": "query",
+                        "description": "Only return members changed after this UNIX timestamp",
                         "schema": {
                             "type": "integer",
                             "format": "int64",
@@ -8794,7 +8941,7 @@
                         }
                     },
                     "424": {
-                        "description": "",
+                        "description": "Failed to get the members",
                         "content": {
                             "application/json": {
                                 "schema": {
@@ -8881,27 +9028,32 @@
                                 ],
                                 "properties": {
                                     "name": {
-                                        "type": "string"
+                                        "type": "string",
+                                        "description": "Member name"
                                     },
                                     "userId": {
                                         "type": "string",
                                         "nullable": true,
-                                        "default": null
+                                        "default": null,
+                                        "description": "Nextcloud user ID to link the member with, this user will then have access to the project"
                                     },
                                     "weight": {
                                         "type": "number",
                                         "format": "double",
-                                        "default": 1
+                                        "default": 1,
+                                        "description": "Member weight used to split bills, 0 is allowed for shared account members"
                                     },
                                     "active": {
                                         "type": "integer",
                                         "format": "int64",
-                                        "default": 1
+                                        "default": 1,
+                                        "description": "1 for an active member, 0 for a disabled one"
                                     },
                                     "color": {
                                         "type": "string",
                                         "nullable": true,
-                                        "default": null
+                                        "default": null,
+                                        "description": "Member color, hexadecimal like `#123456`, empty for an automatic color"
                                     }
                                 }
                             }
@@ -8924,7 +9076,7 @@
                     {
                         "name": "projectId",
                         "in": "path",
-                        "description": "",
+                        "description": "Project ID",
                         "required": true,
                         "schema": {
                             "type": "string"
@@ -8943,7 +9095,7 @@
                 ],
                 "responses": {
                     "200": {
-                        "description": "",
+                        "description": "The member was successfully created",
                         "content": {
                             "application/json": {
                                 "schema": {
@@ -8973,7 +9125,7 @@
                         }
                     },
                     "400": {
-                        "description": "",
+                        "description": "Failed to create the member",
                         "content": {
                             "application/json": {
                                 "schema": {
@@ -9011,7 +9163,7 @@
                         }
                     },
                     "424": {
-                        "description": "",
+                        "description": "Failed to create the member",
                         "content": {
                             "application/json": {
                                 "schema": {
@@ -9114,27 +9266,32 @@
                                     "name": {
                                         "type": "string",
                                         "nullable": true,
-                                        "default": null
+                                        "default": null,
+                                        "description": "New member name"
                                     },
                                     "weight": {
                                         "type": "number",
                                         "format": "double",
                                         "nullable": true,
-                                        "default": null
+                                        "default": null,
+                                        "description": "New member weight"
                                     },
                                     "activated": {
                                         "nullable": true,
-                                        "default": null
+                                        "default": null,
+                                        "description": "'true' to enable the member, 'false' to disable it"
                                     },
                                     "color": {
                                         "type": "string",
                                         "nullable": true,
-                                        "default": null
+                                        "default": null,
+                                        "description": "New member color, hexadecimal like `#123456`"
                                     },
                                     "userId": {
                                         "type": "string",
                                         "nullable": true,
-                                        "default": null
+                                        "default": null,
+                                        "description": "Nextcloud user ID to link the member with"
                                     }
                                 }
                             }
@@ -9157,7 +9314,7 @@
                     {
                         "name": "projectId",
                         "in": "path",
-                        "description": "",
+                        "description": "Project ID",
                         "required": true,
                         "schema": {
                             "type": "string"
@@ -9166,7 +9323,7 @@
                     {
                         "name": "memberId",
                         "in": "path",
-                        "description": "",
+                        "description": "Member ID",
                         "required": true,
                         "schema": {
                             "type": "integer",
@@ -9254,7 +9411,7 @@
                         }
                     },
                     "424": {
-                        "description": "",
+                        "description": "Failed to edit the member",
                         "content": {
                             "application/json": {
                                 "schema": {
@@ -9356,7 +9513,7 @@
                     {
                         "name": "projectId",
                         "in": "path",
-                        "description": "",
+                        "description": "Project ID",
                         "required": true,
                         "schema": {
                             "type": "string"
@@ -9365,7 +9522,7 @@
                     {
                         "name": "memberId",
                         "in": "path",
-                        "description": "",
+                        "description": "Member ID",
                         "required": true,
                         "schema": {
                             "type": "integer",
@@ -9448,7 +9605,7 @@
                         }
                     },
                     "424": {
-                        "description": "",
+                        "description": "Failed to delete the member",
                         "content": {
                             "application/json": {
                                 "schema": {
@@ -9541,7 +9698,7 @@
                     {
                         "name": "token",
                         "in": "path",
-                        "description": "",
+                        "description": "Project share token",
                         "required": true,
                         "schema": {
                             "type": "string",
@@ -9559,6 +9716,7 @@
                     {
                         "name": "lastChanged",
                         "in": "query",
+                        "description": "Only return bills whose last changed timestamp is after this UNIX timestamp",
                         "schema": {
                             "type": "integer",
                             "format": "int64",
@@ -9579,7 +9737,7 @@
                 ],
                 "responses": {
                     "200": {
-                        "description": "",
+                        "description": "List of members",
                         "content": {
                             "application/json": {
                                 "schema": {
@@ -9637,27 +9795,32 @@
                                 ],
                                 "properties": {
                                     "name": {
-                                        "type": "string"
+                                        "type": "string",
+                                        "description": "Member name"
                                     },
                                     "weight": {
                                         "type": "number",
                                         "format": "double",
-                                        "default": 1
+                                        "default": 1,
+                                        "description": "Member weight used to split bills, 0 is allowed for shared account members"
                                     },
                                     "active": {
                                         "type": "integer",
                                         "format": "int64",
-                                        "default": 1
+                                        "default": 1,
+                                        "description": "1 for an active member, 0 for a disabled one"
                                     },
                                     "color": {
                                         "type": "string",
                                         "nullable": true,
-                                        "default": null
+                                        "default": null,
+                                        "description": "Member color, hexadecimal like `#123456`, empty for an automatic color"
                                     },
                                     "userId": {
                                         "type": "string",
                                         "nullable": true,
-                                        "default": null
+                                        "default": null,
+                                        "description": "Nextcloud user ID to link the member with, this user will then have access to the project"
                                     }
                                 }
                             }
@@ -9680,7 +9843,7 @@
                     {
                         "name": "token",
                         "in": "path",
-                        "description": "",
+                        "description": "Project share token",
                         "required": true,
                         "schema": {
                             "type": "string",
@@ -9708,7 +9871,7 @@
                 ],
                 "responses": {
                     "200": {
-                        "description": "",
+                        "description": "The member was successfully created",
                         "content": {
                             "application/json": {
                                 "schema": {
@@ -9738,7 +9901,7 @@
                         }
                     },
                     "400": {
-                        "description": "",
+                        "description": "Failed to create the member",
                         "content": {
                             "application/json": {
                                 "schema": {
@@ -9804,27 +9967,32 @@
                                     "name": {
                                         "type": "string",
                                         "nullable": true,
-                                        "default": null
+                                        "default": null,
+                                        "description": "New member name"
                                     },
                                     "weight": {
                                         "type": "number",
                                         "format": "double",
                                         "nullable": true,
-                                        "default": null
+                                        "default": null,
+                                        "description": "New member weight"
                                     },
                                     "activated": {
                                         "nullable": true,
-                                        "default": null
+                                        "default": null,
+                                        "description": "'true' to enable the member, 'false' to disable it"
                                     },
                                     "color": {
                                         "type": "string",
                                         "nullable": true,
-                                        "default": null
+                                        "default": null,
+                                        "description": "New member color, hexadecimal like `#123456`"
                                     },
                                     "userId": {
                                         "type": "string",
                                         "nullable": true,
-                                        "default": null
+                                        "default": null,
+                                        "description": "Nextcloud user ID to link the member with"
                                     }
                                 }
                             }
@@ -9847,7 +10015,7 @@
                     {
                         "name": "token",
                         "in": "path",
-                        "description": "",
+                        "description": "Project share token",
                         "required": true,
                         "schema": {
                             "type": "string",
@@ -9865,7 +10033,7 @@
                     {
                         "name": "memberId",
                         "in": "path",
-                        "description": "",
+                        "description": "Member ID",
                         "required": true,
                         "schema": {
                             "type": "integer",
@@ -9885,7 +10053,7 @@
                 ],
                 "responses": {
                     "200": {
-                        "description": "",
+                        "description": "The member was successfully edited",
                         "content": {
                             "application/json": {
                                 "schema": {
@@ -9920,7 +10088,7 @@
                         }
                     },
                     "403": {
-                        "description": "",
+                        "description": "Failed to edit the member",
                         "content": {
                             "application/json": {
                                 "schema": {
@@ -9983,7 +10151,7 @@
                     {
                         "name": "token",
                         "in": "path",
-                        "description": "",
+                        "description": "Project share token",
                         "required": true,
                         "schema": {
                             "type": "string",
@@ -10001,7 +10169,7 @@
                     {
                         "name": "memberId",
                         "in": "path",
-                        "description": "",
+                        "description": "Member ID",
                         "required": true,
                         "schema": {
                             "type": "integer",
@@ -10021,7 +10189,7 @@
                 ],
                 "responses": {
                     "200": {
-                        "description": "",
+                        "description": "The member was successfully deleted",
                         "content": {
                             "application/json": {
                                 "schema": {
@@ -10051,7 +10219,7 @@
                         }
                     },
                     "404": {
-                        "description": "",
+                        "description": "The member was not found",
                         "content": {
                             "application/json": {
                                 "schema": {
@@ -10117,16 +10285,19 @@
                                 ],
                                 "properties": {
                                     "userId": {
-                                        "type": "string"
+                                        "type": "string",
+                                        "description": "Nextcloud user ID to share the project with"
                                     },
                                     "accessLevel": {
                                         "type": "integer",
                                         "format": "int64",
-                                        "default": 2
+                                        "default": 2,
+                                        "description": "Access level: 0 (none), 1 (viewer), 2 (participant), 3 (maintainer), 4 (admin)"
                                     },
                                     "manuallyAdded": {
                                         "type": "boolean",
-                                        "default": true
+                                        "default": true,
+                                        "description": "Whether the share is manually created (1) or automatically generated when a federation invitation is accepted (0)"
                                     }
                                 }
                             }
@@ -10149,7 +10320,7 @@
                     {
                         "name": "projectId",
                         "in": "path",
-                        "description": "",
+                        "description": "Project ID",
                         "required": true,
                         "schema": {
                             "type": "string"
@@ -10302,7 +10473,7 @@
                     {
                         "name": "projectId",
                         "in": "path",
-                        "description": "",
+                        "description": "Project ID",
                         "required": true,
                         "schema": {
                             "type": "string"
@@ -10311,7 +10482,7 @@
                     {
                         "name": "shId",
                         "in": "path",
-                        "description": "",
+                        "description": "Share ID",
                         "required": true,
                         "schema": {
                             "type": "integer",
@@ -10500,12 +10671,14 @@
                                 ],
                                 "properties": {
                                     "groupId": {
-                                        "type": "string"
+                                        "type": "string",
+                                        "description": "Nextcloud group ID to share the project with"
                                     },
                                     "accessLevel": {
                                         "type": "integer",
                                         "format": "int64",
-                                        "default": 2
+                                        "default": 2,
+                                        "description": "Access level: 0 (none), 1 (viewer), 2 (participant), 3 (maintainer), 4 (admin)"
                                     }
                                 }
                             }
@@ -10528,7 +10701,7 @@
                     {
                         "name": "projectId",
                         "in": "path",
-                        "description": "",
+                        "description": "Project ID",
                         "required": true,
                         "schema": {
                             "type": "string"
@@ -10681,7 +10854,7 @@
                     {
                         "name": "projectId",
                         "in": "path",
-                        "description": "",
+                        "description": "Project ID",
                         "required": true,
                         "schema": {
                             "type": "string"
@@ -10690,7 +10863,7 @@
                     {
                         "name": "shId",
                         "in": "path",
-                        "description": "",
+                        "description": "Share ID",
                         "required": true,
                         "schema": {
                             "type": "integer",
@@ -10879,12 +11052,14 @@
                                 ],
                                 "properties": {
                                     "circleId": {
-                                        "type": "string"
+                                        "type": "string",
+                                        "description": "Circle (team) ID to share the project with"
                                     },
                                     "accessLevel": {
                                         "type": "integer",
                                         "format": "int64",
-                                        "default": 2
+                                        "default": 2,
+                                        "description": "Access level: 0 (none), 1 (viewer), 2 (participant), 3 (maintainer), 4 (admin)"
                                     }
                                 }
                             }
@@ -10907,7 +11082,7 @@
                     {
                         "name": "projectId",
                         "in": "path",
-                        "description": "",
+                        "description": "Project ID",
                         "required": true,
                         "schema": {
                             "type": "string"
@@ -11060,7 +11235,7 @@
                     {
                         "name": "projectId",
                         "in": "path",
-                        "description": "",
+                        "description": "Project ID",
                         "required": true,
                         "schema": {
                             "type": "string"
@@ -11069,7 +11244,7 @@
                     {
                         "name": "shId",
                         "in": "path",
-                        "description": "",
+                        "description": "Share ID",
                         "required": true,
                         "schema": {
                             "type": "integer",
@@ -11257,17 +11432,20 @@
                                     "label": {
                                         "type": "string",
                                         "nullable": true,
-                                        "default": null
+                                        "default": null,
+                                        "description": "Label of the public share link"
                                     },
                                     "password": {
                                         "type": "string",
                                         "nullable": true,
-                                        "default": null
+                                        "default": null,
+                                        "description": "Optional password to protect the public share link"
                                     },
                                     "accessLevel": {
                                         "type": "integer",
                                         "format": "int64",
-                                        "default": 2
+                                        "default": 2,
+                                        "description": "Access level: 0 (none), 1 (viewer), 2 (participant), 3 (maintainer), 4 (admin)"
                                     }
                                 }
                             }
@@ -11290,7 +11468,7 @@
                     {
                         "name": "projectId",
                         "in": "path",
-                        "description": "",
+                        "description": "Project ID",
                         "required": true,
                         "schema": {
                             "type": "string"
@@ -11410,7 +11588,7 @@
                     {
                         "name": "projectId",
                         "in": "path",
-                        "description": "",
+                        "description": "Project ID",
                         "required": true,
                         "schema": {
                             "type": "string"
@@ -11419,7 +11597,7 @@
                     {
                         "name": "shId",
                         "in": "path",
-                        "description": "",
+                        "description": "Share ID",
                         "required": true,
                         "schema": {
                             "type": "integer",
@@ -11608,16 +11786,19 @@
                                 ],
                                 "properties": {
                                     "userCloudId": {
-                                        "type": "string"
+                                        "type": "string",
+                                        "description": "Federated cloud ID of the user to share the project with"
                                     },
                                     "accessLevel": {
                                         "type": "integer",
                                         "format": "int64",
-                                        "default": 2
+                                        "default": 2,
+                                        "description": "Access level: 0 (none), 1 (viewer), 2 (participant), 3 (maintainer), 4 (admin)"
                                     },
                                     "manuallyAdded": {
                                         "type": "boolean",
-                                        "default": true
+                                        "default": true,
+                                        "description": "Whether the share is manually created (1) or automatically generated when a federation invitation is accepted (0)"
                                     }
                                 }
                             }
@@ -11640,7 +11821,7 @@
                     {
                         "name": "projectId",
                         "in": "path",
-                        "description": "",
+                        "description": "Project ID",
                         "required": true,
                         "schema": {
                             "type": "string"
@@ -11798,7 +11979,7 @@
                     {
                         "name": "projectId",
                         "in": "path",
-                        "description": "",
+                        "description": "Project ID",
                         "required": true,
                         "schema": {
                             "type": "string"
@@ -11807,7 +11988,7 @@
                     {
                         "name": "shId",
                         "in": "path",
-                        "description": "",
+                        "description": "Share ID",
                         "required": true,
                         "schema": {
                             "type": "integer",
@@ -11997,7 +12178,8 @@
                                 "properties": {
                                     "accessLevel": {
                                         "type": "integer",
-                                        "format": "int64"
+                                        "format": "int64",
+                                        "description": "Access level: 0 (none), 1 (viewer), 2 (participant), 3 (maintainer), 4 (admin)"
                                     }
                                 }
                             }
@@ -12020,7 +12202,7 @@
                     {
                         "name": "projectId",
                         "in": "path",
-                        "description": "",
+                        "description": "Project ID",
                         "required": true,
                         "schema": {
                             "type": "string"
@@ -12029,7 +12211,7 @@
                     {
                         "name": "shId",
                         "in": "path",
-                        "description": "",
+                        "description": "Share ID",
                         "required": true,
                         "schema": {
                             "type": "integer",
@@ -12220,12 +12402,14 @@
                                     "label": {
                                         "type": "string",
                                         "nullable": true,
-                                        "default": null
+                                        "default": null,
+                                        "description": "New share label"
                                     },
                                     "password": {
                                         "type": "string",
                                         "nullable": true,
-                                        "default": null
+                                        "default": null,
+                                        "description": "New share password, for public link shares"
                                     }
                                 }
                             }
@@ -12248,7 +12432,7 @@
                     {
                         "name": "projectId",
                         "in": "path",
-                        "description": "",
+                        "description": "Project ID",
                         "required": true,
                         "schema": {
                             "type": "string"
@@ -12257,7 +12441,7 @@
                     {
                         "name": "shId",
                         "in": "path",
-                        "description": "",
+                        "description": "Share ID",
                         "required": true,
                         "schema": {
                             "type": "integer",
@@ -12411,7 +12595,7 @@
                         }
                     },
                     "424": {
-                        "description": "",
+                        "description": "Failed to edit the shared access",
                         "content": {
                             "application/json": {
                                 "schema": {
@@ -12488,11 +12672,13 @@
                                 ],
                                 "properties": {
                                     "name": {
-                                        "type": "string"
+                                        "type": "string",
+                                        "description": "Currency name"
                                     },
                                     "rate": {
                                         "type": "number",
-                                        "format": "double"
+                                        "format": "double",
+                                        "description": "Exchange rate to convert this currency amount to the project main currency"
                                     }
                                 }
                             }
@@ -12515,7 +12701,7 @@
                     {
                         "name": "projectId",
                         "in": "path",
-                        "description": "",
+                        "description": "Project ID",
                         "required": true,
                         "schema": {
                             "type": "string"
@@ -12665,11 +12851,13 @@
                                 ],
                                 "properties": {
                                     "name": {
-                                        "type": "string"
+                                        "type": "string",
+                                        "description": "New currency name"
                                     },
                                     "rate": {
                                         "type": "number",
-                                        "format": "double"
+                                        "format": "double",
+                                        "description": "New exchange rate"
                                     }
                                 }
                             }
@@ -12692,7 +12880,7 @@
                     {
                         "name": "projectId",
                         "in": "path",
-                        "description": "",
+                        "description": "Project ID",
                         "required": true,
                         "schema": {
                             "type": "string"
@@ -12701,7 +12889,7 @@
                     {
                         "name": "currencyId",
                         "in": "path",
-                        "description": "",
+                        "description": "Currency ID",
                         "required": true,
                         "schema": {
                             "type": "integer",
@@ -12784,7 +12972,7 @@
                         }
                     },
                     "404": {
-                        "description": "",
+                        "description": "The currency was not found",
                         "content": {
                             "application/json": {
                                 "schema": {
@@ -12817,7 +13005,7 @@
                         }
                     },
                     "424": {
-                        "description": "",
+                        "description": "Failed to edit the currency",
                         "content": {
                             "application/json": {
                                 "schema": {
@@ -12909,7 +13097,7 @@
                     {
                         "name": "projectId",
                         "in": "path",
-                        "description": "",
+                        "description": "Project ID",
                         "required": true,
                         "schema": {
                             "type": "string"
@@ -12918,7 +13106,7 @@
                     {
                         "name": "currencyId",
                         "in": "path",
-                        "description": "",
+                        "description": "Currency ID",
                         "required": true,
                         "schema": {
                             "type": "integer",
@@ -13001,7 +13189,7 @@
                         }
                     },
                     "424": {
-                        "description": "",
+                        "description": "Failed to delete the currency",
                         "content": {
                             "application/json": {
                                 "schema": {
@@ -13100,11 +13288,13 @@
                                 ],
                                 "properties": {
                                     "name": {
-                                        "type": "string"
+                                        "type": "string",
+                                        "description": "Currency name"
                                     },
                                     "rate": {
                                         "type": "number",
-                                        "format": "double"
+                                        "format": "double",
+                                        "description": "Exchange rate to convert this currency amount to the project main currency"
                                     }
                                 }
                             }
@@ -13127,7 +13317,7 @@
                     {
                         "name": "token",
                         "in": "path",
-                        "description": "",
+                        "description": "Project share token",
                         "required": true,
                         "schema": {
                             "type": "string",
@@ -13155,7 +13345,7 @@
                 ],
                 "responses": {
                     "200": {
-                        "description": "",
+                        "description": "The currency was successfully created",
                         "content": {
                             "application/json": {
                                 "schema": {
@@ -13186,7 +13376,7 @@
                         }
                     },
                     "400": {
-                        "description": "",
+                        "description": "Failed to create the currency",
                         "content": {
                             "application/json": {
                                 "schema": {
@@ -13247,11 +13437,13 @@
                                 ],
                                 "properties": {
                                     "name": {
-                                        "type": "string"
+                                        "type": "string",
+                                        "description": "New currency name"
                                     },
                                     "rate": {
                                         "type": "number",
-                                        "format": "double"
+                                        "format": "double",
+                                        "description": "New exchange rate"
                                     }
                                 }
                             }
@@ -13274,7 +13466,7 @@
                     {
                         "name": "token",
                         "in": "path",
-                        "description": "",
+                        "description": "Project share token",
                         "required": true,
                         "schema": {
                             "type": "string",
@@ -13292,7 +13484,7 @@
                     {
                         "name": "currencyId",
                         "in": "path",
-                        "description": "",
+                        "description": "Currency ID",
                         "required": true,
                         "schema": {
                             "type": "integer",
@@ -13312,7 +13504,7 @@
                 ],
                 "responses": {
                     "200": {
-                        "description": "",
+                        "description": "The currency was successfully edited",
                         "content": {
                             "application/json": {
                                 "schema": {
@@ -13342,7 +13534,7 @@
                         }
                     },
                     "403": {
-                        "description": "",
+                        "description": "Not allowed to edit this currency",
                         "content": {
                             "application/json": {
                                 "schema": {
@@ -13375,7 +13567,7 @@
                         }
                     },
                     "404": {
-                        "description": "",
+                        "description": "The currency was not found",
                         "content": {
                             "application/json": {
                                 "schema": {
@@ -13408,7 +13600,7 @@
                         }
                     },
                     "400": {
-                        "description": "",
+                        "description": "Failed to edit the currency",
                         "content": {
                             "application/json": {
                                 "schema": {
@@ -13481,7 +13673,7 @@
                     {
                         "name": "token",
                         "in": "path",
-                        "description": "",
+                        "description": "Project share token",
                         "required": true,
                         "schema": {
                             "type": "string",
@@ -13499,7 +13691,7 @@
                     {
                         "name": "currencyId",
                         "in": "path",
-                        "description": "",
+                        "description": "Currency ID",
                         "required": true,
                         "schema": {
                             "type": "integer",
@@ -13519,7 +13711,7 @@
                 ],
                 "responses": {
                     "200": {
-                        "description": "",
+                        "description": "The currency was successfully deleted",
                         "content": {
                             "application/json": {
                                 "schema": {
@@ -13549,7 +13741,7 @@
                         }
                     },
                     "400": {
-                        "description": "",
+                        "description": "Failed to delete the currency",
                         "content": {
                             "application/json": {
                                 "schema": {
@@ -13611,20 +13803,24 @@
                                 ],
                                 "properties": {
                                     "name": {
-                                        "type": "string"
+                                        "type": "string",
+                                        "description": "Payment mode name"
                                     },
                                     "icon": {
                                         "type": "string",
-                                        "nullable": true
+                                        "nullable": true,
+                                        "description": "Payment mode icon (emoji)"
                                     },
                                     "color": {
-                                        "type": "string"
+                                        "type": "string",
+                                        "description": "Payment mode color, hexadecimal like `#123456`"
                                     },
                                     "order": {
                                         "type": "integer",
                                         "format": "int64",
                                         "nullable": true,
-                                        "default": 0
+                                        "default": 0,
+                                        "description": "Position in the manual sort order"
                                     }
                                 }
                             }
@@ -13647,7 +13843,7 @@
                     {
                         "name": "projectId",
                         "in": "path",
-                        "description": "",
+                        "description": "Project ID",
                         "required": true,
                         "schema": {
                             "type": "string"
@@ -13697,7 +13893,7 @@
                         }
                     },
                     "424": {
-                        "description": "",
+                        "description": "Failed to create the payment mode",
                         "content": {
                             "application/json": {
                                 "schema": {
@@ -13785,17 +13981,20 @@
                                     "name": {
                                         "type": "string",
                                         "nullable": true,
-                                        "default": null
+                                        "default": null,
+                                        "description": "New payment mode name"
                                     },
                                     "icon": {
                                         "type": "string",
                                         "nullable": true,
-                                        "default": null
+                                        "default": null,
+                                        "description": "New payment mode icon"
                                     },
                                     "color": {
                                         "type": "string",
                                         "nullable": true,
-                                        "default": null
+                                        "default": null,
+                                        "description": "New payment mode color"
                                     }
                                 }
                             }
@@ -13818,7 +14017,7 @@
                     {
                         "name": "projectId",
                         "in": "path",
-                        "description": "",
+                        "description": "Project ID",
                         "required": true,
                         "schema": {
                             "type": "string"
@@ -13827,7 +14026,7 @@
                     {
                         "name": "pmId",
                         "in": "path",
-                        "description": "",
+                        "description": "Payment mode ID",
                         "required": true,
                         "schema": {
                             "type": "integer",
@@ -13910,7 +14109,7 @@
                         }
                     },
                     "424": {
-                        "description": "",
+                        "description": "Failed to edit the payment mode",
                         "content": {
                             "application/json": {
                                 "schema": {
@@ -14012,7 +14211,7 @@
                     {
                         "name": "projectId",
                         "in": "path",
-                        "description": "",
+                        "description": "Project ID",
                         "required": true,
                         "schema": {
                             "type": "string"
@@ -14021,7 +14220,7 @@
                     {
                         "name": "pmId",
                         "in": "path",
-                        "description": "",
+                        "description": "Payment mode ID",
                         "required": true,
                         "schema": {
                             "type": "integer",
@@ -14211,7 +14410,7 @@
                     {
                         "name": "projectId",
                         "in": "path",
-                        "description": "",
+                        "description": "Project ID",
                         "required": true,
                         "schema": {
                             "type": "string"
@@ -14359,20 +14558,24 @@
                                 ],
                                 "properties": {
                                     "name": {
-                                        "type": "string"
+                                        "type": "string",
+                                        "description": "Payment mode name"
                                     },
                                     "icon": {
                                         "type": "string",
-                                        "nullable": true
+                                        "nullable": true,
+                                        "description": "Payment mode icon (emoji)"
                                     },
                                     "color": {
-                                        "type": "string"
+                                        "type": "string",
+                                        "description": "Payment mode color, hexadecimal like `#123456`"
                                     },
                                     "order": {
                                         "type": "integer",
                                         "format": "int64",
                                         "nullable": true,
-                                        "default": 0
+                                        "default": 0,
+                                        "description": "Position in the manual sort order"
                                     }
                                 }
                             }
@@ -14395,7 +14598,7 @@
                     {
                         "name": "token",
                         "in": "path",
-                        "description": "",
+                        "description": "Project share token",
                         "required": true,
                         "schema": {
                             "type": "string",
@@ -14423,7 +14626,7 @@
                 ],
                 "responses": {
                     "200": {
-                        "description": "",
+                        "description": "The payment mode was successfully created",
                         "content": {
                             "application/json": {
                                 "schema": {
@@ -14490,17 +14693,20 @@
                                     "name": {
                                         "type": "string",
                                         "nullable": true,
-                                        "default": null
+                                        "default": null,
+                                        "description": "New payment mode name"
                                     },
                                     "icon": {
                                         "type": "string",
                                         "nullable": true,
-                                        "default": null
+                                        "default": null,
+                                        "description": "New payment mode icon"
                                     },
                                     "color": {
                                         "type": "string",
                                         "nullable": true,
-                                        "default": null
+                                        "default": null,
+                                        "description": "New payment mode color"
                                     }
                                 }
                             }
@@ -14523,7 +14729,7 @@
                     {
                         "name": "token",
                         "in": "path",
-                        "description": "",
+                        "description": "Project share token",
                         "required": true,
                         "schema": {
                             "type": "string",
@@ -14541,7 +14747,7 @@
                     {
                         "name": "pmId",
                         "in": "path",
-                        "description": "",
+                        "description": "Payment mode ID",
                         "required": true,
                         "schema": {
                             "type": "integer",
@@ -14561,7 +14767,7 @@
                 ],
                 "responses": {
                     "200": {
-                        "description": "",
+                        "description": "The payment mode was successfully edited",
                         "content": {
                             "application/json": {
                                 "schema": {
@@ -14591,7 +14797,7 @@
                         }
                     },
                     "403": {
-                        "description": "",
+                        "description": "Failed to edit the payment mode",
                         "content": {
                             "application/json": {
                                 "schema": {
@@ -14654,7 +14860,7 @@
                     {
                         "name": "token",
                         "in": "path",
-                        "description": "",
+                        "description": "Project share token",
                         "required": true,
                         "schema": {
                             "type": "string",
@@ -14672,7 +14878,7 @@
                     {
                         "name": "pmId",
                         "in": "path",
-                        "description": "",
+                        "description": "Payment mode ID",
                         "required": true,
                         "schema": {
                             "type": "integer",
@@ -14692,7 +14898,7 @@
                 ],
                 "responses": {
                     "200": {
-                        "description": "",
+                        "description": "The payment mode was successfully deleted",
                         "content": {
                             "application/json": {
                                 "schema": {
@@ -14723,7 +14929,7 @@
                         }
                     },
                     "400": {
-                        "description": "",
+                        "description": "Failed to delete the payment mode",
                         "content": {
                             "application/json": {
                                 "schema": {
@@ -14784,6 +14990,7 @@
                                 "properties": {
                                     "order": {
                                         "type": "array",
+                                        "description": "Array of objects, each containing a payment mode ID and its new order",
                                         "items": {
                                             "type": "object",
                                             "required": [
@@ -14823,7 +15030,7 @@
                     {
                         "name": "token",
                         "in": "path",
-                        "description": "",
+                        "description": "Project share token",
                         "required": true,
                         "schema": {
                             "type": "string",
@@ -14851,7 +15058,7 @@
                 ],
                 "responses": {
                     "200": {
-                        "description": "",
+                        "description": "The payment mode order was successfully saved",
                         "content": {
                             "application/json": {
                                 "schema": {
@@ -14920,20 +15127,24 @@
                                 ],
                                 "properties": {
                                     "name": {
-                                        "type": "string"
+                                        "type": "string",
+                                        "description": "Category name"
                                     },
                                     "icon": {
                                         "type": "string",
-                                        "nullable": true
+                                        "nullable": true,
+                                        "description": "Category icon (emoji)"
                                     },
                                     "color": {
-                                        "type": "string"
+                                        "type": "string",
+                                        "description": "Category color, hexadecimal like `#123456`"
                                     },
                                     "order": {
                                         "type": "integer",
                                         "format": "int64",
                                         "nullable": true,
-                                        "default": 0
+                                        "default": 0,
+                                        "description": "Position in the manual sort order"
                                     }
                                 }
                             }
@@ -14956,7 +15167,7 @@
                     {
                         "name": "projectId",
                         "in": "path",
-                        "description": "",
+                        "description": "Project ID",
                         "required": true,
                         "schema": {
                             "type": "string"
@@ -15104,17 +15315,20 @@
                                     "name": {
                                         "type": "string",
                                         "nullable": true,
-                                        "default": null
+                                        "default": null,
+                                        "description": "New category name"
                                     },
                                     "icon": {
                                         "type": "string",
                                         "nullable": true,
-                                        "default": null
+                                        "default": null,
+                                        "description": "New category icon"
                                     },
                                     "color": {
                                         "type": "string",
                                         "nullable": true,
-                                        "default": null
+                                        "default": null,
+                                        "description": "New category color"
                                     }
                                 }
                             }
@@ -15137,7 +15351,7 @@
                     {
                         "name": "projectId",
                         "in": "path",
-                        "description": "",
+                        "description": "Project ID",
                         "required": true,
                         "schema": {
                             "type": "string"
@@ -15146,7 +15360,7 @@
                     {
                         "name": "categoryId",
                         "in": "path",
-                        "description": "",
+                        "description": "Category ID",
                         "required": true,
                         "schema": {
                             "type": "integer",
@@ -15229,7 +15443,7 @@
                         }
                     },
                     "424": {
-                        "description": "",
+                        "description": "Failed to edit the category",
                         "content": {
                             "application/json": {
                                 "schema": {
@@ -15331,7 +15545,7 @@
                     {
                         "name": "projectId",
                         "in": "path",
-                        "description": "",
+                        "description": "Project ID",
                         "required": true,
                         "schema": {
                             "type": "string"
@@ -15340,7 +15554,7 @@
                     {
                         "name": "categoryId",
                         "in": "path",
-                        "description": "",
+                        "description": "Category ID",
                         "required": true,
                         "schema": {
                             "type": "integer",
@@ -15490,6 +15704,7 @@
                                 "properties": {
                                     "order": {
                                         "type": "array",
+                                        "description": "Array of objects, each containing a category ID and its new order",
                                         "items": {
                                             "type": "object",
                                             "required": [
@@ -15529,7 +15744,7 @@
                     {
                         "name": "projectId",
                         "in": "path",
-                        "description": "",
+                        "description": "Project ID",
                         "required": true,
                         "schema": {
                             "type": "string"
@@ -15680,20 +15895,24 @@
                                 ],
                                 "properties": {
                                     "name": {
-                                        "type": "string"
+                                        "type": "string",
+                                        "description": "Category name"
                                     },
                                     "icon": {
                                         "type": "string",
-                                        "nullable": true
+                                        "nullable": true,
+                                        "description": "Category icon (emoji)"
                                     },
                                     "color": {
-                                        "type": "string"
+                                        "type": "string",
+                                        "description": "Category color, hexadecimal like `#123456`"
                                     },
                                     "order": {
                                         "type": "integer",
                                         "format": "int64",
                                         "nullable": true,
-                                        "default": 0
+                                        "default": 0,
+                                        "description": "Position in the manual sort order"
                                     }
                                 }
                             }
@@ -15716,7 +15935,7 @@
                     {
                         "name": "token",
                         "in": "path",
-                        "description": "",
+                        "description": "Project share token",
                         "required": true,
                         "schema": {
                             "type": "string",
@@ -15744,7 +15963,7 @@
                 ],
                 "responses": {
                     "200": {
-                        "description": "",
+                        "description": "The category was successfully created",
                         "content": {
                             "application/json": {
                                 "schema": {
@@ -15811,17 +16030,20 @@
                                     "name": {
                                         "type": "string",
                                         "nullable": true,
-                                        "default": null
+                                        "default": null,
+                                        "description": "New category name"
                                     },
                                     "icon": {
                                         "type": "string",
                                         "nullable": true,
-                                        "default": null
+                                        "default": null,
+                                        "description": "New category icon"
                                     },
                                     "color": {
                                         "type": "string",
                                         "nullable": true,
-                                        "default": null
+                                        "default": null,
+                                        "description": "New category color"
                                     }
                                 }
                             }
@@ -15844,7 +16066,7 @@
                     {
                         "name": "token",
                         "in": "path",
-                        "description": "",
+                        "description": "Project share token",
                         "required": true,
                         "schema": {
                             "type": "string",
@@ -15862,7 +16084,7 @@
                     {
                         "name": "categoryId",
                         "in": "path",
-                        "description": "",
+                        "description": "Category ID",
                         "required": true,
                         "schema": {
                             "type": "integer",
@@ -15882,7 +16104,7 @@
                 ],
                 "responses": {
                     "200": {
-                        "description": "",
+                        "description": "The category was successfully edited",
                         "content": {
                             "application/json": {
                                 "schema": {
@@ -15912,7 +16134,7 @@
                         }
                     },
                     "403": {
-                        "description": "",
+                        "description": "Failed to edit the category",
                         "content": {
                             "application/json": {
                                 "schema": {
@@ -16270,7 +16492,7 @@
                     {
                         "name": "size",
                         "in": "path",
-                        "description": "",
+                        "description": "Avatar size in pixels",
                         "required": true,
                         "schema": {
                             "type": "integer",
@@ -16280,6 +16502,7 @@
                     {
                         "name": "cloudId",
                         "in": "query",
+                        "description": "Federated cloud ID of the user",
                         "required": true,
                         "schema": {
                             "type": "string"
@@ -16288,6 +16511,7 @@
                     {
                         "name": "darkTheme",
                         "in": "query",
+                        "description": "Whether to get the dark theme variant of the avatar",
                         "schema": {
                             "type": "boolean",
                             "default": false

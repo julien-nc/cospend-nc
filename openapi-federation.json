@@ -607,7 +607,7 @@
                     {
                         "name": "size",
                         "in": "path",
-                        "description": "",
+                        "description": "Avatar size in pixels",
                         "required": true,
                         "schema": {
                             "type": "integer",
@@ -617,6 +617,7 @@
                     {
                         "name": "cloudId",
                         "in": "query",
+                        "description": "Federated cloud ID of the user",
                         "required": true,
                         "schema": {
                             "type": "string"
@@ -625,6 +626,7 @@
                     {
                         "name": "darkTheme",
                         "in": "query",
+                        "description": "Whether to get the dark theme variant of the avatar",
                         "schema": {
                             "type": "boolean",
                             "default": false

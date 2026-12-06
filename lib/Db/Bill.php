@@ -63,7 +63,7 @@ class Bill extends Entity implements \JsonSerializable {
 
 	public function __construct() {
 		$this->addType('what', Types::STRING);
-		$this->addType('comment', Types::STRING);
+		$this->addType('comment', Types::TEXT);
 		$this->addType('payerId', Types::INTEGER);
 		$this->addType('timestamp', Types::INTEGER);
 		$this->addType('amount', Types::FLOAT);

@@ -218,10 +218,10 @@
 						<NcRichContenteditable
 							v-model="myBill.comment"
 							class="input-bill-comment"
-							:maxlength="300"
+							:maxlength="10000"
 							:multiline="true"
 							:contenteditable="editionAccess"
-							:placeholder="t('cospend', 'More details about the bill') + '\n' + t('cospend', '({n} characters max)', { n: 300 })"
+							:placeholder="t('cospend', 'More details about the bill') + '\n' + t('cospend', '({n} characters max)', { n: 10000 })"
 							@update:model-value="onBillEdited" />
 					</div>
 				</div>

@@ -2272,6 +2272,52 @@ class LocalProjectServiceTest extends TestCase {
 		return null;
 	}
 
+	public function testBillCommentMaxLength() {
+		$projectId = 'commentlen';
+		$this->createAndPopulateProject($projectId);
+		$memberId = $this->localProjectService->getMembers($projectId)[0]['id'];
+
+		// a comment of exactly the maximum length is accepted
+		$maxComment = str_repeat('a', Application::MAX_COMMENT_LENGTH);
+		$billId = $this->localProjectService->createBill(
+			$projectId, '2026-06-01', 'with long comment', $memberId, (string)$memberId, 10.0,
+			Application::FREQUENCY_NO, null, null, null, 0, null, null, $maxComment
+		);
+		$this->assertGreaterThan(0, $billId);
+		$bill = $this->billMapper->getBill($projectId, $billId);
+		$this->assertEquals($maxComment, $bill['comment']);
+
+		// a longer comment is refused on creation
+		try {
+			$this->localProjectService->createBill(
+				$projectId, '2026-06-02', 'with longer comment', $memberId, (string)$memberId, 10.0,
+				Application::FREQUENCY_NO, null, null, null, 0, null, null, $maxComment . 'a'
+			);
+			$this->fail('Too long comment was accepted');
+		} catch (CospendBasicException $e) {
+			$this->assertEquals(Http::STATUS_BAD_REQUEST, $e->getCode());
+		}
+
+		// a longer comment is refused on edition
+		try {
+			$this->localProjectService->editBill(
+				$projectId, $billId, null, null, null, null,
+				null, null, null, null, null, null, null, null, $maxComment . 'a'
+			);
+			$this->fail('Too long comment was accepted');
+		} catch (CospendBasicException $e) {
+			$this->assertEquals(Http::STATUS_BAD_REQUEST, $e->getCode());
+		}
+
+		// a comment of exactly the maximum length can still be saved on edition
+		$this->localProjectService->editBill(
+			$projectId, $billId, null, null, null, null,
+			null, null, null, null, null, null, null, null, $maxComment
+		);
+		$bill = $this->billMapper->getBill($projectId, $billId);
+		$this->assertEquals($maxComment, $bill['comment']);
+	}
+
 	public function testMoveBill() {
 		$projectId = 'original';
 		$toProjectId = 'newproject';

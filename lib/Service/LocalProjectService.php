@@ -1044,6 +1044,9 @@ class LocalProjectService implements IProjectService {
 		if ($what === null) {
 			$what = '';
 		}
+		if ($comment !== null && mb_strlen($comment) > Application::MAX_COMMENT_LENGTH) {
+			throw new CospendBasicException('Comment is too long (max ' . Application::MAX_COMMENT_LENGTH . ' characters)', Http::STATUS_BAD_REQUEST);
+		}
 		if ($amount === null) {
 			throw new CospendBasicException('amount is required', Http::STATUS_BAD_REQUEST);
 		}
@@ -2292,6 +2295,10 @@ class LocalProjectService implements IProjectService {
 			if ($datetime === false) {
 				throw new CospendBasicException('', Http::STATUS_BAD_REQUEST, ['date' => $this->l10n->t('Invalid value')]);
 			}
+		}
+
+		if ($comment !== null && mb_strlen($comment) > Application::MAX_COMMENT_LENGTH) {
+			throw new CospendBasicException('', Http::STATUS_BAD_REQUEST, ['message' => $this->l10n->t('Comment is too long, %s characters maximum', [Application::MAX_COMMENT_LENGTH])]);
 		}
 
 		if ($payer !== null) {

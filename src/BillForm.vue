@@ -2041,10 +2041,27 @@ button {
 		flex-direction: column;
 		align-items: start;
 		gap: 0;
+		min-width: 0;
 
 		.input-bill-comment,
 		.datetime-picker {
 			width: 100%;
+		}
+
+		// the multiline NcRichContenteditable removes the component default
+		// max-height, restore a cap so that a long comment scrolls inside
+		// the field instead of stretching the whole bill form
+		.input-bill-comment {
+			// exclude the comment from the column intrinsic width
+			// computation, a long comment must not drive the column width
+			contain: inline-size;
+
+			:deep(.rich-contenteditable__input) {
+				max-height: calc(var(--default-clickable-area) * 8);
+				// break unbreakable tokens instead of widening the flex chain
+				overflow-wrap: anywhere;
+				min-width: 0;
+			}
 		}
 	}
 }

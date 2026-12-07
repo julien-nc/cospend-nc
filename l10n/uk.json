@@ -1,9 +1,6 @@
 { "translations": {
     "circle %1$s" : "коло %1$s",
     "Cospend" : "Cospend",
-    "You are not allowed to give such shared access level" : "Вам не дозволено давати такий рівень спільного доступу",
-    "You are not allowed to edit this shared access" : "Ви не можете редагувати цей спільний доступ",
-    "You are not allowed to remove this shared access" : "Ви не можете видалити цей спільний доступ",
     "Access denied" : "Доступ заборонено",
     "Project not found" : "Проєкт не знайдено",
     "Guest access" : "Гостьовий доступ",

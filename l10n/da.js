@@ -1,7 +1,6 @@
 OC.L10N.register(
     "cospend",
     {
-    "You are not allowed to remove this shared access" : "Du har ikke tilladelse til at fjerne denne delte adgang",
     "Access denied" : "Adgang nægtet",
     "Project not found" : "Projektet kunne ikke findes",
     "Project %s" : "Projektet %s",
@@ -54,6 +53,8 @@ OC.L10N.register(
     "This project have no such currency" : "Den ønskede valuta eksisterer ikke i dette projekt",
     "No such user" : "Den ønskede bruger eksisterer ikke",
     "Already shared with this user" : "Projektet er allerede delt med denne bruger",
+    "Failed to create bill" : "Fejl ved oprettelse af regningen",
+    "Failed to save bill" : "Regningen kunne ikke gemmes",
     "Failed to delete bill" : "Regningen kunne ikke slettes",
     "Failed to get projects" : "Projektet kunne ikke indlæses",
     "Failed to create project" : "Projektet kunne ikke oprettes",
@@ -66,8 +67,6 @@ OC.L10N.register(
     "Create the bill" : "Opret regningen",
     "Create the bills" : "Opret regningerne",
     "Failed to add category" : "Kategorien kunne ikke tilføjes",
-    "Failed to save bill" : "Regningen kunne ikke gemmes",
-    "Failed to create bill" : "Fejl ved oprettelse af regningen",
     "Press Shift+Enter to validate" : "Tryk Shift+Enter for at validere",
     "What?" : "Hvad?",
     "What is the bill about?" : "Hvad vedrører regningen?",

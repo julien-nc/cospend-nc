@@ -3,7 +3,7 @@ msgstr ""
 "Project-Id-Version: moneybuster\n"
 "Report-Msgid-Bugs-To: translations\\@example.com\n"
 "POT-Creation-Date: 2026-12-07 22:27+0100\n"
-"PO-Revision-Date: 2026-12-07 21:28\n"
+"PO-Revision-Date: 2026-12-07 21:58\n"
 "Last-Translator: \n"
 "Language-Team: French\n"
 "Language: fr_FR\n"
@@ -113,7 +113,7 @@ msgstr "Un partage de <strong>projet</strong> Cospend a été créé ou supprim�
 
 #: /home/julien/html/dev/server/apps-extra/cospend/lib/Controller/ApiController.php:604
 msgid "You are not allowed to access the source project"
-msgstr ""
+msgstr "Vous n'êtes pas autorisé à accéder au projet source"
 
 #: /home/julien/html/dev/server/apps-extra/cospend/lib/Controller/ApiController.php:608
 msgid "You are not allowed to access the target project"
@@ -121,7 +121,7 @@ msgstr "Vous n'êtes pas autorisé à accéder au projet cible"
 
 #: /home/julien/html/dev/server/apps-extra/cospend/lib/Controller/ApiController.php:614
 msgid "The bill was not found"
-msgstr ""
+msgstr "La facture n'a pas été trouvée"
 
 #: /home/julien/html/dev/server/apps-extra/cospend/lib/Controller/ApiController.php:1533
 #: /home/julien/html/dev/server/apps-extra/cospend/lib/Controller/ApiController.php:1538
@@ -183,7 +183,7 @@ msgstr "Id projet invalide"
 
 #: /home/julien/html/dev/server/apps-extra/cospend/lib/Middleware/PublicAuthMiddleware.php:63
 msgid "Federated share not accepted yet"
-msgstr ""
+msgstr "Le partage fédéré n'est pas encore accepté"
 
 #: /home/julien/html/dev/server/apps-extra/cospend/lib/Middleware/PublicAuthMiddleware.php:69
 msgid "Project password is invalid"
@@ -576,12 +576,12 @@ msgstr "Cette facture n'existe pas"
 
 #: /home/julien/html/dev/server/apps-extra/cospend/lib/Service/LocalProjectService.php:2314
 msgid "Invalid value, expected YYYY-MM-DD format"
-msgstr ""
+msgstr "Valeur invalide, format AAAA-MM-JJ attendu"
 
 #: /home/julien/html/dev/server/apps-extra/cospend/lib/Service/LocalProjectService.php:2319
 #, php-format
 msgid "Comment is too long, %s characters maximum"
-msgstr ""
+msgstr "Le commentaire est trop long, %s caractères maximum"
 
 #: /home/julien/html/dev/server/apps-extra/cospend/lib/Service/LocalProjectService.php:2325
 #: /home/julien/html/dev/server/apps-extra/cospend/lib/Service/LocalProjectService.php:2342
@@ -641,7 +641,7 @@ msgstr "Partage introuvable"
 
 #: /home/julien/html/dev/server/apps-extra/cospend/lib/Service/LocalProjectService.php:3440
 msgid "You are not authorized to edit this share access level"
-msgstr ""
+msgstr "Vous n'êtes pas autorisé à modifier ce niveau d'accès au partage"
 
 #: /home/julien/html/dev/server/apps-extra/cospend/lib/Service/LocalProjectService.php:3461
 msgid "Invalid values"
@@ -649,14 +649,14 @@ msgstr "Valeurs invalides"
 
 #: /home/julien/html/dev/server/apps-extra/cospend/lib/Service/LocalProjectService.php:3470
 msgid "You are not authorized to edit this shared access"
-msgstr ""
+msgstr "Vous n'êtes pas autorisé à modifier cet accès partagé"
 
 #: /home/julien/html/dev/server/apps-extra/cospend/lib/Service/LocalProjectService.php:3503
 #: /home/julien/html/dev/server/apps-extra/cospend/lib/Service/LocalProjectService.php:3571
 #: /home/julien/html/dev/server/apps-extra/cospend/lib/Service/LocalProjectService.php:3681
 #: /home/julien/html/dev/server/apps-extra/cospend/lib/Service/LocalProjectService.php:3795
 msgid "You are not authorized to remove this shared access"
-msgstr ""
+msgstr "Vous n'êtes pas autorisé à supprimer cet accès partagé"
 
 #: /home/julien/html/dev/server/apps-extra/cospend/lib/Service/LocalProjectService.php:3627
 msgid "No such group"
@@ -693,12 +693,12 @@ msgstr ""
 #: /home/julien/html/dev/server/apps-extra/cospend/specialVueFakeDummyForL10nScript.js:588
 #: /home/julien/html/dev/server/apps-extra/cospend/specialVueFakeDummyForL10nScript.js:1020
 msgid "Unknown project: {id}"
-msgstr ""
+msgstr "Projet inconnu : {id}"
 
 #: /home/julien/html/dev/server/apps-extra/cospend/specialVueFakeDummyForL10nScript.js:616
 #: /home/julien/html/dev/server/apps-extra/cospend/specialVueFakeDummyForL10nScript.js:690
 msgid "Invalid bill object"
-msgstr ""
+msgstr "Objet de facture invalide"
 
 #: /home/julien/html/dev/server/apps-extra/cospend/specialVueFakeDummyForL10nScript.js:655
 #: /home/julien/html/dev/server/apps-extra/cospend/specialVueFakeDummyForL10nScript.js:2919
@@ -713,13 +713,13 @@ msgstr "Échec de la création de la facture"
 
 #: /home/julien/html/dev/server/apps-extra/cospend/specialVueFakeDummyForL10nScript.js:673
 msgid "Invalid member object"
-msgstr ""
+msgstr "Objet membre invalide"
 
 #: /home/julien/html/dev/server/apps-extra/cospend/specialVueFakeDummyForL10nScript.js:695
 #: /home/julien/html/dev/server/apps-extra/cospend/specialVueFakeDummyForL10nScript.js:945
 #: /home/julien/html/dev/server/apps-extra/cospend/specialVueFakeDummyForL10nScript.js:984
 msgid "Bill {id} not found in the displayed bill list"
-msgstr ""
+msgstr "La facture {id} est introuvable dans la liste de factures affichée"
 
 #: /home/julien/html/dev/server/apps-extra/cospend/specialVueFakeDummyForL10nScript.js:708
 #: /home/julien/html/dev/server/apps-extra/cospend/specialVueFakeDummyForL10nScript.js:2611
@@ -734,11 +734,11 @@ msgstr "Échec de la sauvegarde de la facture"
 #: /home/julien/html/dev/server/apps-extra/cospend/specialVueFakeDummyForL10nScript.js:727
 #: /home/julien/html/dev/server/apps-extra/cospend/specialVueFakeDummyForL10nScript.js:1665
 msgid "Unknown member"
-msgstr ""
+msgstr "Membre inconnu"
 
 #: /home/julien/html/dev/server/apps-extra/cospend/specialVueFakeDummyForL10nScript.js:732
 msgid "Member deactivated"
-msgstr ""
+msgstr "Membre désactivé"
 
 #: /home/julien/html/dev/server/apps-extra/cospend/specialVueFakeDummyForL10nScript.js:912
 msgid "{nb} bill was created"
@@ -810,7 +810,7 @@ msgstr "Nom de projet invalide"
 
 #: /home/julien/html/dev/server/apps-extra/cospend/specialVueFakeDummyForL10nScript.js:1476
 msgid "Project created"
-msgstr ""
+msgstr "Projet créé"
 
 #: /home/julien/html/dev/server/apps-extra/cospend/specialVueFakeDummyForL10nScript.js:1484
 msgid "Failed to create project"
@@ -1460,7 +1460,7 @@ msgstr "Sélectionnez un mode de paiement"
 #. TRANSLATORS src/BillList.vue:131
 #: /home/julien/html/dev/server/apps-extra/cospend/specialVueFakeDummyForL10nScript.js:3744
 msgid "Member (who paid or for whom the bill was payed)"
-msgstr ""
+msgstr "Membre (qui a payé ou pour qui la facture a été payée)"
 
 #. TRANSLATORS src/BillList.vue:132
 #. TRANSLATORS src/components/statistics/StatisticsContentDetails.vue:355
@@ -1977,7 +1977,7 @@ msgstr "Un membre est déjà nommé comme ça"
 
 #: /home/julien/html/dev/server/apps-extra/cospend/specialVueFakeDummyForL10nScript.js:5092
 msgid "Weight must be a number greater than or equal to 0"
-msgstr ""
+msgstr "Le poids doit être un nombre supérieur ou égal à 0"
 
 #: /home/julien/html/dev/server/apps-extra/cospend/specialVueFakeDummyForL10nScript.js:5155
 #: /home/julien/html/dev/server/apps-extra/cospend/specialVueFakeDummyForL10nScript.js:8154
@@ -2280,7 +2280,7 @@ msgstr "Dernière activité"
 
 #: /home/julien/html/dev/server/apps-extra/cospend/specialVueFakeDummyForL10nScript.js:6667
 msgid "Follow my account locale"
-msgstr ""
+msgstr "Suivez la locale de mon compte"
 
 #: /home/julien/html/dev/server/apps-extra/cospend/specialVueFakeDummyForL10nScript.js:6736
 msgid "Choose where to write output files (stats, settlement, export)"
@@ -2338,12 +2338,12 @@ msgstr "Précision décimale maximale à afficher dans les soldes"
 #. TRANSLATORS src/components/CospendSettingsDialog.vue:116
 #: /home/julien/html/dev/server/apps-extra/cospend/specialVueFakeDummyForL10nScript.js:6843
 msgid "Date format"
-msgstr ""
+msgstr "Format de la date"
 
 #. TRANSLATORS src/components/CospendSettingsDialog.vue:124
 #: /home/julien/html/dev/server/apps-extra/cospend/specialVueFakeDummyForL10nScript.js:6845
 msgid "Hide my balance"
-msgstr ""
+msgstr "Cacher mon solde"
 
 #. TRANSLATORS src/components/CospendSettingsDialog.vue:129
 #: /home/julien/html/dev/server/apps-extra/cospend/specialVueFakeDummyForL10nScript.js:6847
@@ -2684,7 +2684,7 @@ msgstr "Membre/Mois"
 #: /home/julien/html/dev/server/apps-extra/cospend/specialVueFakeDummyForL10nScript.js:8907
 #: /home/julien/html/dev/server/apps-extra/cospend/specialVueFakeDummyForL10nScript.js:9038
 msgid "Total"
-msgstr ""
+msgstr "Total"
 
 #: /home/julien/html/dev/server/apps-extra/cospend/specialVueFakeDummyForL10nScript.js:9122
 #: /home/julien/html/dev/server/apps-extra/cospend/specialVueFakeDummyForL10nScript.js:9203
@@ -2905,12 +2905,12 @@ msgstr "Total payé par {name}"
 #. TRANSLATORS src/demoPlugin/components/DemoBillActionView.vue:7
 #: /home/julien/html/dev/server/apps-extra/cospend/specialVueFakeDummyForL10nScript.js:10090
 msgid "Demo bill action"
-msgstr ""
+msgstr "Action de facture de démo"
 
 #. TRANSLATORS src/demoPlugin/components/DemoBillActionView.vue:15
 #: /home/julien/html/dev/server/apps-extra/cospend/specialVueFakeDummyForL10nScript.js:10092
 msgid "Duplicate this bill"
-msgstr ""
+msgstr "Dupliquer cette facture"
 
 #. TRANSLATORS src/demoPlugin/components/DemoBillActionView.vue:23
 #. TRANSLATORS src/demoPlugin/components/DemoBillListActionView.vue:16
@@ -2923,32 +2923,32 @@ msgstr ""
 #: /home/julien/html/dev/server/apps-extra/cospend/specialVueFakeDummyForL10nScript.js:10684
 #: /home/julien/html/dev/server/apps-extra/cospend/specialVueFakeDummyForL10nScript.js:10784
 msgid "Refresh this project"
-msgstr ""
+msgstr "Rafraîchir ce projet"
 
 #. TRANSLATORS src/demoPlugin/components/DemoBillFormExtraView.vue:7
 #: /home/julien/html/dev/server/apps-extra/cospend/specialVueFakeDummyForL10nScript.js:10150
 msgid "Demo bill form extra"
-msgstr ""
+msgstr "Formulaire de facture de démo"
 
 #. TRANSLATORS src/demoPlugin/components/DemoBillFormExtraView.vue:9
 #: /home/julien/html/dev/server/apps-extra/cospend/specialVueFakeDummyForL10nScript.js:10152
 msgid "This view is rendered by the demo plugin, right below the bill form. It can read the bill being edited through the pluginContext prop and change its values with the cospend:set-bill-values event, like a user edit (saved by default)."
-msgstr ""
+msgstr "Cette vue est rendue par le plugin de démonstration, juste en dessous du formulaire de facture. Il peut lire la facture en cours d'édition via la prop pluginContext et changer ses valeurs avec l'événement cospend:set-bill-values comme une modification d'un utilisateur (enregistrée par défaut)."
 
 #. TRANSLATORS src/demoPlugin/components/DemoBillFormExtraView.vue:19
 #: /home/julien/html/dev/server/apps-extra/cospend/specialVueFakeDummyForL10nScript.js:10154
 msgid "Set bill values (and save)"
-msgstr ""
+msgstr "Définir les valeurs de la facture (et sauvegarder)"
 
 #. TRANSLATORS src/demoPlugin/components/DemoBillFormExtraView.vue:24
 #: /home/julien/html/dev/server/apps-extra/cospend/specialVueFakeDummyForL10nScript.js:10156
 msgid "Set bill values (without saving)"
-msgstr ""
+msgstr "Définir les valeurs de la facture (sans enregistrer)"
 
 #. TRANSLATORS src/demoPlugin/components/DemoBillListActionView.vue:7
 #: /home/julien/html/dev/server/apps-extra/cospend/specialVueFakeDummyForL10nScript.js:10197
 msgid "Demo bill list action"
-msgstr ""
+msgstr "Action de la liste de factures de démo"
 
 #. TRANSLATORS src/demoPlugin/components/DemoBillListActionView.vue:10
 #. TRANSLATORS src/demoPlugin/components/DemoLateListView.vue:15
@@ -2957,39 +2957,39 @@ msgstr ""
 #: /home/julien/html/dev/server/apps-extra/cospend/specialVueFakeDummyForL10nScript.js:10337
 #: /home/julien/html/dev/server/apps-extra/cospend/specialVueFakeDummyForL10nScript.js:10501
 msgid "bills"
-msgstr ""
+msgstr "factures"
 
 #. TRANSLATORS src/demoPlugin/components/DemoCreateProjectActionView.vue:7
 #: /home/julien/html/dev/server/apps-extra/cospend/specialVueFakeDummyForL10nScript.js:10288
 msgid "Demo create project action"
-msgstr ""
+msgstr "Action de création de projet de démo"
 
 #. TRANSLATORS src/demoPlugin/components/DemoCreateProjectActionView.vue:9
 #: /home/julien/html/dev/server/apps-extra/cospend/specialVueFakeDummyForL10nScript.js:10290
 msgid "This view is rendered by the demo plugin from the \"Create a project\" menu. It only uses the data given through its props and interacts with Cospend through event-bus action events."
-msgstr ""
+msgstr "Cette vue est rendue par le plugin de démonstration à partir du menu \"Créer un projet\". Elle n’utilise que les données fournies par le biais de ses accessoires et interagit avec Cospend par le biais d’événements d’action événementiels."
 
 #. TRANSLATORS src/demoPlugin/components/DemoCreateProjectActionView.vue:15
 #: /home/julien/html/dev/server/apps-extra/cospend/specialVueFakeDummyForL10nScript.js:10294
 msgid "Demo project"
-msgstr ""
+msgstr "Projet de démonstration"
 
 #. TRANSLATORS src/demoPlugin/components/DemoCreateProjectActionView.vue:19
 #: /home/julien/html/dev/server/apps-extra/cospend/specialVueFakeDummyForL10nScript.js:10296
 msgid "Create this project"
-msgstr ""
+msgstr "Créer ce projet"
 
 #. TRANSLATORS src/demoPlugin/components/DemoLateListView.vue:8
 #: /home/julien/html/dev/server/apps-extra/cospend/specialVueFakeDummyForL10nScript.js:10333
 msgid "Demo plugin list pane, loaded from the same dynamic import() as the details view. Click a project to select it."
-msgstr ""
+msgstr "Panneau de liste des plugins de démonstration, chargé à partir du même import() dynamique que la vue des détails. Cliquez sur un projet pour le sélectionner."
 
 #. TRANSLATORS src/demoPlugin/components/DemoLateListView.vue:11
 #. TRANSLATORS src/demoPlugin/components/DemoMainView.vue:11
 #: /home/julien/html/dev/server/apps-extra/cospend/specialVueFakeDummyForL10nScript.js:10335
 #: /home/julien/html/dev/server/apps-extra/cospend/specialVueFakeDummyForL10nScript.js:10499
 msgid "No project found."
-msgstr ""
+msgstr "Aucun projet trouvé."
 
 #. TRANSLATORS src/demoPlugin/components/DemoLateListView.vue:18
 #. TRANSLATORS src/demoPlugin/components/DemoMainListView.vue:14
@@ -2998,157 +2998,157 @@ msgstr ""
 #: /home/julien/html/dev/server/apps-extra/cospend/specialVueFakeDummyForL10nScript.js:10424
 #: /home/julien/html/dev/server/apps-extra/cospend/specialVueFakeDummyForL10nScript.js:10503
 msgid "Select"
-msgstr ""
+msgstr "Sélectionner"
 
 #. TRANSLATORS src/demoPlugin/components/DemoLateView.vue:8
 #: /home/julien/html/dev/server/apps-extra/cospend/specialVueFakeDummyForL10nScript.js:10374
 msgid "This view is rendered by the demo plugin too, but its custom element is defined from a dynamic import(): the element was defined after this navItem was registered and opened. Cospend waits for the definition and shows a loading state until the element takes over."
-msgstr ""
+msgstr "Cette vue est également rendue par le plugin de démonstration, mais son élément personnalisé est défini à partir d'un import() dynamique: l'élément a été défini après que cet élément de navigation a été enregistré et ouvert. Cospend attend la définition et affiche un état de chargement jusqu'à ce que l'élément prenne le dessus."
 
 #. TRANSLATORS src/demoPlugin/components/DemoLateView.vue:11
 #: /home/julien/html/dev/server/apps-extra/cospend/specialVueFakeDummyForL10nScript.js:10376
 msgid "The buttons below update the counter badge of the \"Demo: late view\" nav item in the navigation, like the cumulated balance of the core nav items. The value survives the closing of this view."
-msgstr ""
+msgstr "Les boutons ci-dessous mettent à jour le badge de compteur de l'élément \"Demo: affichage tardif\" dans la navigation, comme le solde cumulé des éléments de navigation du coeur. La valeur survit à la fermeture de cette vue."
 
 #. TRANSLATORS src/demoPlugin/components/DemoLateView.vue:16
 #: /home/julien/html/dev/server/apps-extra/cospend/specialVueFakeDummyForL10nScript.js:10378
 msgid "Decrease the nav item counter"
-msgstr ""
+msgstr "Diminuer le compteur de l'élément de navigation"
 
 #. TRANSLATORS src/demoPlugin/components/DemoLateView.vue:20
 #: /home/julien/html/dev/server/apps-extra/cospend/specialVueFakeDummyForL10nScript.js:10380
 msgid "Increase the nav item counter"
-msgstr ""
+msgstr "Augmenter le compteur de l'élément de navigation"
 
 #. TRANSLATORS src/demoPlugin/components/DemoMainListView.vue:8
 #: /home/julien/html/dev/server/apps-extra/cospend/specialVueFakeDummyForL10nScript.js:10422
 msgid "Demo plugin list pane. Click a project to select it."
-msgstr ""
+msgstr "Panneau de liste du plugin de démonstration. Cliquez sur un projet pour le sélectionner."
 
 #. TRANSLATORS src/demoPlugin/components/DemoMainListView.vue:19
 #: /home/julien/html/dev/server/apps-extra/cospend/specialVueFakeDummyForL10nScript.js:10426
 msgid "Show the main view"
-msgstr ""
+msgstr "Afficher la vue principale"
 
 #. TRANSLATORS src/demoPlugin/components/DemoMainView.vue:8
 #: /home/julien/html/dev/server/apps-extra/cospend/specialVueFakeDummyForL10nScript.js:10497
 msgid "This view is rendered by the demo plugin. It only uses the data given through its props and interacts with Cospend through event-bus action events."
-msgstr ""
+msgstr "Cette vue est rendue par le plugin de démonstration. Elle n'utilise que les données données données par l'intermédiaire de ses accessoires et interagit avec Cospend à travers des événements d'action événementiels-bus."
 
 #. TRANSLATORS src/demoPlugin/components/DemoMainView.vue:26
 #: /home/julien/html/dev/server/apps-extra/cospend/specialVueFakeDummyForL10nScript.js:10505
 msgid "Create a demo bill in the first project"
-msgstr ""
+msgstr "Créer une facture démo dans le premier projet"
 
 #. TRANSLATORS src/demoPlugin/components/DemoMainView.vue:30
 #: /home/julien/html/dev/server/apps-extra/cospend/specialVueFakeDummyForL10nScript.js:10507
 msgid "Refresh all balances"
-msgstr ""
+msgstr "Actualiser tous les soldes"
 
 #. TRANSLATORS src/demoPlugin/components/DemoMainView.vue:34
 #: /home/julien/html/dev/server/apps-extra/cospend/specialVueFakeDummyForL10nScript.js:10509
 msgid "Deselect the current project"
-msgstr ""
+msgstr "Désélectionner le projet en cours"
 
 #: /home/julien/html/dev/server/apps-extra/cospend/specialVueFakeDummyForL10nScript.js:10574
 msgid "Bill created by plugin"
-msgstr ""
+msgstr "Facture créée par le plugin"
 
 #: /home/julien/html/dev/server/apps-extra/cospend/specialVueFakeDummyForL10nScript.js:10576
 #: /home/julien/html/dev/server/apps-extra/cospend/specialVueFakeDummyForL10nScript.js:10595
 msgid "Failed to create bill: {error}"
-msgstr ""
+msgstr "Impossible de créer la facture : {error}"
 
 #: /home/julien/html/dev/server/apps-extra/cospend/specialVueFakeDummyForL10nScript.js:10594
 msgid "Bill {id} created"
-msgstr ""
+msgstr "La facture {id} a été créée"
 
 #. TRANSLATORS src/demoPlugin/components/DemoMemberActionView.vue:7
 #: /home/julien/html/dev/server/apps-extra/cospend/specialVueFakeDummyForL10nScript.js:10604
 msgid "Demo member action"
-msgstr ""
+msgstr "Action des membres de démo"
 
 #. TRANSLATORS src/demoPlugin/components/DemoMemberActionView.vue:10
 #: /home/julien/html/dev/server/apps-extra/cospend/specialVueFakeDummyForL10nScript.js:10606
 msgid "balance"
-msgstr ""
+msgstr "solde"
 
 #. TRANSLATORS src/demoPlugin/components/DemoMemberActionView.vue:15
 #: /home/julien/html/dev/server/apps-extra/cospend/specialVueFakeDummyForL10nScript.js:10608
 msgid "Create a bill paid by {name}"
-msgstr ""
+msgstr "Créer une facture payée par {name}"
 
 #. TRANSLATORS src/demoPlugin/components/DemoMemberActionView.vue:19
 #: /home/julien/html/dev/server/apps-extra/cospend/specialVueFakeDummyForL10nScript.js:10610
 msgid "Create a bill and get the result"
-msgstr ""
+msgstr "Créer une facture et obtenir le résultat"
 
 #. TRANSLATORS src/demoPlugin/components/DemoProjectActionView.vue:7
 #: /home/julien/html/dev/server/apps-extra/cospend/specialVueFakeDummyForL10nScript.js:10676
 msgid "Demo project action"
-msgstr ""
+msgstr "Action du projet de démo"
 
 #. TRANSLATORS src/demoPlugin/components/DemoProjectActionView.vue:10
 #: /home/julien/html/dev/server/apps-extra/cospend/specialVueFakeDummyForL10nScript.js:10678
 msgid "access level"
-msgstr ""
+msgstr "niveau d'accès"
 
 #. TRANSLATORS src/demoPlugin/components/DemoProjectActionView.vue:19
 #: /home/julien/html/dev/server/apps-extra/cospend/specialVueFakeDummyForL10nScript.js:10680
 msgid "Create a demo bill in this project"
-msgstr ""
+msgstr "Créer une facture démo dans ce projet"
 
 #. TRANSLATORS src/demoPlugin/components/DemoProjectActionView.vue:23
 #: /home/julien/html/dev/server/apps-extra/cospend/specialVueFakeDummyForL10nScript.js:10682
 msgid "Unarchive this project"
-msgstr ""
+msgstr "Désarchiver ce projet"
 
 #: /home/julien/html/dev/server/apps-extra/cospend/specialVueFakeDummyForL10nScript.js:10682
 msgid "Archive this project"
-msgstr ""
+msgstr "Archiver ce projet"
 
 #. TRANSLATORS src/demoPlugin/components/DemoSettingsView.vue:8
 #: /home/julien/html/dev/server/apps-extra/cospend/specialVueFakeDummyForL10nScript.js:10722
 msgid "Demo plugin settings. A real plugin would persist its settings through its own app; this demo uses localStorage."
-msgstr ""
+msgstr "Paramètres du plugin de démonstration. Un vrai plugin persisterait dans ses paramètres via sa propre application; cette démo utilise localStorage."
 
 #. TRANSLATORS src/demoPlugin/components/DemoSettingsView.vue:11
 #: /home/julien/html/dev/server/apps-extra/cospend/specialVueFakeDummyForL10nScript.js:10724
 msgid "Current user"
-msgstr ""
+msgstr "Utilisateur actuel"
 
 #. TRANSLATORS src/demoPlugin/components/DemoSettingsView.vue:16
 #: /home/julien/html/dev/server/apps-extra/cospend/specialVueFakeDummyForL10nScript.js:10726
 msgid "A demo setting (stored in localStorage)"
-msgstr ""
+msgstr "Un paramètre de démo (stocké dans localStorage)"
 
 #. TRANSLATORS src/demoPlugin/components/DemoSidebarTabView.vue:8
 #: /home/julien/html/dev/server/apps-extra/cospend/specialVueFakeDummyForL10nScript.js:10780
 msgid "Demo sidebar tab. Rename a member to trigger a member save through an action event."
-msgstr ""
+msgstr "Onglet de la barre latérale de démo. Renommez un membre pour déclencher une sauvegarde d'un membre via un événement d'action."
 
 #. TRANSLATORS src/demoPlugin/components/DemoSidebarTabView.vue:14
 #: /home/julien/html/dev/server/apps-extra/cospend/specialVueFakeDummyForL10nScript.js:10782
 msgid "Rename with \"(demo)\" suffix"
-msgstr ""
+msgstr "Renommer avec le suffixe \"(démo)\""
 
 #: /home/julien/html/dev/server/apps-extra/cospend/specialVueFakeDummyForL10nScript.js:10882
 #: /home/julien/html/dev/server/apps-extra/cospend/specialVueFakeDummyForL10nScript.js:10883
 msgid "Broken Cospend plugin"
-msgstr ""
+msgstr "Plugin Cospend cassé"
 
 #: /home/julien/html/dev/server/apps-extra/cospend/specialVueFakeDummyForL10nScript.js:10884
 msgid "The custom element {tag} was never registered by plugin {plugin}."
-msgstr ""
+msgstr "L'élément personnalisé {tag} n'a jamais été enregistré par le plugin {plugin}."
 
 #: /home/julien/html/dev/server/apps-extra/cospend/specialVueFakeDummyForL10nScript.js:10892
 #: /home/julien/html/dev/server/apps-extra/cospend/specialVueFakeDummyForL10nScript.js:10893
 msgid "Loading plugin view…"
-msgstr ""
+msgstr "Chargement de la vue du plugin…"
 
 #: /home/julien/html/dev/server/apps-extra/cospend/specialVueFakeDummyForL10nScript.js:10894
 msgid "Waiting for the custom element {tag} of plugin {plugin} to be defined."
-msgstr ""
+msgstr "En attente de la définition de l'élément personnalisé {tag} du plugin {plugin}."
 
 #: /home/julien/html/dev/server/apps-extra/cospend/specialVueFakeDummyForL10nScript.js:11025
 #: /home/julien/html/dev/server/apps-extra/cospend/src/network.js:24
@@ -3168,7 +3168,7 @@ msgstr "Considérer uniquement les factures passées pour calculer les balances"
 #. TRANSLATORS src/views/AdminSettings.vue:26
 #: /home/julien/html/dev/server/apps-extra/cospend/specialVueFakeDummyForL10nScript.js:11054
 msgid "Enable the demo UI plugin (to test the plugin system)"
-msgstr ""
+msgstr "Activer le plugin de l'interface de démonstration (pour tester le système de plugin)"
 
 #. TRANSLATORS src/views/DashboardWidget.vue:12
 #: /home/julien/html/dev/server/apps-extra/cospend/specialVueFakeDummyForL10nScript.js:11229
@@ -3235,7 +3235,7 @@ msgstr "Impossible d'importer le fichier de projet"
 
 #: /home/julien/html/dev/server/apps-extra/cospend/src/utils.js:111
 msgid "Request failed (HTTP {status})"
-msgstr ""
+msgstr "Échec de la requête (HTTP {status})"
 
 #: /home/julien/html/dev/server/apps-extra/cospend/templates/sharepassword.php:17
 msgid "Authentication"

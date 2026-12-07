@@ -4,7 +4,7 @@ NextcloudのCospendはグループ予算管理ツールです。 [IHateMoney](ht
 
 You can use it when you share a house, when you go on vacation with friends, whenever you share expenses with a group of people.
 
-メンバーと請求書でプロジェクトを作成できます。 各メンバーは、プロジェクトの請求書から計算された残高を持っています。 Balances are not an absolute amount of money at members disposal but rather a relative information showing if a member has spent more for the group than the group has spent for her/him, independently of exactly who spent money for whom. この方法では、グループに借りている人とグループに貸している人を見ることができます。 最終的には、メンバー残高をリセットするために支払いを行う決算プランを求めることができます。
+メンバーと請求書でプロジェクトを作成できます。各メンバーは、プロジェクトの請求書から計算された残高を持っています。 Balances are not an absolute amount of money at members disposal but rather a relative information showing if a member has spent more for the group than the group has spent for her/him, independently of exactly who spent money for whom. この方法では、グループに借りている人とグループに貸している人を見ることができます。最終的には、メンバー残高をリセットするために支払いを行う決算プランを求めることができます。
 
 プロジェクトメンバーは NextCloud ユーザーから独立しています。 Projects can be shared with other Nextcloud users or via public links.
 

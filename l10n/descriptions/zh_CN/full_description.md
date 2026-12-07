@@ -1,10 +1,10 @@
 # Nextcloud Cospend 💰
 
-Nextcloud Cospend 是一款群组/共享支出管理工具。 由伟大的 [IHateMoney](https://github.com/spiral-project/ihatemoney/) 启发。
+Nextcloud Cospend 是一款群组/共享支出管理工具。由伟大的 [IHateMoney](https://github.com/spiral-project/ihatemoney/) 启发。
 
 You can use it when you share a house, when you go on vacation with friends, whenever you share expenses with a group of people.
 
-它可以让您创建带有会员和账单的项目。 每个成员都有根据项目账单计算的余额。 Balances are not an absolute amount of money at members disposal but rather a relative information showing if a member has spent more for the group than the group has spent for her/him, independently of exactly who spent money for whom. 这种方式你可以看到谁欠该群组以及谁欠该群组。 Ultimately you can ask for a settlement plan telling you which payments to make to reset members balances.
+它可以让您创建带有会员和账单的项目。每个成员都有根据项目账单计算的余额。 Balances are not an absolute amount of money at members disposal but rather a relative information showing if a member has spent more for the group than the group has spent for her/him, independently of exactly who spent money for whom. 这种方式你可以看到谁欠该群组以及谁欠该群组。 Ultimately you can ask for a settlement plan telling you which payments to make to reset members balances.
 
 Project members are independent from Nextcloud users. Projects can be shared with other Nextcloud users or via public links.
 

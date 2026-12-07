@@ -657,7 +657,7 @@ class LocalProjectService implements IProjectService {
 			$membersPaid[$payerId] += $amount;
 
 			$owerWeights = $this->getOwerWeights($owers);
-			$nbOwerShares = array_sum($owerWeights);
+			$nbOwerShares = $this->getOwerSharesTotal($owers, $owerWeights);
 			foreach ($owers as $ower) {
 				$owerId = $ower['id'];
 				$spent = $amount / $nbOwerShares * $owerWeights[$owerId];
@@ -739,7 +739,7 @@ class LocalProjectService implements IProjectService {
 			$memberMonthlySpentStats[$month][$allMembersKey] += $amount;
 			// compute number of shares
 			$owerWeights = $this->getOwerWeights($owers);
-			$nbOwerShares = array_sum($owerWeights);
+			$nbOwerShares = $this->getOwerSharesTotal($owers, $owerWeights);
 			// compute how much each ower has spent
 			foreach ($owers as $ower) {
 				$owerId = $ower['id'];
@@ -1707,6 +1707,23 @@ class LocalProjectService implements IProjectService {
 	}
 
 	/**
+	 * Total number of shares of a bill, counted per ower row: a member listed twice
+	 * among the owers is charged twice, so it must also count twice here or the
+	 * bill would be charged for more than its amount
+	 *
+	 * @param array $owers
+	 * @param array<int, float> $owerWeights from getOwerWeights()
+	 * @return float
+	 */
+	private function getOwerSharesTotal(array $owers, array $owerWeights): float {
+		$total = 0.0;
+		foreach ($owers as $ower) {
+			$total += $owerWeights[$ower['id']];
+		}
+		return $total;
+	}
+
+	/**
 	 * Get members balances for a project
 	 *
 	 * @param string $projectId
@@ -1734,7 +1751,7 @@ class LocalProjectService implements IProjectService {
 			$membersBalance[$payerId] += $amount;
 
 			$owerWeights = $this->getOwerWeights($owers);
-			$nbOwerShares = array_sum($owerWeights);
+			$nbOwerShares = $this->getOwerSharesTotal($owers, $owerWeights);
 			foreach ($owers as $ower) {
 				$owerId = $ower['id'];
 				$spent = $amount / $nbOwerShares * $owerWeights[$owerId];

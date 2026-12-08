@@ -33,7 +33,6 @@
 				:input-label="t('cospend', 'Automatic export')"
 				:options="Object.values(autoExportOptions)"
 				:disabled="!adminAccess"
-				:no-wrap="true"
 				label="label"
 				:clearable="false"
 				@update:model-value="onUpdateAutoExport($event.value)" />
@@ -482,7 +481,7 @@ export default {
 			const member = this.members[this.selectedMemberId]
 			member.userid = this.selectedAffectUser.user
 			member.name = this.selectedAffectUser.name
-			emit('member-edited', { projectId: this.projectId, memberId: this.selectedMemberId })
+			emit('cospend:member-edited', { projectId: this.projectId, memberId: this.selectedMemberId })
 			this.selectedAffectUser = null
 			this.selectedMemberId = null
 		},

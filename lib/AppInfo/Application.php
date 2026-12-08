@@ -99,6 +99,8 @@ class Application extends App implements IBootstrap {
 		self::SHARE_TYPE_CIRCLE,
 	];
 
+	public const MAX_COMMENT_LENGTH = 10000;
+
 	public const HARDCODED_CATEGORIES = [
 		-11 => [
 			'icon' => '💰',

@@ -164,7 +164,7 @@ interface IProjectService {
 	public function getBills(
 		string $projectId, ?int $lastChanged = null, ?int $offset = 0, ?int $limit = null, bool $reverse = false,
 		?int $payerId = null, ?int $categoryId = null, ?int $paymentModeId = null, ?int $includeBillId = null,
-		?string $searchTerm = null, ?int $deleted = 0,
+		?string $searchTerm = null, ?int $deleted = 0, ?int $memberId = null,
 	): array;
 
 	/**

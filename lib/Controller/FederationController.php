@@ -54,15 +54,16 @@ class FederationController extends OCSController {
 	 *
 	 * Get the avatar of a remote user from its federated cloud ID
 	 *
-	 * @param int $size
-	 * @param string $cloudId
-	 * @param bool $darkTheme
+	 * @param int $size Avatar size in pixels
+	 * @param string $cloudId Federated cloud ID of the user
+	 * @param bool $darkTheme Whether to get the dark theme variant of the avatar
 	 * @return FileDisplayResponse<Http::STATUS_OK, array{Content-Type: string}>|RedirectResponse<Http::STATUS_SEE_OTHER, array{}>
 	 *
 	 * 200: The avatar has been obtained successfully
 	 * 303: The remote avatar can't be obtained, fallback to a locally generated guest avatar
 	 */
 	#[OpenAPI(scope: OpenAPI::SCOPE_FEDERATION)]
+	#[NoAdminRequired]
 	#[NoCSRFRequired]
 	public function getRemoteUserAvatar(int $size, string $cloudId, bool $darkTheme = false): FileDisplayResponse|RedirectResponse {
 		try {

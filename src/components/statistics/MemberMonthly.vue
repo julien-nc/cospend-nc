@@ -8,16 +8,25 @@
 			@mouseleave="selectedMemberDataset = null ; hoveredTableMonth = null">
 			<VTable
 				class="memberMonthlyTable coloredTable"
+				:class="{ withTotal: monthColumns.length > 0 }"
 				:data="memberMonthlyStats">
 				<template #head>
 					<VTh sort-key="member.name">
 						{{ t('cospend', 'Member/Month') }}
 					</VTh>
-					<VTh v-for="(st, month) in stats"
+					<VTh v-for="(month, index) in monthColumns"
 						:key="month"
 						:sort-key="month"
-						:class="{ selected: selectedMemberMonthlyCol === Object.keys(stats).indexOf(month) }">
-						{{ month }}
+						:class="{ selected: selectedMemberMonthlyCol === index }">
+						{{ month }}{{ currencySuffix }}
+					</VTh>
+					<VTh v-if="monthColumns.length"
+						sort-key="total">
+						{{ t('cospend', 'Total') }}{{ currencySuffix }}
+					</VTh>
+					<VTh v-if="hasAverage"
+						:sort-key="averageKey">
+						{{ averageKey }}{{ currencySuffix }}
 					</VTh>
 				</template>
 				<template #body="{ rows }">
@@ -25,7 +34,7 @@
 						:key="row.member.id"
 						:class="{ 'all-members': row.member.id === 0 }"
 						@mouseenter="selectedMemberDataset = row.member.id">
-						<td :style="'border: 2px solid #' + myGetMemberColor(row.member.id) + ';'">
+						<td :style="'border-left: 4px solid #' + myGetMemberColor(row.member.id) + ';' + myGetRowTintStyle(row.member.id)">
 							<div class="left-aligned-cell-content">
 								<MemberAvatar v-if="row.member.id !== 0"
 									:member="members[row.member.id]"
@@ -35,13 +44,20 @@
 								</span>
 							</div>
 						</td>
-						<td v-for="(st, month) in stats"
+						<td v-for="(month, index) in monthColumns"
 							:key="month"
-							:class="{ selected: selectedMemberMonthlyCol === Object.keys(stats).indexOf(month) }"
-							:style="'border: 2px solid #' + myGetMemberColor(row.member.id) + ';'"
+							:class="{ selected: selectedMemberMonthlyCol === index }"
+							:style="myGetRowTintStyle(row.member.id)"
 							@mouseenter="hoveredTableMonth = month">
-							{{ row[month].toFixed(2) }}
-							{{ currencyName }}
+							{{ (row[month] || 0).toFixed(2) }}
+						</td>
+						<td v-if="monthColumns.length"
+							:style="myGetRowTintStyle(row.member.id)">
+							{{ (row.total || 0).toFixed(2) }}
+						</td>
+						<td v-if="hasAverage"
+							:style="myGetRowTintStyle(row.member.id)">
+							{{ (row[averageKey] || 0).toFixed(2) }}
 						</td>
 					</tr>
 				</template>
@@ -119,6 +135,18 @@ export default {
 		members() {
 			return this.cospend.members[this.projectId]
 		},
+		averageKey() {
+			return t('cospend', 'Average per month')
+		},
+		hasAverage() {
+			return this.averageKey in this.stats
+		},
+		currencySuffix() {
+			return this.currencyName ? ' (' + this.currencyName + ')' : ''
+		},
+		monthColumns() {
+			return this.realMonths.filter((month) => month in this.stats)
+		},
 		memberMonthlyStats() {
 			const memberIds = this.memberIds
 			const mids = memberIds.slice()
@@ -128,8 +156,9 @@ export default {
 					member: mid === '0' ? { name: t('cospend', 'All members'), id: 0 } : this.cospend.members[this.projectId][mid],
 				}
 				for (const month in this.stats) {
-					row[month] = this.stats[month][mid]
+					row[month] = this.stats[month][mid] || 0
 				}
+				row.total = this.monthColumns.reduce((acc, month) => acc + row[month], 0)
 				return row
 			})
 		},
@@ -252,6 +281,10 @@ export default {
 				return this.members[mid].color
 			}
 		},
+		myGetRowTintStyle(mid) {
+			const tint = '#' + this.myGetMemberColor(mid) + '26'
+			return 'background-image: linear-gradient(' + tint + ', ' + tint + ');'
+		},
 	},
 }
 </script>
@@ -265,6 +298,13 @@ export default {
 		top: 0;
 		z-index: 9;
 		background-color: var(--color-main-background);
+		border-radius: 0;
+	}
+	td {
+		border-bottom: 1px solid var(--color-border);
+		border-right: 1px solid var(--color-border);
+		border-radius: 0;
+		padding: 6px;
 	}
 	th:first-child,
 	td:first-child {
@@ -272,13 +312,29 @@ export default {
 		left: 0;
 		z-index: 10;
 		background-color: var(--color-main-background);
+		box-shadow: 2px 0 4px -2px rgba(0, 0, 0, 0.15);
 	}
-	th:last-child,
-	td:last-child {
-		position: sticky;
-		right: 0;
-		z-index: 10;
-		background-color: var(--color-main-background);
+	&.withTotal {
+		th:last-child,
+		td:last-child,
+		th:nth-last-child(2),
+		td:nth-last-child(2) {
+			position: sticky;
+			z-index: 10;
+			background-color: var(--color-main-background);
+		}
+		th:last-child,
+		td:last-child {
+			right: 0;
+			width: 8em;
+			min-width: 8em;
+			max-width: 8em;
+		}
+		th:nth-last-child(2),
+		td:nth-last-child(2) {
+			right: 8em;
+			box-shadow: -2px 0 4px -2px rgba(0, 0, 0, 0.15);
+		}
 	}
 
 	th.selected,
@@ -287,7 +343,7 @@ export default {
 		font-weight: bold;
 	}
 	td:first-child {
-		padding: 4px 5px 4px 5px;
+		padding: 6px 5px;
 	}
 }
 

@@ -113,8 +113,6 @@ class Version010314Date20210815170535 extends SimpleMigrationStep {
 	 * @param array $options
 	 */
 	public function postSchemaChange(IOutput $output, Closure $schemaClosure, array $options) {
-		$qb = $this->connection->getQueryBuilder();
-
 		$ts = (new \DateTime())->getTimestamp();
 
 		// convert pm ids in existing bills
@@ -127,6 +125,10 @@ class Version010314Date20210815170535 extends SimpleMigrationStep {
 			'o' => -5,
 		];
 		foreach ($PAYMENT_MODE_ID_CONVERSION as $old => $new) {
+			// a fresh query builder is needed for each statement, reusing one would
+			// accumulate the SET clauses and fail on PostgreSQL
+			// (https://github.com/julien-nc/cospend-nc/issues/328)
+			$qb = $this->connection->getQueryBuilder();
 			$qb->update('cospend_bills')
 				->set('paymentmodeid', $qb->createNamedParameter($new, IQueryBuilder::PARAM_INT))
 				->set('lastchanged', $qb->createNamedParameter($ts, IQueryBuilder::PARAM_INT))

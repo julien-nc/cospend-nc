@@ -19,6 +19,7 @@ use OCP\Federation\ICloudIdManager;
 use OCP\Http\Client\IClient;
 use OCP\Http\Client\IClientService;
 use OCP\Http\Client\IResponse;
+use OCP\IConfig;
 use OCP\IURLGenerator;
 use OCP\IUser;
 use OCP\IUserManager;
@@ -63,6 +64,7 @@ class BackendNotifierTest extends TestCase {
 			$this->cloudIdManager,
 			$this->restrictionValidator,
 			$this->clientService,
+			$this->createMock(IConfig::class),
 		);
 	}
 
@@ -113,6 +115,72 @@ class BackendNotifierTest extends TestCase {
 		$client = $this->createMock(IClient::class);
 		$client->method('get')->willReturn($response);
 		return $client;
+	}
+
+	public function testSendRemoteShareStripsProtocolFromShareWith(): void {
+		$this->setUpSendRemoteShareMocks();
+
+		$federationShare = $this->createMock(ICloudFederationShare::class);
+		$federationShare->method('getProtocol')->willReturn([]);
+		$federationShare->method('setProtocol')->willReturn(null);
+		$this->cloudFederationFactory->expects($this->once())
+			->method('getCloudFederationShare')
+			->with('remoteuser@remote.example.com')
+			->willReturn($federationShare);
+
+		$sharedBy = $this->createMock(IUser::class);
+		$sharedBy->method('getCloudId')->willReturn('owner@local.example.com');
+		$sharedBy->method('getDisplayName')->willReturn('Owner');
+
+		$project = new Project();
+		$project->setId('proj1');
+		$project->setName('Test Project');
+		$project->setUserId('owner');
+
+		$this->backendNotifier->sendRemoteShare('proj1', 'token123', 'remoteuser@remote.example.com', $sharedBy, 'user', $project);
+	}
+
+	public function testGetValidatedInvitedCloudIdReturnsResolvedCloudId(): void {
+		$cloudId = $this->createMock(ICloudId::class);
+		$this->cloudIdManager->method('resolveCloudId')->willReturn($cloudId);
+		$this->restrictionValidator->expects($this->once())
+			->method('isAllowedToInvite');
+
+		$sharedBy = $this->createMock(IUser::class);
+
+		$this->assertSame($cloudId, $this->backendNotifier->getValidatedInvitedCloudId('remoteuser@remote.example.com', $sharedBy));
+	}
+
+	public function testGetValidatedInvitedCloudIdThrowsOnInvalidCloudId(): void {
+		$this->cloudIdManager->method('resolveCloudId')
+			->willThrowException(new \InvalidArgumentException('Invalid cloud id'));
+		$this->restrictionValidator->expects($this->never())
+			->method('isAllowedToInvite');
+
+		$sharedBy = $this->createMock(IUser::class);
+
+		$this->expectException(\InvalidArgumentException::class);
+		$this->backendNotifier->getValidatedInvitedCloudId('invalid', $sharedBy);
+	}
+
+	public function testSendRemoteShareReturnsFalseWhenProjectOwnerIsDeleted(): void {
+		$cloudId = $this->createMock(ICloudId::class);
+		$cloudId->method('getUser')->willReturn('remoteuser');
+		$cloudId->method('getRemote')->willReturn('https://remote.example.com');
+		$cloudId->method('getId')->willReturn('remoteuser@remote.example.com');
+		$this->cloudIdManager->method('resolveCloudId')->willReturn($cloudId);
+		$this->userManager->method('get')->willReturn(null);
+
+		$sharedBy = $this->createMock(IUser::class);
+		$sharedBy->method('getCloudId')->willReturn('owner@local.example.com');
+		$sharedBy->method('getDisplayName')->willReturn('Owner');
+
+		$project = new Project();
+		$project->setId('proj1');
+		$project->setName('Test Project');
+		$project->setUserId('deletedowner');
+
+		$this->assertFalse($this->backendNotifier->sendRemoteShare('proj1', 'token123', 'remoteuser@remote.example.com', $sharedBy, 'user', $project));
 	}
 
 	public function testSendRemoteShareThrowsWhenRemoteFederationDisabled(): void {

@@ -87,7 +87,6 @@
 						:model-value="selectedSortOrder"
 						:input-label="t('cospend', 'Projects order')"
 						:options="Object.values(sortOrderOptions)"
-						:no-wrap="true"
 						:clearable="false"
 						@update:model-value="sortOrder = $event.value ?? 'name'; onSortOrderChange()" />
 				</div>
@@ -95,7 +94,6 @@
 					:model-value="selectedMemberOrder"
 					:input-label="t('cospend', 'Members order')"
 					:options="Object.values(memberOrderOptions)"
-					:no-wrap="true"
 					:clearable="false"
 					@update:model-value="memberOrder = $event.value ?? 'name'; onMemberOrderChange()" />
 			</NcAppSettingsSection>
@@ -113,7 +111,18 @@
 					step="1"
 					:label="t('cospend', 'Maximum decimal precision to show in balances')"
 					@update:model-value="onMaxPrecisionChange" />
+				<NcSelect
+					:model-value="selectedDateFormat"
+					:input-label="t('cospend', 'Date format')"
+					:options="Object.values(dateFormatOptions)"
+					:clearable="false"
+					@update:model-value="dateFormat = $event.value ?? 'locale'; onDateFormatChange()" />
 				<NcFormBox>
+					<NcFormBoxSwitch
+						v-model="hideOwnBalance"
+						@update:model-value="onCheckboxChange($event, 'hideOwnBalance')">
+						{{ t('cospend', 'Hide my balance') }}
+					</NcFormBoxSwitch>
 					<NcFormBoxSwitch
 						v-model="useTime"
 						@update:model-value="onCheckboxChange($event, 'useTime')">
@@ -165,6 +174,18 @@
 					</NcFormBox>
 				</div>
 			</NcAppSettingsSection>
+			<NcAppSettingsSection v-for="section in pluginSettingsSections"
+				:id="'plugin-' + section.plugin.id + '-' + section.ep.id"
+				:key="section.plugin.id + ':' + section.ep.id"
+				:name="section.ep.name">
+				<template #icon>
+					<PluginIcon :src="section.ep.icon" />
+				</template>
+				<PluginHost
+					:tag="section.ep.view"
+					:plugin-id="section.plugin.id"
+					:plugin-context="pluginContext" />
+			</NcAppSettingsSection>
 		</NcAppSettingsDialog>
 	</div>
 </template>
@@ -191,12 +212,20 @@ import { subscribe, unsubscribe, emit } from '@nextcloud/event-bus'
 import { getFilePickerBuilder, FilePickerType, showSuccess } from '@nextcloud/dialogs'
 import { importCospendProject, importSWProject } from '../utils.js'
 
+import PluginHost from '../plugin/PluginHost.vue'
+import PluginIcon from '../plugin/PluginIcon.vue'
+
+import { getEntryPoints, snapshot } from '../plugin/registry.js'
+import { getCurrentUser } from '@nextcloud/auth'
+
 export default {
 	name: 'CospendSettingsDialog',
 
 	components: {
 		NcAppSettingsDialog,
 		NcAppSettingsSection,
+		PluginHost,
+		PluginIcon,
 		NcButton,
 		NcTextField,
 		NcLoadingIcon,
@@ -222,7 +251,9 @@ export default {
 			pageIsPublic: OCA.Cospend.state.pageIsPublic,
 			sortOrder: OCA.Cospend.state.sortOrder || 'name',
 			memberOrder: OCA.Cospend.state.memberOrder || 'name',
+			dateFormat: OCA.Cospend.state.dateFormat || 'locale',
 			maxPrecision: OCA.Cospend.state.maxPrecision as number || 2,
+			hideOwnBalance: OCA.Cospend.state.hideOwnBalance as boolean ?? false,
 			useTime: OCA.Cospend.state.useTime as boolean ?? true,
 			showMyBalance: OCA.Cospend.state.showMyBalance as boolean ?? false,
 			importingProject: false,
@@ -248,24 +279,70 @@ export default {
 					label: t('cospend', 'Balance'),
 				},
 			},
+			dateFormatOptions: {
+				locale: {
+					value: 'locale',
+					label: t('cospend', 'Follow my account locale'),
+				},
+				'DD/MM/YYYY': {
+					value: 'DD/MM/YYYY',
+					label: 'DD/MM/YYYY',
+				},
+				'DD.MM.YYYY': {
+					value: 'DD.MM.YYYY',
+					label: 'DD.MM.YYYY',
+				},
+				'MM/DD/YYYY': {
+					value: 'MM/DD/YYYY',
+					label: 'MM/DD/YYYY',
+				},
+				'YYYY-MM-DD': {
+					value: 'YYYY-MM-DD',
+					label: 'YYYY-MM-DD',
+				},
+			},
 		}
 	},
 
 	computed: {
+		pluginSettingsSections() {
+			return getEntryPoints('settingsSection')
+		},
+		pluginContext() {
+			const pageIsPublic = !!OCA.Cospend.state.pageIsPublic
+			let user = null
+			if (!pageIsPublic) {
+				const u = getCurrentUser()
+				user = u ? { uid: u.uid, displayName: u.displayName } : null
+			}
+			return {
+				user,
+				pageIsPublic,
+				projects: snapshot(OCA.Cospend.state.projects),
+				members: snapshot(OCA.Cospend.state.members),
+				project: null,
+				accessLevel: null,
+				member: null,
+				bill: null,
+			}
+		},
 		selectedSortOrder(): object {
 			return this.sortOrderOptions[this.sortOrder as keyof typeof this.sortOrderOptions] ?? this.sortOrderOptions.name
 		},
 		selectedMemberOrder(): object {
 			return this.memberOrderOptions[this.memberOrder as keyof typeof this.memberOrderOptions] ?? this.memberOrderOptions.name
 		},
+		selectedDateFormat(): object {
+			return this.dateFormatOptions[this.dateFormat as keyof typeof this.dateFormatOptions] ?? this.dateFormatOptions.locale
+		},
 	},
 
 	mounted() {
-		subscribe('show-settings', this.handleShowSettings)
+		subscribe('cospend:show-settings', this.handleShowSettings)
 	},
 
 	beforeUnmount() {
-		unsubscribe('show-settings', this.handleShowSettings)
+		unsubscribe('cospend:show-settings', this.handleShowSettings)
 	},
 
 	methods: {
@@ -291,7 +368,7 @@ export default {
 						}
 						path = path.replace(/^\/+/, '/')
 						this.outputDir = path
-						emit('save-option', { key: 'outputDirectory', value: path })
+						emit('cospend:save-option', { key: 'outputDirectory', value: path })
 					},
 				})
 				.build()
@@ -304,36 +381,40 @@ export default {
 				}
 				path = path.replace(/^\/+/, '/')
 				this.outputDir = path
-				emit('save-option', { key: 'outputDirectory', value: path })
+				emit('cospend:save-option', { key: 'outputDirectory', value: path })
 			})
 			*/
 		},
 		resetOutputDir(): void {
 			this.outputDir = '/'
-			emit('save-option', { key: 'outputDirectory', value: '/' })
+			emit('cospend:save-option', { key: 'outputDirectory', value: '/' })
 		},
 		onSortOrderChange(): void {
-			emit('save-option', { key: 'sortOrder', value: this.sortOrder })
+			emit('cospend:save-option', { key: 'sortOrder', value: this.sortOrder })
 			this.cospend.sortOrder = this.sortOrder
 		},
 		onMemberOrderChange(): void {
-			emit('save-option', { key: 'memberOrder', value: this.memberOrder })
+			emit('cospend:save-option', { key: 'memberOrder', value: this.memberOrder })
 			this.cospend.memberOrder = this.memberOrder
 		},
 		onMaxPrecisionChange(): void {
-			emit('save-option', { key: 'maxPrecision', value: this.maxPrecision })
+			emit('cospend:save-option', { key: 'maxPrecision', value: this.maxPrecision })
 			this.cospend.maxPrecision = this.maxPrecision
 			this.$emit('update-max-precision')
 		},
 		onCheckboxChange(checked: boolean, key: string): void {
-			emit('save-option', { key, value: checked ? '1' : '0' })
+			emit('cospend:save-option', { key, value: checked ? '1' : '0' })
 			this.cospend[key] = checked
+		},
+		onDateFormatChange(): void {
+			emit('cospend:save-option', { key: 'dateFormat', value: this.dateFormat })
+			this.cospend.dateFormat = this.dateFormat
 		},
 		onImportClick(): void {
 			importCospendProject(() => {
 				this.importingProject = true
 			}, (data: any) => {
-				emit('project-imported', data)
+				emit('cospend:project-imported', data)
 				showSuccess(t('cospend', 'Project imported'))
 			}, () => {
 				this.importingProject = false
@@ -343,7 +424,7 @@ export default {
 			importSWProject(() => {
 				this.importingSWProject = true
 			}, (data: any) => {
-				emit('project-imported', data)
+				emit('cospend:project-imported', data)
 				showSuccess(t('cospend', 'Project imported'))
 			}, () => {
 				this.importingSWProject = false

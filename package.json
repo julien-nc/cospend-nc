@@ -42,7 +42,6 @@
 		"@nextcloud/auth": "^2.0.0",
 		"@nextcloud/axios": "^2.0.0",
 		"@nextcloud/capabilities": "^1.2.1",
-		"@nextcloud/dialogs": "^7.0.0-rc.1",
 		"@nextcloud/event-bus": "^3.0.0",
 		"@nextcloud/initial-state": "^3.0.0",
 		"@nextcloud/l10n": "^3.4.0",
@@ -51,8 +50,8 @@
 		"@nextcloud/vue": "^9.0.0-rc.2",
 		"@vue/reactivity": "^3.5.17",
 		"chart.js": "^4.5.0",
-		"chartjs-plugin-zoom": "^2.2.0",
-		"debounce": "^3.0.0",
+		"chartjs-plugin-zoom": "^3.0.2",
+		"debounce": "^4.0.0",
 		"kjua-svg": "^1.13.1",
 		"sass": "^1.54.5",
 		"tiny-emitter": "^2.1.0",
@@ -65,14 +64,16 @@
 	"devDependencies": {
 		"@nextcloud/babel-config": "^2.0.0",
 		"@nextcloud/browserslist-config": "^3.0.0",
+		"@nextcloud/dialogs": "^8.0.0",
 		"@nextcloud/eslint-config": "^9.0.1",
 		"@nextcloud/stylelint-config": "^3.0.1",
-		"@nextcloud/vite-config": "^2.3.5",
+		"@nextcloud/vite-config": "^3.0.0-beta.1",
 		"@types/node": "^26.1.1",
 		"@vue/tsconfig": "^0.9.1",
 		"typescript": "^6.0.3",
+		"vite": "^8.0.0",
 		"vite-plugin-eslint": "^1.8.1",
 		"vite-plugin-stylelint": "^6.0.4",
-		"vue-tsc": "^3.2.4"
+		"vue-tsc": "^3.3.14"
 	}
 }

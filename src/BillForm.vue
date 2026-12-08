@@ -163,16 +163,17 @@
 						class="icon"
 						:size="20" />
 					<div class="input">
-						<label for="dateInput">
+						<label>
 							{{ t('cospend', 'When?') }}
 						</label>
-						<NcDateTimePickerNative v-if="showDatePicker"
-							id="dateInput"
+						<NcDateTimePicker v-if="editionAccess && showDatePicker"
 							v-model="billDatetime"
 							class="datetime-picker"
-							:type="useTime ? 'datetime-local' : 'date'"
-							:hide-label="true"
-							:disabled="!editionAccess" />
+							:type="useTime ? 'datetime' : 'date'"
+							:format="datePickerFormat"
+							:clearable="false"
+							:aria-label="t('cospend', 'When?')" />
+						<span v-else class="readonly-date">{{ billDateText }}</span>
 					</div>
 				</div>
 				<div class="bill-field bill-payment-mode">
@@ -185,7 +186,6 @@
 						:placeholder="t('cospend', 'Choose a payment mode')"
 						:input-label="t('cospend', 'Payment mode')"
 						:options="formattedPaymentModes"
-						:no-wrap="true"
 						label="name"
 						:disabled="!editionAccess"
 						:clearable="false"
@@ -202,7 +202,6 @@
 						:placeholder="t('cospend', 'Choose or add a category')"
 						:input-label="t('cospend', 'Category')"
 						:options="formattedCategories"
-						:no-wrap="true"
 						label="name"
 						:disabled="!editionAccess"
 						:clearable="false"
@@ -220,10 +219,10 @@
 						<NcRichContenteditable
 							v-model="myBill.comment"
 							class="input-bill-comment"
-							:maxlength="300"
+							:maxlength="10000"
 							:multiline="true"
 							:contenteditable="editionAccess"
-							:placeholder="t('cospend', 'More details about the bill') + '\n' + t('cospend', '({n} characters max)', { n: 300 })"
+							:placeholder="t('cospend', 'More details about the bill') + '\n' + t('cospend', '({n} characters max)', { n: 10000 })"
 							@update:model-value="onBillEdited" />
 					</div>
 				</div>
@@ -320,13 +319,15 @@
 								{{ t('cospend', 'Repeat until') }}
 								{{ billStringRepeatUntil ? '' : ' (' + t('cospend', 'No limit') + ')' }}
 							</label>
-							<NcDateTimePickerNative v-if="showDatePicker"
+							<NcDateTimePicker v-if="editionAccess && showDatePicker"
 								v-model="billStringRepeatUntil"
 								class="datetime-picker"
 								type="date"
+								:format="repeatPickerFormat"
 								:min="billDateObject"
-								:hide-label="true"
-								:readonly="!editionAccess" />
+								:clearable="true"
+								:aria-label="t('cospend', 'Repeat until')" />
+							<span v-else class="readonly-date">{{ repeatUntilText }}</span>
 						</div>
 					</div>
 					<div v-if="editionAccess && !isNewBill"
@@ -542,6 +543,14 @@
 				</NcButton>
 			</div>
 		</div>
+		<!-- plugin system: elements embedded below the bill form (billFormExtra entry points) -->
+		<PluginHost
+			v-for="entry in pluginBillFormExtras"
+			:key="entry.plugin.id + '::' + entry.ep.id"
+			:tag="entry.ep.view"
+			:plugin-id="entry.plugin.id"
+			:project-id="projectId"
+			:plugin-context="pluginContext" />
 	</NcAppContentDetails>
 </template>
 
@@ -568,7 +577,7 @@ import CospendIcon from './components/icons/CospendIcon.vue'
 import CurrencyIcon from './components/icons/CurrencyIcon.vue'
 
 import NcButton from '@nextcloud/vue/components/NcButton'
-import NcDateTimePickerNative from '@nextcloud/vue/components/NcDateTimePickerNative'
+import NcDateTimePicker from '@nextcloud/vue/components/NcDateTimePicker'
 import NcAppContentDetails from '@nextcloud/vue/components/NcAppContentDetails'
 import NcRichContenteditable from '@nextcloud/vue/components/NcRichContenteditable'
 import NcSelect from '@nextcloud/vue/components/NcSelect'
@@ -580,10 +589,12 @@ import NcLoadingIcon from '@nextcloud/vue/components/NcLoadingIcon'
 import MemberAvatar from './components/avatar/MemberAvatar.vue'
 import MemberMultiSelect from './components/MemberMultiSelect.vue'
 
-import { emit } from '@nextcloud/event-bus'
+import PluginHost from './plugin/PluginHost.vue'
+import { getEntryPoints, snapshot } from './plugin/registry.js'
+
+import { emit, subscribe, unsubscribe } from '@nextcloud/event-bus'
 import { generateUrl } from '@nextcloud/router'
 import { getCurrentUser } from '@nextcloud/auth'
-import { getLocale } from '@nextcloud/l10n'
 import {
 	showSuccess,
 	showError,
@@ -594,6 +605,7 @@ import moment from '@nextcloud/moment'
 import {
 	delay, getCategory, getPaymentMode, strcmp, evalAlgebricFormula,
 } from './utils.js'
+import { formatDate, formatUnixDate, getPickerDateFormat } from './utils/dateFormat.js'
 import * as network from './network.js'
 import * as constants from './constants.js'
 
@@ -604,7 +616,8 @@ export default {
 		MemberAvatar,
 		CurrencyIcon,
 		CospendIcon,
-		NcDateTimePickerNative,
+		PluginHost,
+		NcDateTimePicker,
 		NcAppContentDetails,
 		NcSelect,
 		NcCheckboxRadioSwitch,
@@ -660,15 +673,6 @@ export default {
 			billLoading: false,
 			progAmountChange: false,
 			showHint: false,
-			locale: getLocale(),
-			formatWhen: {
-				stringify: this.stringify,
-				parse: this.parse,
-			},
-			formatRepeatUntil: {
-				stringify: this.stringifyRepeatUntil,
-				parse: this.parse,
-			},
 			currentFormula: null,
 			nbBillsLeftToCreate: 0,
 			// pseudo deep copy of the bill prop, this myBill is the one we make changes on
@@ -839,16 +843,48 @@ export default {
 				this.myBill.owerIds.forEach((mid) => {
 					weightSum += this.members[mid].weight
 				})
-				oneWeight = amount / weightSum
-				this.myBill.owerIds.forEach((mid) => {
-					owerVal = oneWeight * this.members[mid].weight
-					result[mid] = owerVal.toFixed(2)
-				})
+				if (weightSum === 0) {
+					// all owers have a 0 weight, fall back to an even split
+					this.myBill.owerIds.forEach((mid) => {
+						result[mid] = (amount / nbOwers).toFixed(2)
+					})
+				} else {
+					oneWeight = amount / weightSum
+					this.myBill.owerIds.forEach((mid) => {
+						owerVal = oneWeight * this.members[mid].weight
+						result[mid] = owerVal.toFixed(2)
+					})
+				}
 			}
 			return result
 		},
 		pageIsPublic() {
 			return this.cospend.pageIsPublic
+		},
+		pluginBillFormExtras() {
+			return getEntryPoints('billFormExtra').filter(({ ep }) => {
+				const project = this.cospend.projects[this.projectId]
+				return ep.minAccessLevel <= (project?.myaccesslevel ?? 0)
+			})
+		},
+		pluginContext() {
+			const pageIsPublic = this.pageIsPublic
+			let user = null
+			if (!pageIsPublic) {
+				const u = getCurrentUser()
+				user = u ? { uid: u.uid, displayName: u.displayName } : null
+			}
+			return {
+				user,
+				pageIsPublic,
+				projects: snapshot(this.cospend.projects),
+				members: snapshot(this.cospend.members),
+				project: snapshot(this.project),
+				accessLevel: this.project.myaccesslevel,
+				// snapshot of the bill being edited in this form (the working copy,
+				// not the last saved version)
+				bill: snapshot(this.myBill),
+			}
 		},
 		isNewBill() {
 			return (this.myBill.id === 0)
@@ -912,6 +948,23 @@ export default {
 		},
 		billDateObject() {
 			return this.billDateMoment.toDate()
+		},
+		// NcDateTimePicker format, following the user's date format setting
+		datePickerFormat() {
+			return getPickerDateFormat(this.useTime)
+		},
+		// repeat until is a date-only picker
+		repeatPickerFormat() {
+			return getPickerDateFormat(false)
+		},
+		// formatted date shown instead of the picker when edition is not allowed
+		billDateText() {
+			return formatUnixDate(this.myBill.timestamp, this.useTime)
+		},
+		repeatUntilText() {
+			return this.myBill.repeatuntil
+				? formatDate(this.myBill.repeatuntil)
+				: ''
 		},
 		billDatetime: {
 			get() {
@@ -1056,9 +1109,122 @@ export default {
 
 	mounted() {
 		this.$refs.what.focus()
+		subscribe('cospend:set-bill-values', this.onSetBillValues)
+	},
+
+	beforeUnmount() {
+		unsubscribe('cospend:set-bill-values', this.onSetBillValues)
 	},
 
 	methods: {
+		/**
+		 * Handle the 'cospend:set-bill-values' event: validate the payload and
+		 * apply the given values to the bill being edited, like a user edit.
+		 *
+		 * @param {object} payload event payload
+		 */
+		onSetBillValues(payload) {
+			const { pluginId, entryPointId, values, save } = payload ?? {}
+			if (typeof pluginId !== 'string' || pluginId === '') {
+				console.warn('[cospend] cospend:set-bill-values: missing pluginId, ignored')
+				return
+			}
+			// only plugins that actually render a billFormExtra here (with a
+			// sufficient access level and a valid visibility context) may mutate
+			// the bill form
+			const entries = this.pluginBillFormExtras.filter(({ plugin }) => plugin.id === pluginId)
+			if (entries.length === 0) {
+				console.warn(`[cospend] cospend:set-bill-values: plugin ${pluginId} has no visible billFormExtra, ignored`)
+				return
+			}
+			if (entryPointId !== undefined && entryPointId !== null && entryPointId !== '') {
+				if (!entries.find(({ ep }) => ep.id === entryPointId)) {
+					console.warn(`[cospend] cospend:set-bill-values: plugin ${pluginId} has no billFormExtra with id "${entryPointId}", ignored`)
+					return
+				}
+			} else if (entries.length > 1) {
+				console.warn(`[cospend] cospend:set-bill-values: plugin ${pluginId} has several billFormExtras, entryPointId is required, ignored`)
+				return
+			}
+			if (!values || typeof values !== 'object' || Array.isArray(values)) {
+				console.warn(`[cospend] cospend:set-bill-values: values must be an object (plugin ${pluginId}), ignored`)
+				return
+			}
+			if (!this.editionAccess) {
+				console.warn(`[cospend] cospend:set-bill-values: no edition access on this project, ignored (plugin ${pluginId})`)
+				return
+			}
+			const applied = this.applyBillValues(values)
+			// save by default; save: false only updates the form without persisting
+			if (applied && save !== false) {
+				this.onBillEdited(null, false)
+			}
+		},
+		/**
+		 * Apply plugin-provided values to myBill. Simple scalar fields are type
+		 * checked and copied as-is, owerIds gets member-id validation, and
+		 * unknown fields are refused so that plugins cannot corrupt internal
+		 * state (id, deleted, currency conversion state…).
+		 *
+		 * @param {object} values the bill fields to set
+		 * @return {boolean} whether at least one value was applied
+		 */
+		applyBillValues(values) {
+			let applied = false
+			const checks = {
+				what: (v) => typeof v === 'string',
+				comment: (v) => typeof v === 'string',
+				amount: (v) => (typeof v === 'number' && Number.isFinite(v))
+					|| (typeof v === 'string' && v.trim() !== '' && !isNaN(v.replace(/,/g, '.'))),
+				timestamp: (v) => Number.isInteger(v) && v >= 0,
+				payer_id: (v) => Number.isInteger(v) && this.members[v] !== undefined,
+				categoryid: (v) => Number.isInteger(v),
+				paymentmodeid: (v) => Number.isInteger(v),
+				repeat: (v) => Object.values(constants.FREQUENCY).includes(v),
+				repeatfreq: (v) => Number.isInteger(v) && v >= 1,
+				repeatallactive: (v) => typeof v === 'boolean' || v === 0 || v === 1,
+				repeatuntil: (v) => typeof v === 'string',
+			}
+			for (const [field, check] of Object.entries(checks)) {
+				if (!(field in values)) {
+					continue
+				}
+				if (!check(values[field])) {
+					console.warn(`[cospend] cospend:set-bill-values: invalid value for "${field}", ignored`)
+					continue
+				}
+				let value = values[field]
+				if (field === 'amount') {
+					// normalize like the amount input does (decimal comma, numeric strings)
+					value = typeof value === 'string' ? parseFloat(value.replace(/,/g, '.')) : value
+					// the formula being typed (if any) is no longer relevant
+					this.currentFormula = null
+				} else if (field === 'repeatallactive') {
+					value = value === true || value === 1 ? 1 : 0
+				}
+				this.myBill[field] = value
+				applied = true
+			}
+			if ('owerIds' in values) {
+				const owerIds = values.owerIds
+				if (!Array.isArray(owerIds) || !owerIds.every((id) => Number.isInteger(id))) {
+					console.warn('[cospend] cospend:set-bill-values: invalid value for "owerIds", ignored')
+				} else {
+					const unknown = owerIds.filter((id) => this.members[id] === undefined)
+					if (unknown.length > 0) {
+						console.warn(`[cospend] cospend:set-bill-values: owerIds contains unknown member ids ${unknown.join(', ')}, they were dropped`)
+					}
+					this.myBill.owerIds = [...new Set(owerIds.filter((id) => this.members[id] !== undefined))]
+					applied = true
+				}
+			}
+			for (const field of Object.keys(values)) {
+				if (!(field in checks) && field !== 'owerIds') {
+					console.warn(`[cospend] cospend:set-bill-values: unknown field "${field}", ignored`)
+				}
+			}
+			return applied
+		},
 		isRepeatUntilDateDisabled(date) {
 			return moment(date).isBefore(this.billDateMoment)
 		},
@@ -1146,33 +1312,6 @@ export default {
 			}
 			this.categoryQuery = ''
 		},
-		stringifyRepeatUntil(date) {
-			return moment(date).locale(this.locale).format('LL')
-		},
-		stringify(date) {
-			return this.useTime
-				? moment(date).locale(this.locale).format('LLL')
-				: moment(date).locale(this.locale).format('LL')
-		},
-		parse(value) {
-			// in case we detect another format
-			if (value.match(/^\d\d.\d\d.\d\d\d\d$/)) {
-				return moment(value, 'DD.MM.YYYY').toDate()
-			} else if (value.match(/^\d\d\/\d\d\/\d\d\d\d$/)) {
-				return moment(value, 'DD/MM/YYYY').toDate()
-			} else if (value.match(/^\d\d\d\d-\d\d-\d\d$/)) {
-				return moment(value, 'YYYY-MM-DD').toDate()
-			} else if (value.match(/^\d.\d.\d\d$/)) {
-				return moment(value, 'D.M.YY').toDate()
-			} else if (value.match(/^\d\/\d\/\d\d$/)) {
-				return moment(value, 'D/M/YY').toDate()
-			} else if (value.match(/^\d\d-\d-\d$/)) {
-				return moment(value, 'YY-M-D').toDate()
-			}
-			return this.useTime
-				? moment(value, 'LLL', this.locale).toDate()
-				: moment(value, 'LL', this.locale).toDate()
-		},
 		onOwerChecked2(checked, value) {
 			console.debug('ccccccccccccc', checked, value)
 			if (checked) {
@@ -1226,7 +1365,7 @@ export default {
 			return true
 		},
 		onDeleteClick() {
-			emit('delete-bill', this.myBill)
+			emit('cospend:delete-bill', { projectId: this.projectId, billId: this.myBill.id })
 		},
 		saveBill() {
 			// don't save the bill if we are typing a formula
@@ -1634,14 +1773,23 @@ export default {
 					})
 				} else {
 					// here we combine the effect of member's weight and custom share numbers
+					let shareSum = 0
 					Object.keys(shareNumbers).forEach((mid) => {
 						shareWeightSum += this.members[mid].weight * shareNumbers[mid]
+						shareSum += shareNumbers[mid]
 					})
-					Object.keys(shareNumbers).forEach((mid) => {
-						const myProp = this.members[mid].weight * shareNumbers[mid]
-						const owerVal = amount * (myProp / shareWeightSum)
-						result[mid] = owerVal
-					})
+					if (shareWeightSum === 0) {
+						// all concerned members have a 0 weight, only consider the custom share numbers
+						Object.keys(shareNumbers).forEach((mid) => {
+							result[mid] = amount * (shareNumbers[mid] / shareSum)
+						})
+					} else {
+						Object.keys(shareNumbers).forEach((mid) => {
+							const myProp = this.members[mid].weight * shareNumbers[mid]
+							const owerVal = amount * (myProp / shareWeightSum)
+							result[mid] = owerVal
+						})
+					}
 				}
 			}
 			return result
@@ -1833,8 +1981,19 @@ button {
 
 .bill-link-button {
 	display: flex;
-	justify-content: end;
+	// line the button up with the field controls, which start after the
+	// field icon (20px) and the field gap (8px)
+	padding-inline-start: 28px;
 	margin: 8px 0 8px 0;
+
+	.button-vue {
+		width: 100%;
+	}
+	// the long label must be able to wrap, otherwise its min-content width
+	// forces the whole bill form column wider than small screens
+	.button-vue :deep(.button-vue__text) {
+		white-space: normal;
+	}
 }
 
 .bill-field {
@@ -1854,6 +2013,20 @@ button {
 			margin-top: 6px;
 		}
 	}
+	// the NcSelect built-in labels of those fields render taller than the
+	// manual labels of the other fields, anchor the icon to the bottom of
+	// the field (which is the bottom of the select) instead of guessing
+	// the label height
+	&.bill-payer,
+	&.bill-payment-mode,
+	&.bill-category {
+		.icon {
+			align-self: flex-end;
+			margin-top: 0;
+			// centers the 20px icon on the 40px select
+			margin-bottom: 10px;
+		}
+	}
 	.select {
 		flex-grow: 1;
 	}
@@ -1863,10 +2036,34 @@ button {
 		flex-direction: column;
 		align-items: start;
 		gap: 0;
+		min-width: 0;
 
 		.input-bill-comment,
 		.datetime-picker {
 			width: 100%;
+		}
+
+		.readonly-date {
+			display: inline-flex;
+			align-items: center;
+			width: 100%;
+			height: var(--default-clickable-area);
+		}
+
+		// the multiline NcRichContenteditable removes the component default
+		// max-height, restore a cap so that a long comment scrolls inside
+		// the field instead of stretching the whole bill form
+		.input-bill-comment {
+			// exclude the comment from the column intrinsic width
+			// computation, a long comment must not drive the column width
+			contain: inline-size;
+
+			:deep(.rich-contenteditable__input) {
+				max-height: calc(var(--default-clickable-area) * 8);
+				// break unbreakable tokens instead of widening the flex chain
+				overflow-wrap: anywhere;
+				min-width: 0;
+			}
 		}
 	}
 }

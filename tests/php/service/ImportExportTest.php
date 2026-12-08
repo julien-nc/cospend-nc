@@ -236,6 +236,104 @@ class ImportExportTest extends TestCase {
 		);
 	}
 
+	public function testTrashedBillExportAndImportRoundTrip(): void {
+		$createdProject = $this->localProjectService->createProject(self::PROJECT_ID, self::PROJECT_ID, null, 'test');
+		$this->assertSame(self::PROJECT_ID, $createdProject['id']);
+
+		$alice = $this->localProjectService->createMember(self::PROJECT_ID, 'Alice', 1.0, true, '#112233');
+		$bob = $this->localProjectService->createMember(self::PROJECT_ID, 'Bob', 1.0, true, '#445566');
+
+		$foodCategoryResponse = $this->apiController->createCategory(self::PROJECT_ID, 'Food', 'fork', '#AA5500');
+		$this->assertSame(Http::STATUS_OK, $foodCategoryResponse->getStatus());
+		$foodCategoryId = $foodCategoryResponse->getData();
+
+		$cashPaymentModeResponse = $this->apiController->createPaymentMode(self::PROJECT_ID, 'Cash', 'cash', '#228833');
+		$this->assertSame(Http::STATUS_OK, $cashPaymentModeResponse->getStatus());
+		$cashPaymentModeId = $cashPaymentModeResponse->getData();
+
+		$dinnerTimestamp = 1705276800;
+		$coffeeTimestamp = 1705363200;
+
+		$dinnerResponse = $this->apiController->createBill(
+			self::PROJECT_ID,
+			null,
+			'Dinner',
+			$alice['id'],
+			$alice['id'] . ',' . $bob['id'],
+			42.5,
+			Application::FREQUENCY_NO,
+			null,
+			$cashPaymentModeId,
+			$foodCategoryId,
+			0,
+			null,
+			$dinnerTimestamp,
+			'',
+			1,
+		);
+		$this->assertSame(Http::STATUS_OK, $dinnerResponse->getStatus());
+
+		$coffeeResponse = $this->apiController->createBill(
+			self::PROJECT_ID,
+			null,
+			'Coffee',
+			$bob['id'],
+			$alice['id'] . ',' . $bob['id'],
+			3.5,
+			Application::FREQUENCY_NO,
+			null,
+			$cashPaymentModeId,
+			$foodCategoryId,
+			0,
+			null,
+			$coffeeTimestamp,
+			'',
+			1,
+		);
+		$this->assertSame(Http::STATUS_OK, $coffeeResponse->getStatus());
+		$coffeeBillId = $coffeeResponse->getData();
+
+		// move one bill to the trash bin
+		$this->localProjectService->deleteBill(self::PROJECT_ID, $coffeeBillId);
+
+		$this->assertCount(1, $this->localProjectService->getBills(self::PROJECT_ID)['bills']);
+
+		$originalProjectInfo = $this->localProjectService->getProjectInfo(self::PROJECT_ID);
+		$originalBills = $this->localProjectService->getBills(self::PROJECT_ID, deleted: null)['bills'];
+		$originalSnapshot = $this->normalizeProjectSnapshot($originalProjectInfo, $originalBills);
+
+		$exportResponse = $this->apiController->exportCsvProject(self::PROJECT_ID);
+		$this->assertSame(Http::STATUS_OK, $exportResponse->getStatus());
+		$this->assertSame(['path' => self::EXPORT_PATH], $exportResponse->getData());
+
+		$exportedContent = $this->getUserFileContent(self::EXPORT_PATH);
+		// the trashed bill is exported too, with the deleted flag set
+		$this->assertStringContainsString(
+			'"Coffee",3.5,2024-01-16,1705363200,"Bob",1,1,',
+			$exportedContent
+		);
+		$this->assertStringContainsString(
+			',n,1,0,,' . $foodCategoryId . ',n,' . $cashPaymentModeId . ',"",1',
+			$exportedContent
+		);
+		// the active bill keeps its deleted flag at 0
+		$this->assertStringContainsString(
+			',n,1,0,,' . $foodCategoryId . ',n,' . $cashPaymentModeId . ',"",0',
+			$exportedContent
+		);
+
+		$importResponse = $this->apiController->importCsvProject(self::EXPORT_PATH);
+		$this->assertSame(Http::STATUS_OK, $importResponse->getStatus());
+		$importedProjectInfo = $importResponse->getData();
+		$this->assertSame(self::PROJECT_ID . '-1', $importedProjectInfo['id']);
+
+		$importedBills = $this->localProjectService->getBills($importedProjectInfo['id'], deleted: null)['bills'];
+		$this->assertSame(
+			$originalSnapshot,
+			$this->normalizeProjectSnapshot($importedProjectInfo, $importedBills),
+		);
+	}
+
 	private function deleteTestArtifacts(): void {
 		for ($suffix = 0; $suffix <= 5; $suffix++) {
 			$projectId = $suffix === 0 ? self::PROJECT_ID : self::PROJECT_ID . '-' . $suffix;

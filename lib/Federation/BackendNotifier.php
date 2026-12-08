@@ -15,8 +15,10 @@ use OCP\AppFramework\Http;
 use OCP\Federation\ICloudFederationFactory;
 use OCP\Federation\ICloudFederationNotification;
 use OCP\Federation\ICloudFederationProviderManager;
+use OCP\Federation\ICloudId;
 use OCP\Federation\ICloudIdManager;
 use OCP\Http\Client\IClientService;
+use OCP\IConfig;
 use OCP\IURLGenerator;
 use OCP\IUser;
 use OCP\IUserManager;
@@ -36,7 +38,20 @@ class BackendNotifier {
 		private ICloudIdManager $cloudIdManager,
 		private RestrictionValidator $restrictionValidator,
 		private IClientService $clientService,
+		private IConfig $config,
 	) {
+	}
+
+	/**
+	 * Resolve a cloud ID typed by the sharer and check that sharing to it is allowed.
+	 * This must be called before any local record is created for the invite.
+	 *
+	 * @throws \InvalidArgumentException when the cloud ID is invalid or inviting is not allowed
+	 */
+	public function getValidatedInvitedCloudId(string $userCloudId, IUser $sharedBy): ICloudId {
+		$invitedCloudId = $this->cloudIdManager->resolveCloudId($userCloudId);
+		$this->restrictionValidator->isAllowedToInvite($sharedBy, $invitedCloudId);
+		return $invitedCloudId;
 	}
 
 	/**
@@ -51,6 +66,8 @@ class BackendNotifier {
 				'headers' => ['OCS-apirequest' => 'true'],
 				'timeout' => 5,
 				'connect_timeout' => 5,
+				// same TLS policy as core OCM requests
+				'verify' => !$this->config->getSystemValueBool('sharing.federation.allowSelfSignedCertificates', false),
 			]);
 			$body = json_decode((string)$response->getBody(), true);
 			return $body['ocs']['data']['capabilities'] ?? [];
@@ -110,14 +127,25 @@ class BackendNotifier {
 			return false;
 		}
 
-		/** @var IUser $projectOwner */
 		$projectOwner = $this->userManager->get($project->getUserId());
+		if ($projectOwner === null) {
+			// the project owner was deleted, the owner cloud ID cannot be built
+			$this->logger->warning('Cannot share {projectId}: project owner {userId} does not exist', [
+				'projectId' => $project->getId(),
+				'userId' => $project->getUserId(),
+			]);
+			return false;
+		}
 
 		$remote = $this->prepareRemoteUrl($invitedCloudId->getRemote());
 
 		// Pre-flight: verify the remote server has Cospend federation enabled
 		// before attempting to send the OCM invite.
 		$this->checkRemoteCospendFederationCapabilities($remote);
+
+		if (str_starts_with($remote, 'https://')) {
+			$remote = substr($remote, 8);
+		}
 
 		$shareWithCloudId = $invitedCloudId->getUser() . '@' . $remote;
 		$share = $this->cloudFederationFactory->getCloudFederationShare(

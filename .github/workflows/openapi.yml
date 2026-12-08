@@ -4,7 +4,7 @@ on:
   push:
     branches: [ main, test ]
     paths:
-      - openapi.json
+      - openapi*.json
       - .github/workflows/openapi.yml
       - appinfo/routes.php
       - composer.*
@@ -12,7 +12,7 @@ on:
   pull_request:
     branches: [ main ]
     paths:
-      - openapi.json
+      - openapi*.json
       - .github/workflows/openapi.yml
       - appinfo/routes.php
       - composer.*

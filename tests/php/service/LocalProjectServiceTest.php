@@ -21,7 +21,9 @@ use OCA\Cospend\Db\ShareMapper;
 use OCA\Cospend\Exception\CospendBasicException;
 use OCP\AppFramework\Db\DoesNotExistException;
 use OCP\AppFramework\Http;
+use OCP\AppFramework\OCS\OCSBadRequestException;
 use OCP\Files\IRootFolder;
+use OCP\IAppConfig;
 use OCP\IGroupManager;
 use OCP\IL10N;
 use OCP\IRequest;
@@ -141,10 +143,16 @@ class LocalProjectServiceTest extends TestCase {
 			'superprojS',
 			'tsl',
 			'tdm',
+			'tdmt',
 			'testGetSettlement',
+			'tpbo',
 			'123456',
 			'tpmcache1',
 			'tpmcache2',
+			'fedproj',
+			'delforb',
+			'billleni',
+			'commentlen',
 		];
 		foreach ($projIds as $projId) {
 			try {
@@ -203,9 +211,16 @@ class LocalProjectServiceTest extends TestCase {
 		$this->assertFalse(isset($res['id']));
 
 		// invalid weight
-		$res = $this->localProjectService->createMember('superproj', 'robert4', 0.0);
+		$res = $this->localProjectService->createMember('superproj', 'robert4', -1.0);
 		$this->assertTrue(isset($res['error']));
 		$this->assertFalse(isset($res['id']));
+
+		// weight 0 is valid
+		$res = $this->localProjectService->createMember('superproj', 'zerow', 0.0);
+		$this->assertFalse(isset($res['error']));
+		$this->assertTrue(isset($res['id']));
+		$this->assertEquals(0.0, $res['weight']);
+		$this->localProjectService->deleteMember('superproj', $res['id']);
 
 		// delete the member
 		$resp = $this->apiController->editMember('superproj', $idMember3, null, null, false);
@@ -439,12 +454,22 @@ class LocalProjectServiceTest extends TestCase {
 		$this->assertFalse(isset($data['id']));
 
 		// invalid weight
-		$resp = $this->apiController->editMember('superproj', $idMember1, 'robert3', 0, true);
+		$resp = $this->apiController->editMember('superproj', $idMember1, 'robert3', -1, true);
 		$status = $resp->getStatus();
 		$this->assertEquals(Http::STATUS_BAD_REQUEST, $status);
 		$data = $resp->getData();
 		$this->assertTrue(isset($data['weight']));
 		$this->assertFalse(isset($data['id']));
+
+		// weight 0 is valid
+		$resp = $this->apiController->editMember('superproj', $idMember1, null, 0, true);
+		$status = $resp->getStatus();
+		$this->assertEquals(Http::STATUS_OK, $status, json_encode($resp->getData()));
+		$data = $resp->getData();
+		$this->assertEquals(0, $data['weight']);
+		// restore the weight, later balance assertions rely on it
+		$resp = $this->apiController->editMember('superproj', $idMember1, null, 1, true);
+		$this->assertEquals(Http::STATUS_OK, $resp->getStatus(), json_encode($resp->getData()));
 
 		// create bills
 		$resp = $this->apiController->createBill(
@@ -1545,17 +1570,78 @@ class LocalProjectServiceTest extends TestCase {
 		$this->assertEquals('DELETED', $data['message'] ?? '');
 	}
 
+	public function testCreateBillLeniency(): void {
+		$result = $this->localProjectService->createProject('BillLeni', 'billleni', null, 'toto');
+		$this->assertEquals('billleni', $result['id']);
+		$idMember1 = $this->localProjectService->createMember('billleni', 'bob')['id'];
+		$idMember2 = $this->localProjectService->createMember('billleni', 'alice')['id'];
+
+		// empty repeat value is accepted and means "never repeat"
+		$idBill = $this->localProjectService->createBill(
+			'billleni', '2026-12-06', 'diner', $idMember1, (string)$idMember2, 10.0, ''
+		);
+		$bill = $this->billMapper->getBill('billleni', $idBill);
+		$this->assertEquals(Application::FREQUENCY_NO, $bill['repeat']);
+
+		// millisecond timestamps are normalized to seconds on creation
+		$seconds = 1765000000;
+		$idBill = $this->localProjectService->createBill(
+			'billleni', null, 'diner', $idMember1, (string)$idMember2, 10.0, 'n',
+			null, null, null, 0, null, $seconds * 1000
+		);
+		$bill = $this->billMapper->getBill('billleni', $idBill);
+		$this->assertEquals($seconds, $bill['timestamp']);
+
+		// millisecond timestamps are normalized to seconds on edit
+		$this->localProjectService->editBill(
+			'billleni', $idBill, null, null, null, null, null, null,
+			null, null, null, null, null, $seconds * 1000
+		);
+		$bill = $this->billMapper->getBill('billleni', $idBill);
+		$this->assertEquals($seconds, $bill['timestamp']);
+
+		// invalid repeat value error mentions the allowed values
+		try {
+			$this->localProjectService->createBill(
+				'billleni', '2026-12-06', 'diner', $idMember1, (string)$idMember2, 10.0, 'zzz'
+			);
+			$this->fail('expected CospendBasicException');
+		} catch (CospendBasicException $e) {
+			$this->assertStringContainsString('Invalid repeat value', $e->getMessage());
+			$this->assertStringContainsString(Application::FREQUENCY_NO, $e->getMessage());
+		}
+
+		// invalid date error mentions the expected format
+		try {
+			$this->localProjectService->createBill(
+				'billleni', '22.12.2026', 'diner', $idMember1, (string)$idMember2, 10.0, 'n'
+			);
+			$this->fail('expected CospendBasicException');
+		} catch (CospendBasicException $e) {
+			$this->assertStringContainsString('YYYY-MM-DD', $e->getMessage());
+		}
+
+		// the controller maps bill validation errors to OCSBadRequestException,
+		// the reason is then visible in the OCS meta message
+		try {
+			$this->apiController->createBill(
+				'billleni', '22.12.2026', 'diner', $idMember1, (string)$idMember2, 10.0, 'n'
+			);
+			$this->fail('expected OCSBadRequestException');
+		} catch (OCSBadRequestException $e) {
+			$this->assertStringContainsString('YYYY-MM-DD', $e->getMessage());
+		}
+	}
+
 	public function testGetLocalProjectsWithNumericalProjectId(): void {
 		$result = $this->localProjectService->createProject('Numeric project', '123456', null, 'test');
 		$this->assertEquals('123456', $result['id']);
 
-		$projectNames = $this->localProjectService->getProjectNames('test');
-		$projectIds = array_keys($projectNames);
-		$this->assertContains(123456, $projectIds);
-
+		// numerical string project IDs become int array keys (PHP behavior),
+		// but getLocalProjects must return them as strings
 		$projects = $this->localProjectService->getLocalProjects('test');
 		$this->assertCount(1, $projects);
-		$this->assertEquals('123456', $projects[0]['id']);
+		$this->assertSame('123456', $projects[0]['id']);
 		$this->assertEquals('Numeric project', $projects[0]['name']);
 	}
 
@@ -1831,6 +1917,99 @@ class LocalProjectServiceTest extends TestCase {
 		$this->localProjectService->deleteProject('testGetSettlement');
 	}
 
+	public function testBalancePastBillsOnly() {
+		$projectId = 'tpbo';
+		$appConfig = \OCP\Server::get(IAppConfig::class);
+		$previous = $appConfig->getValueString(Application::APP_ID, 'balance_past_bills_only', '0', lazy: true);
+
+		$this->localProjectService->createProject('tpbo', $projectId, null, 'test');
+		$m1 = $this->localProjectService->createMember($projectId, 'member1')['id'];
+		$m2 = $this->localProjectService->createMember($projectId, 'member2')['id'];
+		$future = time() + 30 * 24 * 60 * 60;
+		// member1 paid 10 for both in the past: member1 +5
+		$this->localProjectService->createBill(
+			$projectId, null, 'past', $m1, $m1 . ',' . $m2, 10.0, Application::FREQUENCY_NO,
+			'n', 0, 0, 0, null, time() - 24 * 60 * 60
+		);
+		// member2 pays 30 for both in a month: member1 -15
+		$this->localProjectService->createBill(
+			$projectId, null, 'future', $m2, $m1 . ',' . $m2, 30.0, Application::FREQUENCY_NO,
+			'n', 0, 0, 0, null, $future
+		);
+
+		$getStatBalance = function () use ($projectId, $m1): float {
+			$stats = $this->localProjectService->getStatistics($projectId)['stats'];
+			foreach ($stats as $stat) {
+				if ($stat['member']['id'] === $m1) {
+					return (float)$stat['balance'];
+				}
+			}
+			$this->fail('member1 missing from statistics');
+		};
+
+		try {
+			// every balance a user sees has to agree on whether future bills count
+			$appConfig->setValueString(Application::APP_ID, 'balance_past_bills_only', '1', lazy: true);
+			$this->assertEqualsWithDelta(5.0, $this->localProjectService->getProjectInfo($projectId)['balance'][$m1], 0.001);
+			$this->assertEqualsWithDelta(5.0, $this->localProjectService->getProjectSettlement($projectId)['balances'][$m1], 0.001);
+			$this->assertEqualsWithDelta(5.0, $getStatBalance(), 0.001);
+			// an explicit settlement date still wins
+			$this->assertEqualsWithDelta(-10.0, $this->localProjectService->getProjectSettlement($projectId, null, $future + 1)['balances'][$m1], 0.001);
+
+			$appConfig->setValueString(Application::APP_ID, 'balance_past_bills_only', '0', lazy: true);
+			$this->assertEqualsWithDelta(-10.0, $this->localProjectService->getProjectInfo($projectId)['balance'][$m1], 0.001);
+			$this->assertEqualsWithDelta(-10.0, $this->localProjectService->getProjectSettlement($projectId)['balances'][$m1], 0.001);
+			$this->assertEqualsWithDelta(-10.0, $getStatBalance(), 0.001);
+		} finally {
+			$appConfig->setValueString(Application::APP_ID, 'balance_past_bills_only', $previous, lazy: true);
+			$this->localProjectService->deleteProject($projectId);
+		}
+	}
+
+	public function testZeroWeightMember() {
+		$projectId = 'tzw';
+		$this->localProjectService->createProject('tzw', $projectId, null, 'test');
+		$m1 = $this->localProjectService->createMember($projectId, 'member1')['id'];
+		$m2 = $this->localProjectService->createMember($projectId, 'member2')['id'];
+		$m0 = $this->localProjectService->createMember($projectId, 'zeromember', 0.0)['id'];
+
+		try {
+			// the 0-weight member pays 90 for all three members including itself:
+			// it is credited the whole bill and owes no share
+			$this->localProjectService->createBill(
+				$projectId, null, 'gift', $m0, $m0 . ',' . $m1 . ',' . $m2, 90.0, Application::FREQUENCY_NO,
+				'n', 0, 0, 0, null, time()
+			);
+			$balances = $this->localProjectService->getProjectSettlement($projectId)['balances'];
+			$this->assertEqualsWithDelta(90.0, $balances[$m0], 0.001);
+			$this->assertEqualsWithDelta(-45.0, $balances[$m1], 0.001);
+			$this->assertEqualsWithDelta(-45.0, $balances[$m2], 0.001);
+
+			// the 0-weight member is the only ower: the fallback considers it
+			// as a normal ower so the bill can still be split
+			$this->localProjectService->createBill(
+				$projectId, null, 'bank owes', $m1, (string)$m0, 30.0, Application::FREQUENCY_NO,
+				'n', 0, 0, 0, null, time()
+			);
+			$balances = $this->localProjectService->getProjectSettlement($projectId)['balances'];
+			$this->assertEqualsWithDelta(60.0, $balances[$m0], 0.001);
+			$this->assertEqualsWithDelta(-15.0, $balances[$m1], 0.001);
+			$this->assertEqualsWithDelta(-45.0, $balances[$m2], 0.001);
+			$this->assertEqualsWithDelta(0.0, array_sum($balances), 0.001);
+
+			// statistics reflect that the 0-weight member consumed no share of the gift bill
+			$stats = $this->localProjectService->getStatistics($projectId)['stats'];
+			foreach ($stats as $stat) {
+				if ($stat['member']['id'] === $m0) {
+					$this->assertEqualsWithDelta(90.0, $stat['paid'], 0.001);
+					$this->assertEqualsWithDelta(30.0, $stat['spent'], 0.001);
+				}
+			}
+		} finally {
+			$this->localProjectService->deleteProject($projectId);
+		}
+	}
+
 	public function testDeleteMember() {
 		$projectId = 'tdm';
 		$this->createAndPopulateProject($projectId);
@@ -1856,6 +2035,49 @@ class LocalProjectServiceTest extends TestCase {
 			$this->assertFalse(true);
 		} catch (CospendBasicException) {
 		}
+
+		$this->localProjectService->deleteProject($projectId);
+	}
+
+	public function testDeleteMemberWithTrashedBills() {
+		$projectId = 'tdmt';
+		$this->createAndPopulateProject($projectId);
+		$member4 = $this->localProjectService->getMemberByName($projectId, 'member4');
+		$idMember4 = $member4['id'];
+		$member5 = $this->localProjectService->createMember($projectId, 'member5');
+		$idMember5 = $member5['id'];
+
+		// give each member a bill of their own and move them to the trash bin
+		$idBill4 = $this->localProjectService->createBill(
+			$projectId, '2019-01-22', 'four', $idMember4, (string)$idMember4, 42.0, Application::FREQUENCY_NO
+		);
+		$this->localProjectService->deleteBill($projectId, $idBill4);
+		$idBill5 = $this->localProjectService->createBill(
+			$projectId, '2019-01-22', 'five', $idMember5, (string)$idMember5, 21.0, Application::FREQUENCY_NO
+		);
+		$this->localProjectService->deleteBill($projectId, $idBill5);
+
+		$trashBills = $this->localProjectService->getBills($projectId, deleted: 1)['bills'];
+		$this->assertCount(2, $trashBills);
+
+		// deleting a member who is only involved in trashed bills must not
+		// hard-delete them, the trashed bills would lose their payer and owers
+		$this->localProjectService->deleteMember($projectId, $idMember4);
+		$member = $this->localProjectService->getMemberById($projectId, $idMember4);
+		$this->assertNotNull($member);
+		$this->assertFalse($member['activated']);
+
+		// same when disabling a member involved in trashed bills
+		$this->localProjectService->editMember($projectId, $idMember5, null, null, null, false);
+		$member = $this->localProjectService->getMemberById($projectId, $idMember5);
+		$this->assertNotNull($member);
+		$this->assertFalse($member['activated']);
+
+		// the trashed bills still reference their members
+		$bill = $this->localProjectService->getBill($projectId, $idBill4);
+		$this->assertSame($idMember4, $bill['payer_id']);
+		$this->assertCount(1, $bill['owers']);
+		$this->assertSame($idMember4, $bill['owers'][0]['id']);
 
 		$this->localProjectService->deleteProject($projectId);
 	}
@@ -1989,6 +2211,72 @@ class LocalProjectServiceTest extends TestCase {
 		return null;
 	}
 
+	public function testLegacyDeleteBillForbiddenReturns403() {
+		$app = new Application();
+		$c = $app->getContainer();
+		$oldApiController = new OldApiController(
+			Application::APP_ID,
+			$this->createMock(IRequest::class),
+			$c->get(IL10N::class),
+			$c->get(BillMapper::class),
+			$c->get(ProjectMapper::class),
+			$c->get(LocalProjectService::class),
+			$c->get(ActivityManager::class),
+			'test'
+		);
+
+		$projectId = 'delforb';
+		$resp = $this->apiController->createProject($projectId, 'DelForb');
+		$this->assertEquals(Http::STATUS_OK, $resp->getStatus(), json_encode($resp->getData()));
+		$member = $this->localProjectService->createMember($projectId, 'bobby');
+		$billId = $this->localProjectService->createBill(
+			$projectId, '2019-01-22', 'boomerang', $member['id'], (string)$member['id'], 22.5, Application::FREQUENCY_NO
+		);
+		$this->assertGreaterThan(0, $billId);
+		$share = $this->localProjectService->createPublicShare($projectId, 'test');
+		$token = $share['userid'];
+
+		// disable bill deletion in the project
+		$resp = $this->apiController->editProject($projectId, null, null, null, true);
+		$this->assertEquals(Http::STATUS_OK, $resp->getStatus());
+
+		// deleting a bill while deletion is disabled must be reported
+		// with 403, not 404, on every legacy delete endpoint
+		$resp = $oldApiController->apiDeleteBill($token, $billId);
+		$this->assertEquals(Http::STATUS_FORBIDDEN, $resp->getStatus());
+		$this->assertEquals(['error' => 'project deletion is disabled'], $resp->getData());
+
+		$resp = $oldApiController->apiDeleteBills($token, [$billId]);
+		$this->assertEquals(Http::STATUS_FORBIDDEN, $resp->getStatus());
+
+		$resp = $oldApiController->apiPrivDeleteBill($projectId, $billId);
+		$this->assertEquals(Http::STATUS_FORBIDDEN, $resp->getStatus());
+
+		// same rule for the authenticated bulk endpoint
+		$billId2 = $this->localProjectService->createBill(
+			$projectId, '2019-01-23', 'second bill', $member['id'], (string)$member['id'], 12.3, Application::FREQUENCY_NO
+		);
+		$this->assertGreaterThan(0, $billId2);
+		$resp = $this->apiController->deleteBills($projectId, [$billId2]);
+		$this->assertEquals(Http::STATUS_FORBIDDEN, $resp->getStatus());
+
+		// once deletion is allowed again, the same requests go through
+		$resp = $this->apiController->editProject($projectId, null, null, null, false);
+		$this->assertEquals(Http::STATUS_OK, $resp->getStatus());
+
+		$resp = $oldApiController->apiDeleteBill($token, $billId);
+		$this->assertEquals(Http::STATUS_OK, $resp->getStatus());
+
+		$resp = $oldApiController->apiDeleteBills($token, [$billId]);
+		$this->assertEquals(Http::STATUS_OK, $resp->getStatus());
+
+		// the bill was moved to the trash then deleted for good by the
+		// previous calls: deleting it again is reported as missing
+		$resp = $oldApiController->apiPrivDeleteBill($projectId, $billId);
+		$this->assertEquals(Http::STATUS_NOT_FOUND, $resp->getStatus());
+		$this->assertEquals(['error' => 'not found'], $resp->getData());
+	}
+
 	public function testGetProjectInfoNotFound() {
 		$app = new Application();
 		$c = $app->getContainer();
@@ -2050,6 +2338,52 @@ class LocalProjectServiceTest extends TestCase {
 			}
 		}
 		return null;
+	}
+
+	public function testBillCommentMaxLength() {
+		$projectId = 'commentlen';
+		$this->createAndPopulateProject($projectId);
+		$memberId = $this->localProjectService->getMembers($projectId)[0]['id'];
+
+		// a comment of exactly the maximum length is accepted
+		$maxComment = str_repeat('a', Application::MAX_COMMENT_LENGTH);
+		$billId = $this->localProjectService->createBill(
+			$projectId, '2026-06-01', 'with long comment', $memberId, (string)$memberId, 10.0,
+			Application::FREQUENCY_NO, null, null, null, 0, null, null, $maxComment
+		);
+		$this->assertGreaterThan(0, $billId);
+		$bill = $this->billMapper->getBill($projectId, $billId);
+		$this->assertEquals($maxComment, $bill['comment']);
+
+		// a longer comment is refused on creation
+		try {
+			$this->localProjectService->createBill(
+				$projectId, '2026-06-02', 'with longer comment', $memberId, (string)$memberId, 10.0,
+				Application::FREQUENCY_NO, null, null, null, 0, null, null, $maxComment . 'a'
+			);
+			$this->fail('Too long comment was accepted');
+		} catch (CospendBasicException $e) {
+			$this->assertEquals(Http::STATUS_BAD_REQUEST, $e->getCode());
+		}
+
+		// a longer comment is refused on edition
+		try {
+			$this->localProjectService->editBill(
+				$projectId, $billId, null, null, null, null,
+				null, null, null, null, null, null, null, null, $maxComment . 'a'
+			);
+			$this->fail('Too long comment was accepted');
+		} catch (CospendBasicException $e) {
+			$this->assertEquals(Http::STATUS_BAD_REQUEST, $e->getCode());
+		}
+
+		// a comment of exactly the maximum length can still be saved on edition
+		$this->localProjectService->editBill(
+			$projectId, $billId, null, null, null, null,
+			null, null, null, null, null, null, null, null, $maxComment
+		);
+		$bill = $this->billMapper->getBill($projectId, $billId);
+		$this->assertEquals($maxComment, $bill['comment']);
 	}
 
 	public function testMoveBill() {
@@ -2277,5 +2611,23 @@ class LocalProjectServiceTest extends TestCase {
 		$resp = $this->apiController->createProject('bad@id', 'BadProj');
 		$this->assertEquals(Http::STATUS_BAD_REQUEST, $resp->getStatus());
 		$this->assertEquals(['message' => 'Invalid project id'], $resp->getData());
+	}
+
+	public function testCreateFederatedShareInvalidCloudId() {
+		$this->localProjectService->createProject('FederatedProj', 'fedproj', null, 'test');
+
+		$thrown = false;
+		try {
+			$this->localProjectService->createFederatedShare('fedproj', 'invalid!user@remote.example.net', 'test');
+		} catch (CospendBasicException $e) {
+			$thrown = true;
+		}
+		$this->assertTrue($thrown, 'An invalid cloud id should be rejected');
+
+		// nothing must be left behind, the next invite attempt must not fail
+		// with "Share already exists"
+		$shareMapper = (new Application())->getContainer()->get(ShareMapper::class);
+		$shares = $shareMapper->getSharesOfProject('fedproj', Share::TYPE_FEDERATION);
+		$this->assertCount(0, $shares);
 	}
 }

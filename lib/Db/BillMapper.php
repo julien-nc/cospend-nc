@@ -310,6 +310,7 @@ class BillMapper extends QBMapper {
 	 * @param bool $reverse
 	 * @param int|null $payerId
 	 * @param int|null $deleted
+	 * @param int|null $memberId bills this member paid or is among the owers of
 	 * @return list<CospendBill>
 	 * @throws \OCP\DB\Exception
 	 */
@@ -319,6 +320,7 @@ class BillMapper extends QBMapper {
 		?int $category = null, ?float $amountMin = null, ?float $amountMax = null,
 		?int $lastchanged = null, ?int $limit = null,
 		bool $reverse = false, ?int $payerId = null, ?int $deleted = 0,
+		?int $memberId = null,
 	): array {
 		$qb = $this->db->getQueryBuilder();
 		$qb->select('bi.id', 'what', 'comment', 'timestamp', 'amount', 'payer_id', 'repeat',
@@ -340,6 +342,9 @@ class BillMapper extends QBMapper {
 			$qb->andWhere(
 				$qb->expr()->eq('bi.payer_id', $qb->createNamedParameter($payerId, IQueryBuilder::PARAM_INT))
 			);
+		}
+		if ($memberId !== null) {
+			$this->applyMemberInvolvedCondition($qb, $memberId);
 		}
 		if ($tsMin !== null) {
 			$qb->andWhere(
@@ -453,6 +458,7 @@ class BillMapper extends QBMapper {
 	 * @param int|null $includeBillId
 	 * @param string|null $searchTerm
 	 * @param int|null $deleted
+	 * @param int|null $memberId bills this member paid or is among the owers of
 	 * @return list<CospendBill>
 	 * @throws \OCP\DB\Exception
 	 */
@@ -463,6 +469,7 @@ class BillMapper extends QBMapper {
 		?int $lastchanged = null, ?int $limit = null,
 		bool $reverse = false, ?int $offset = 0, ?int $payerId = null,
 		?int $includeBillId = null, ?string $searchTerm = null, ?int $deleted = 0,
+		?int $memberId = null,
 	): array {
 		$qb = $this->db->getQueryBuilder();
 		$qb->select('*')
@@ -480,6 +487,9 @@ class BillMapper extends QBMapper {
 			$qb->andWhere(
 				$qb->expr()->eq('payer_id', $qb->createNamedParameter($payerId, IQueryBuilder::PARAM_INT))
 			);
+		}
+		if ($memberId !== null) {
+			$this->applyMemberInvolvedCondition($qb, $memberId);
 		}
 		if ($tsMin !== null) {
 			$qb->andWhere(
@@ -684,6 +694,27 @@ class BillMapper extends QBMapper {
 	}
 
 	/**
+	 * Filter bills a member is involved in: bills they paid and bills they are among the owers of
+	 */
+	private function applyMemberInvolvedCondition(IQueryBuilder $qb, int $memberId, string $payerColumn = 'bi.payer_id', string $billIdColumn = 'bi.id'): void {
+		$qb2 = $this->db->getQueryBuilder();
+		$qb2->select('bo2.bill_id')
+			->from('cospend_bill_owers', 'bo2')
+			->where(
+				$qb2->expr()->eq('bo2.member_id', $qb->createNamedParameter($memberId, IQueryBuilder::PARAM_INT))
+			);
+
+		$or = $qb->expr()->orx();
+		$or->add(
+			$qb->expr()->eq($payerColumn, $qb->createNamedParameter($memberId, IQueryBuilder::PARAM_INT))
+		);
+		$or->add(
+			$qb->expr()->in($billIdColumn, $qb->createFunction($qb2->getSQL()), IQueryBuilder::PARAM_STR_ARRAY)
+		);
+		$qb->andWhere($or);
+	}
+
+	/**
 	 * Search bills with query string
 	 *
 	 * @param string $projectId
@@ -754,10 +785,11 @@ class BillMapper extends QBMapper {
 	 * @param int|null $categoryId
 	 * @param int|null $paymentModeId
 	 * @param int|null $deleted
+	 * @param int|null $memberId bills this member paid or is among the owers of
 	 * @return int
 	 * @throws \OCP\DB\Exception
 	 */
-	public function countBills(string $projectId, ?int $payerId = null, ?int $categoryId = null, ?int $paymentModeId = null, ?int $deleted = 0): int {
+	public function countBills(string $projectId, ?int $payerId = null, ?int $categoryId = null, ?int $paymentModeId = null, ?int $deleted = 0, ?int $memberId = null): int {
 		$qb = $this->db->getQueryBuilder();
 		$qb->selectAlias($qb->createFunction('COUNT(*)'), 'count_bills')
 			->from($this->getTableName())
@@ -773,6 +805,9 @@ class BillMapper extends QBMapper {
 			$qb->andWhere(
 				$qb->expr()->eq('payer_id', $qb->createNamedParameter($payerId, IQueryBuilder::PARAM_INT))
 			);
+		}
+		if ($memberId !== null) {
+			$this->applyMemberInvolvedCondition($qb, $memberId, 'payer_id', 'id');
 		}
 		if ($categoryId !== null) {
 			$qb->andWhere(

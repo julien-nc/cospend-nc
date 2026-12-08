@@ -27,6 +27,7 @@ use OCP\AppFramework\Http;
 use OCP\AppFramework\Http\Attribute\NoAdminRequired;
 use OCP\AppFramework\Http\Attribute\OpenAPI;
 use OCP\AppFramework\Http\DataResponse;
+use OCP\AppFramework\OCS\OCSBadRequestException;
 use OCP\AppFramework\OCSController;
 use OCP\Constants;
 use OCP\DB\Exception;
@@ -85,7 +86,7 @@ class ApiController extends OCSController {
 	private static function getResponseFromClientException(ClientException $e): DataResponse {
 		$response = $e->getResponse();
 		$statusCode = $response->getStatusCode();
-		$body = $response->getBody();
+		$body = (string)$response->getBody();
 		$parsedBody = json_decode($body, true);
 		if (!isset($parsedBody['ocs']['data'])) {
 			$data = ['error' => 'unknown error'];
@@ -105,8 +106,8 @@ class ApiController extends OCSController {
 	 *
 	 * Change for clients: response now contains full project info
 	 *
-	 * @param string $id
-	 * @param string $name
+	 * @param string $id Desired project ID
+	 * @param string $name Project name
 	 * @return DataResponse<Http::STATUS_OK, CospendFullProjectInfo, array{}>|DataResponse<Http::STATUS_BAD_REQUEST|Http::STATUS_NOT_FOUND|Http::STATUS_FAILED_DEPENDENCY, array<string, string>, array{}>
 	 * @throws DoesNotExistException
 	 * @throws MultipleObjectsReturnedException
@@ -114,6 +115,8 @@ class ApiController extends OCSController {
 	 *
 	 * 200: Project successfully created
 	 * 400: Failed to create project
+	 * 404: Project could not be created
+	 * 424: Failed to create the project
 	 */
 	#[NoAdminRequired]
 	#[OpenAPI(scope: OpenAPI::SCOPE_DEFAULT, tags: ['Projects'])]
@@ -164,13 +167,15 @@ class ApiController extends OCSController {
 	/**
 	 * Get project information
 	 *
-	 * @param string $projectId
+	 * @param string $projectId Project ID
 	 * @return DataResponse<Http::STATUS_OK, CospendFullProjectInfo, array{}>|DataResponse<Http::STATUS_NOT_FOUND|Http::STATUS_FAILED_DEPENDENCY, array<string, string>, array{}>
 	 * @throws DoesNotExistException
 	 * @throws Exception
 	 * @throws MultipleObjectsReturnedException
 	 *
 	 * 200: Project info
+	 * 404: Project not found
+	 * 424: Failed to get the project info
 	 */
 	#[NoAdminRequired]
 	#[CospendUserPermissions(minimumLevel: Application::ACCESS_LEVEL_VIEWER)]
@@ -189,18 +194,19 @@ class ApiController extends OCSController {
 	/**
 	 * Edit a project
 	 *
-	 * @param string $projectId
-	 * @param string|null $name
-	 * @param string|null $autoExport
-	 * @param string|null $currencyName
-	 * @param bool|null $deletionDisabled
-	 * @param string|null $categorySort
-	 * @param string|null $paymentModeSort
-	 * @param int|null $archivedTs
+	 * @param string $projectId Project ID
+	 * @param string|null $name New project name
+	 * @param string|null $autoExport 'd' (daily), 'w' (weekly), 'm' (monthly) or 'y' (yearly) to enable automatic CSV export, 'n' or null to disable it
+	 * @param string|null $currencyName Main project currency name
+	 * @param bool|null $deletionDisabled 1 to prevent project members from deleting bills
+	 * @param string|null $categorySort Category sort method: 'a' (alphabetical), 'm' (manual), 'mu' (most used), 'ru' (recently used)
+	 * @param string|null $paymentModeSort Payment mode sort method, same values as the category sort method
+	 * @param int|null $archivedTs UNIX timestamp to archive the project, 0 to unarchive
 	 * @return DataResponse<Http::STATUS_OK, '', array{}>|DataResponse<Http::STATUS_BAD_REQUEST|Http::STATUS_FAILED_DEPENDENCY, array<string, string>, array{}>
 	 *
 	 * 200: The project was successfully update
 	 * 400: Failed to edit the project
+	 * 424: Failed to edit the project
 	 */
 	#[NoAdminRequired]
 	#[CospendUserPermissions(minimumLevel: Application::ACCESS_LEVEL_ADMIN)]
@@ -227,11 +233,12 @@ class ApiController extends OCSController {
 	/**
 	 * Delete a project
 	 *
-	 * @param string $projectId
+	 * @param string $projectId Project ID
 	 * @return DataResponse<Http::STATUS_OK, array{message: string}, array{}>|DataResponse<Http::STATUS_NOT_FOUND|Http::STATUS_FAILED_DEPENDENCY, array<string, string>, array{}>
 	 *
 	 * 200: The project was successfully deleted
 	 * 404: The project was not found
+	 * 424: Failed to delete the project
 	 */
 	#[NoAdminRequired]
 	#[CospendUserPermissions(minimumLevel: Application::ACCESS_LEVEL_ADMIN)]
@@ -251,18 +258,21 @@ class ApiController extends OCSController {
 	/**
 	 * Get statistics data
 	 *
-	 * @param string $projectId
-	 * @param int|null $tsMin
-	 * @param int|null $tsMax
-	 * @param int|null $paymentModeId
-	 * @param int|null $categoryId
-	 * @param float|null $amountMin
-	 * @param float|null $amountMax
-	 * @param string $showDisabled
-	 * @param int|null $currencyId
-	 * @param int|null $payerId
+	 * @param string $projectId Project ID
+	 * @param int|null $tsMin Only consider bills whose date is after this UNIX timestamp
+	 * @param int|null $tsMax Only consider bills whose date is before this UNIX timestamp
+	 * @param int|null $paymentModeId Only consider bills with this payment mode ID
+	 * @param int|null $categoryId Only consider bills with this category ID
+	 * @param float|null $amountMin Only consider bills with an amount greater than this
+	 * @param float|null $amountMax Only consider bills with an amount lower than this
+	 * @param string $showDisabled '1' to include disabled members in the statistics, '0' to exclude them
+	 * @param int|null $currencyId Convert the statistics values to this currency ID
+	 * @param int|null $payerId Only consider bills paid by this member ID
 	 * @return DataResponse<Http::STATUS_OK, CospendProjectStatistics, array{}>|DataResponse<Http::STATUS_FAILED_DEPENDENCY, array<string, string>, array{}>
 	 * @throws Exception
+	 *
+	 * 200: Statistics data
+	 * 424: Failed to get the statistics
 	 */
 	#[NoAdminRequired]
 	#[CospendUserPermissions(minimumLevel: Application::ACCESS_LEVEL_VIEWER)]
@@ -287,10 +297,13 @@ class ApiController extends OCSController {
 	/**
 	 * Get settlement data
 	 *
-	 * @param string $projectId
+	 * @param string $projectId Project ID
 	 * @param int|null $centeredOn Member ID to center the settlement on. All suggested transactions will involve this member.
 	 * @param int|null $maxTimestamp Settle at a precise date. So the member balances are all back to zero at this date.
 	 * @return DataResponse<Http::STATUS_OK, CospendProjectSettlement, array{}>|DataResponse<Http::STATUS_FAILED_DEPENDENCY, array<string, string>, array{}>
+	 *
+	 * 200: Settlement data
+	 * 424: Failed to get the settlement
 	 */
 	#[NoAdminRequired]
 	#[CospendUserPermissions(minimumLevel: Application::ACCESS_LEVEL_VIEWER)]
@@ -310,11 +323,15 @@ class ApiController extends OCSController {
 	 *
 	 * Create reimbursement bills to automatically settle a project
 	 *
-	 * @param string $projectId
-	 * @param int|null $centeredOn
-	 * @param int $precision
-	 * @param int|null $maxTimestamp
+	 * @param string $projectId Project ID
+	 * @param int|null $centeredOn Center the settlement on this member ID, all suggested transactions will involve this member
+	 * @param int $precision Number of decimal digits for the suggested transaction amounts
+	 * @param int|null $maxTimestamp Only consider bills before this UNIX timestamp, so balances are back to zero at this date
 	 * @return DataResponse<Http::STATUS_OK, '', array{}>|DataResponse<Http::STATUS_BAD_REQUEST|Http::STATUS_FAILED_DEPENDENCY, array<string, string>, array{}>
+	 *
+	 * 200: The project was successfully settled
+	 * 400: Failed to settle the project
+	 * 424: Failed to settle the project
 	 */
 	#[NoAdminRequired]
 	#[CospendUserPermissions(minimumLevel: Application::ACCESS_LEVEL_VIEWER)]
@@ -334,11 +351,12 @@ class ApiController extends OCSController {
 	/**
 	 * Get members
 	 *
-	 * @param string $projectId
-	 * @param int|null $lastChanged
+	 * @param string $projectId Project ID
+	 * @param int|null $lastChanged Only return members changed after this UNIX timestamp
 	 * @return DataResponse<Http::STATUS_OK, list<CospendMember>, array{}>|DataResponse<Http::STATUS_FAILED_DEPENDENCY, array<string, string>, array{}>
 	 *
 	 * 200: List of members
+	 * 424: Failed to get the members
 	 */
 	#[NoAdminRequired]
 	#[CospendUserPermissions(minimumLevel: Application::ACCESS_LEVEL_VIEWER)]
@@ -356,12 +374,13 @@ class ApiController extends OCSController {
 	/**
 	 * Delete or disable a member
 	 *
-	 * @param string $projectId
-	 * @param int $memberId
+	 * @param string $projectId Project ID
+	 * @param int $memberId Member ID
 	 * @return DataResponse<Http::STATUS_OK, '', array{}>|DataResponse<Http::STATUS_NOT_FOUND|Http::STATUS_FAILED_DEPENDENCY, array<string, string>, array{}>
 	 *
 	 * 200: Member was successfully disabled or deleted
 	 * 404: Member does not exist
+	 * 424: Failed to delete the member
 	 */
 	#[NoAdminRequired]
 	#[CospendUserPermissions(minimumLevel: Application::ACCESS_LEVEL_MAINTAINER)]
@@ -381,18 +400,19 @@ class ApiController extends OCSController {
 	/**
 	 * Edit a member
 	 *
-	 * @param string $projectId
-	 * @param int $memberId
-	 * @param string|null $name
-	 * @param float|null $weight
-	 * @param null $activated
-	 * @param string|null $color
-	 * @param string|null $userId
+	 * @param string $projectId Project ID
+	 * @param int $memberId Member ID
+	 * @param string|null $name New member name
+	 * @param float|null $weight New member weight
+	 * @param null $activated 'true' to enable the member, 'false' to disable it
+	 * @param string|null $color New member color, hexadecimal like `#123456`
+	 * @param string|null $userId Nextcloud user ID to link the member with
 	 * @return DataResponse<Http::STATUS_OK, ?CospendMember, array{}>|DataResponse<Http::STATUS_BAD_REQUEST|Http::STATUS_FAILED_DEPENDENCY, array<string, string>, array{}>
 	 * @throws Exception
 	 *
 	 * 200: Member was successfully edited (and deleted if it was disabled and wasn't ower of any bill)
 	 * 400: Failed to edit the member
+	 * 424: Failed to edit the member
 	 */
 	#[NoAdminRequired]
 	#[CospendUserPermissions(minimumLevel: Application::ACCESS_LEVEL_MAINTAINER)]
@@ -420,14 +440,18 @@ class ApiController extends OCSController {
 	/**
 	 * Create a member
 	 *
-	 * @param string $projectId
-	 * @param string $name
-	 * @param string|null $userId
-	 * @param float $weight
-	 * @param int $active
-	 * @param string|null $color
+	 * @param string $projectId Project ID
+	 * @param string $name Member name
+	 * @param string|null $userId Nextcloud user ID to link the member with, this user will then have access to the project
+	 * @param float $weight Member weight used to split bills, 0 is allowed for shared account members
+	 * @param int $active 1 for an active member, 0 for a disabled one
+	 * @param string|null $color Member color, hexadecimal like `#123456`, empty for an automatic color
 	 * @return DataResponse<Http::STATUS_OK, CospendMember, array{}>|DataResponse<Http::STATUS_BAD_REQUEST|Http::STATUS_FAILED_DEPENDENCY, array{error: string}, array{}>
 	 * @throws Exception
+	 *
+	 * 200: The member was successfully created
+	 * 400: Failed to create the member
+	 * 424: Failed to create the member
 	 */
 	#[NoAdminRequired]
 	#[CospendUserPermissions(minimumLevel: Application::ACCESS_LEVEL_MAINTAINER)]
@@ -450,24 +474,28 @@ class ApiController extends OCSController {
 	/**
 	 * Edit a bill
 	 *
-	 * @param string $projectId
-	 * @param int $billId
-	 * @param string|null $date
-	 * @param string|null $what
-	 * @param int|null $payer
-	 * @param string|null $payedFor
-	 * @param float|null $amount
-	 * @param string|null $repeat
-	 * @param string|null $paymentMode
-	 * @param int|null $paymentModeId
-	 * @param int|null $categoryId
-	 * @param int|null $repeatAllActive
-	 * @param string|null $repeatUntil
-	 * @param int|null $timestamp
-	 * @param string|null $comment
-	 * @param int|null $repeatFreq
-	 * @param int|null $deleted
-	 * @return DataResponse<Http::STATUS_OK, int, array{}>|DataResponse<Http::STATUS_BAD_REQUEST|Http::STATUS_FAILED_DEPENDENCY, array<string, string>, array{}>
+	 * @param string $projectId Project ID
+	 * @param int $billId Bill ID
+	 * @param string|null $date Date of the bill, format YYYY-MM-DD. Required if `timestamp` is not provided
+	 * @param string|null $what Description of the bill
+	 * @param int|null $payer Member ID of the payer
+	 * @param string|null $payedFor Comma-separated list of member IDs the bill is paid for, for example `1,2,3`
+	 * @param float|null $amount Amount paid by the payer
+	 * @param string|null $repeat How the bill repeats, one of: n (never), d (daily), w (weekly), b (bi-weekly), s (semi-monthly), m (monthly), y (yearly)
+	 * @param string|null $paymentMode Legacy payment mode ID (single letter)
+	 * @param int|null $paymentModeId Payment mode ID
+	 * @param int|null $categoryId Category ID
+	 * @param int|null $repeatAllActive 1 to automatically include new active members in the repetition
+	 * @param string|null $repeatUntil Date until which the bill repeats, format YYYY-MM-DD
+	 * @param int|null $timestamp Alternative to `date`, UNIX timestamp in seconds
+	 * @param string|null $comment Additional comment for the bill
+	 * @param int|null $repeatFreq Repetition frequency, related to the `repeat` value
+	 * @param int|null $deleted 1 to move the bill to the trash bin, 0 to restore it
+	 * @return DataResponse<Http::STATUS_OK, int, array{}>|DataResponse<Http::STATUS_FAILED_DEPENDENCY, array<string, string>, array{}>
+	 *
+	 * 200: The bill was successfully edited
+	 * 424: Failed to edit the bill
+	 * @throws OCSBadRequestException Invalid bill data, the reason is given in the OCS meta message
 	 * @throws DoesNotExistException
 	 * @throws Exception
 	 * @throws MultipleObjectsReturnedException
@@ -493,31 +521,35 @@ class ApiController extends OCSController {
 		} catch (ClientException $e) {
 			return $this->getResponseFromClientException($e);
 		} catch (CospendBasicException $e) {
-			return new DataResponse($e->data, Http::STATUS_BAD_REQUEST);
+			throw new OCSBadRequestException($e->getResponseMessage());
 		}
 	}
 
 	/**
 	 * Edit multiple bills
 	 *
-	 * @param string $projectId
-	 * @param list<int> $billIds
-	 * @param int|null $categoryId
-	 * @param string|null $date
-	 * @param string|null $what
-	 * @param int|null $payer
-	 * @param string|null $payedFor
-	 * @param float|null $amount
-	 * @param string|null $repeat
-	 * @param string|null $paymentMode
-	 * @param int|null $paymentModeId
-	 * @param int|null $repeatAllActive
-	 * @param string|null $repeatUntil
-	 * @param int|null $timestamp
-	 * @param string|null $comment
-	 * @param int|null $repeatFreq
-	 * @param int|null $deleted
-	 * @return DataResponse<Http::STATUS_OK, list<int>, array{}>|DataResponse<Http::STATUS_BAD_REQUEST|Http::STATUS_FAILED_DEPENDENCY, array<string, string>, array{}>
+	 * @param string $projectId Project ID
+	 * @param list<int> $billIds IDs of the bills to edit
+	 * @param int|null $categoryId Category ID
+	 * @param string|null $date Date of the bill, format YYYY-MM-DD. Required if `timestamp` is not provided
+	 * @param string|null $what Description of the bill
+	 * @param int|null $payer Member ID of the payer
+	 * @param string|null $payedFor Comma-separated list of member IDs the bill is paid for, for example `1,2,3`
+	 * @param float|null $amount Amount paid by the payer
+	 * @param string|null $repeat How the bill repeats, one of: n (never), d (daily), w (weekly), b (bi-weekly), s (semi-monthly), m (monthly), y (yearly)
+	 * @param string|null $paymentMode Legacy payment mode ID (single letter)
+	 * @param int|null $paymentModeId Payment mode ID
+	 * @param int|null $repeatAllActive 1 to automatically include new active members in the repetition
+	 * @param string|null $repeatUntil Date until which the bill repeats, format YYYY-MM-DD
+	 * @param int|null $timestamp Alternative to `date`, UNIX timestamp in seconds
+	 * @param string|null $comment Additional comment for the bill
+	 * @param int|null $repeatFreq Repetition frequency, related to the `repeat` value
+	 * @param int|null $deleted 1 to move the bills to the trash bin, 0 to restore them
+	 * @return DataResponse<Http::STATUS_OK, list<int>, array{}>|DataResponse<Http::STATUS_FAILED_DEPENDENCY, array<string, string>, array{}>
+	 *
+	 * 200: The bills were successfully edited
+	 * 424: Failed to edit the bills
+	 * @throws OCSBadRequestException Invalid bill data, the reason is given in the OCS meta message
 	 * @throws Exception
 	 */
 	#[NoAdminRequired]
@@ -542,7 +574,7 @@ class ApiController extends OCSController {
 		} catch (ClientException $e) {
 			return $this->getResponseFromClientException($e);
 		} catch (CospendBasicException $e) {
-			return new DataResponse($e->data, Http::STATUS_BAD_REQUEST);
+			throw new OCSBadRequestException($e->getResponseMessage());
 		}
 		return new DataResponse($billIds);
 	}
@@ -552,9 +584,9 @@ class ApiController extends OCSController {
 	 *
 	 * Move a bill from one project to another
 	 *
-	 * @param string $projectId
-	 * @param int $billId
-	 * @param string $toProjectId
+	 * @param string $projectId ID of the source project
+	 * @param int $billId ID of the bill to move
+	 * @param string $toProjectId ID of the target project
 	 * @return DataResponse<Http::STATUS_OK, int, array{}>|DataResponse<Http::STATUS_BAD_REQUEST|Http::STATUS_NOT_FOUND, array{message: string}, array{}>|DataResponse<Http::STATUS_UNAUTHORIZED, array{message: string}, array{}>
 	 * @throws Exception
 	 *
@@ -615,9 +647,13 @@ class ApiController extends OCSController {
 	 *
 	 * Trigger bill repetition for a specific bill
 	 *
-	 * @param string $projectId
-	 * @param int $billId
+	 * @param string $projectId Project ID
+	 * @param int $billId Bill ID
 	 * @return DataResponse<Http::STATUS_OK, list<array{new_bill_id: int, date_orig: string, date_repeat: string, what: string, project_name: string}>, array{}>|DataResponse<Http::STATUS_NOT_FOUND|Http::STATUS_FAILED_DEPENDENCY, array<string, string>, array{}>
+	 *
+	 * 200: The bill was successfully repeated
+	 * 404: The bill was not found
+	 * 424: Failed to repeat the bill
 	 */
 	#[NoAdminRequired]
 	#[CospendUserPermissions(minimumLevel: Application::ACCESS_LEVEL_PARTICIPANT)]
@@ -637,22 +673,26 @@ class ApiController extends OCSController {
 	/**
 	 * Create a bill
 	 *
-	 * @param string $projectId
-	 * @param string|null $date
-	 * @param string|null $what
-	 * @param int|null $payer
-	 * @param string|null $payedFor
-	 * @param float|null $amount
-	 * @param string|null $repeat
-	 * @param string|null $paymentMode
-	 * @param int|null $paymentModeId
-	 * @param int|null $categoryId
-	 * @param int $repeatAllActive
-	 * @param string|null $repeatUntil
-	 * @param int|null $timestamp
-	 * @param string|null $comment
-	 * @param int|null $repeatFreq
-	 * @return DataResponse<Http::STATUS_OK, int, array{}>|DataResponse<Http::STATUS_BAD_REQUEST|Http::STATUS_FAILED_DEPENDENCY, array<string, string>, array{}>
+	 * @param string $projectId Project ID
+	 * @param string|null $date Date of the bill, format YYYY-MM-DD. Required if `timestamp` is not provided
+	 * @param string|null $what Description of the bill
+	 * @param int|null $payer Member ID of the payer
+	 * @param string|null $payedFor Comma-separated list of member IDs the bill is paid for, for example `1,2,3`
+	 * @param float|null $amount Amount paid by the payer
+	 * @param string|null $repeat How the bill repeats, one of: n (never), d (daily), w (weekly), b (bi-weekly), s (semi-monthly), m (monthly), y (yearly)
+	 * @param string|null $paymentMode Legacy payment mode ID (single letter)
+	 * @param int|null $paymentModeId Payment mode ID
+	 * @param int|null $categoryId Category ID
+	 * @param int $repeatAllActive 1 to automatically include new active members in the repetition
+	 * @param string|null $repeatUntil Date until which the bill repeats, format YYYY-MM-DD
+	 * @param int|null $timestamp Alternative to `date`, UNIX timestamp in seconds
+	 * @param string|null $comment Additional comment for the bill
+	 * @param int|null $repeatFreq Repetition frequency, related to the `repeat` value
+	 * @return DataResponse<Http::STATUS_OK, int, array{}>|DataResponse<Http::STATUS_FAILED_DEPENDENCY, array<string, string>, array{}>
+	 *
+	 * 200: The bill was successfully created
+	 * 424: Failed to create the bill
+	 * @throws OCSBadRequestException Invalid bill data, the reason is given in the OCS meta message
 	 * @throws Exception
 	 */
 	#[NoAdminRequired]
@@ -675,14 +715,14 @@ class ApiController extends OCSController {
 		} catch (ClientException $e) {
 			return $this->getResponseFromClientException($e);
 		} catch (CospendBasicException $e) {
-			return new DataResponse($e->data, Http::STATUS_BAD_REQUEST);
+			throw new OCSBadRequestException($e->getResponseMessage());
 		}
 	}
 
 	/**
 	 * Clear the trash bin
 	 *
-	 * @param string $projectId
+	 * @param string $projectId Project ID
 	 * @return DataResponse<Http::STATUS_OK, '', array{}>|DataResponse<Http::STATUS_FAILED_DEPENDENCY, array<string, string>, array{}>
 	 *
 	 * 200: The trash bin was successfully cleared
@@ -704,13 +744,18 @@ class ApiController extends OCSController {
 	/**
 	 * Delete a bill
 	 *
-	 * @param string $projectId
-	 * @param int $billId
-	 * @param bool $moveToTrash
+	 * @param string $projectId Project ID
+	 * @param int $billId Bill ID
+	 * @param bool $moveToTrash True to move the bill to the trash bin, false to delete it permanently
 	 * @return DataResponse<Http::STATUS_OK, '', array{}>|DataResponse<Http::STATUS_NOT_FOUND|Http::STATUS_FORBIDDEN|Http::STATUS_FAILED_DEPENDENCY, array<string, string>, array{}>
 	 * @throws DoesNotExistException
 	 * @throws Exception
 	 * @throws MultipleObjectsReturnedException
+	 *
+	 * 200: The bill was successfully deleted
+	 * 403: Deleting bills is not allowed on this project
+	 * 404: The bill was not found
+	 * 424: Failed to delete the bill
 	 */
 	#[NoAdminRequired]
 	#[CospendUserPermissions(minimumLevel: Application::ACCESS_LEVEL_PARTICIPANT)]
@@ -733,16 +778,18 @@ class ApiController extends OCSController {
 	/**
 	 * Delete multiple bills
 	 *
-	 * @param string $projectId
-	 * @param list<int> $billIds
-	 * @param bool $moveToTrash
-	 * @return DataResponse<Http::STATUS_OK, '', array{}>|DataResponse<Http::STATUS_NOT_FOUND|Http::STATUS_FAILED_DEPENDENCY, array<string, string>, array{}>
+	 * @param string $projectId Project ID
+	 * @param list<int> $billIds IDs of the bills to delete
+	 * @param bool $moveToTrash True to move the bills to the trash bin, false to delete them permanently
+	 * @return DataResponse<Http::STATUS_OK, '', array{}>|DataResponse<Http::STATUS_FORBIDDEN|Http::STATUS_NOT_FOUND|Http::STATUS_FAILED_DEPENDENCY, array<string, string>, array{}>
 	 * @throws DoesNotExistException
 	 * @throws Exception
 	 * @throws MultipleObjectsReturnedException
 	 *
 	 * 200: Bills were successfully deleted
+	 * 403: Deleting bills is not allowed on this project
 	 * 404: The bill was not found
+	 * 424: Failed to delete the bills
 	 */
 	#[NoAdminRequired]
 	#[CospendUserPermissions(minimumLevel: Application::ACCESS_LEVEL_PARTICIPANT)]
@@ -755,6 +802,9 @@ class ApiController extends OCSController {
 		} catch (ClientException $e) {
 			return $this->getResponseFromClientException($e);
 		} catch (CospendBasicException $e) {
+			if ($e->getCode() === Http::STATUS_FORBIDDEN) {
+				return new DataResponse($e->data, Http::STATUS_FORBIDDEN);
+			}
 			return new DataResponse($e->data, Http::STATUS_NOT_FOUND);
 		}
 	}
@@ -762,18 +812,22 @@ class ApiController extends OCSController {
 	/**
 	 * Get a project's bill list
 	 *
-	 * @param string $projectId
-	 * @param int|null $lastChanged
-	 * @param int|null $offset
-	 * @param int|null $limit
-	 * @param bool $reverse
-	 * @param int|null $payerId
-	 * @param int|null $categoryId
-	 * @param int|null $paymentModeId
-	 * @param int|null $includeBillId
-	 * @param string|null $searchTerm
-	 * @param int|null $deleted
+	 * @param string $projectId Project ID
+	 * @param int|null $lastChanged Only return bills whose last changed timestamp is after this UNIX timestamp
+	 * @param int|null $offset Offset of the first returned bill in the filtered list
+	 * @param int<1, 500>|null $limit Maximum number of returned bills, capped to 500
+	 * @param bool $reverse Reverse the bill order, from oldest to newest instead of newest to oldest
+	 * @param int|null $payerId Filter bills paid by this member ID
+	 * @param int|null $categoryId Filter bills with this category ID
+	 * @param int|null $paymentModeId Filter bills with this payment mode ID
+	 * @param int|null $includeBillId Always include this bill ID in the returned list, even when it does not match the filters
+	 * @param string|null $searchTerm Search term matched against the bill description and comment
+	 * @param int|null $deleted 1 to get the bills from the trash bin instead of the normal bill list
+	 * @param int|null $memberId bills this member paid or is among the owers of
 	 * @return DataResponse<Http::STATUS_OK, array{nb_bills: int, allBillIds: list<int>, timestamp: int, bills: list<CospendBill>}, array{}>|DataResponse<Http::STATUS_FAILED_DEPENDENCY, array<string, string>, array{}>
+	 *
+	 * 200: The bill list
+	 * 424: Failed to get the bills
 	 */
 	#[NoAdminRequired]
 	#[CospendUserPermissions(minimumLevel: Application::ACCESS_LEVEL_VIEWER)]
@@ -782,13 +836,18 @@ class ApiController extends OCSController {
 	public function getBills(
 		string $projectId, ?int $lastChanged = null, ?int $offset = 0, ?int $limit = null, bool $reverse = false,
 		?int $payerId = null, ?int $categoryId = null, ?int $paymentModeId = null, ?int $includeBillId = null,
-		?string $searchTerm = null, ?int $deleted = 0,
+		?string $searchTerm = null, ?int $deleted = 0, ?int $memberId = null,
 	): DataResponse {
+		// Nextcloud core already rejects limit values outside [1, 500] in the request dispatcher,
+		// keep the cap as a safety net in case that core behavior changes
+		if ($limit !== null) {
+			$limit = min($limit, 500);
+		}
 		try {
 			return new DataResponse(
 				$this->projectService->getBills(
 					$projectId, $lastChanged, $offset, $limit, $reverse, $payerId, $categoryId,
-					$paymentModeId, $includeBillId, $searchTerm, $deleted
+					$paymentModeId, $includeBillId, $searchTerm, $deleted, $memberId
 				)
 			);
 		} catch (ClientException $e) {
@@ -799,12 +858,13 @@ class ApiController extends OCSController {
 	/**
 	 * Get a bill
 	 *
-	 * @param string $projectId
-	 * @param int $billId
+	 * @param string $projectId Project ID
+	 * @param int $billId Bill ID
 	 * @return DataResponse<Http::STATUS_OK, CospendBill, array{}>|DataResponse<Http::STATUS_NOT_FOUND|Http::STATUS_FAILED_DEPENDENCY, array<string, string>, array{}>
 	 *
 	 * 200: The bill was successfully obtained
 	 * 404: The bill was not found
+	 * 424: Failed to get the bill
 	 */
 	#[NoAdminRequired]
 	#[CospendUserPermissions(minimumLevel: Application::ACCESS_LEVEL_VIEWER)]
@@ -823,9 +883,9 @@ class ApiController extends OCSController {
 	/**
 	 * Edit a shared access level
 	 *
-	 * @param string $projectId
-	 * @param int $shId
-	 * @param int $accessLevel
+	 * @param string $projectId Project ID
+	 * @param int $shId Share ID
+	 * @param int $accessLevel Access level: 0 (none), 1 (viewer), 2 (participant), 3 (maintainer), 4 (admin)
 	 * @return DataResponse<Http::STATUS_OK, 'OK', array{}>|DataResponse<Http::STATUS_BAD_REQUEST|Http::STATUS_UNAUTHORIZED, array{message: string}, array{}>
 	 * @throws Exception
 	 *
@@ -850,10 +910,10 @@ class ApiController extends OCSController {
 	/**
 	 * Edit a shared access
 	 *
-	 * @param string $projectId
-	 * @param int $shId
-	 * @param string|null $label
-	 * @param string|null $password
+	 * @param string $projectId Project ID
+	 * @param int $shId Share ID
+	 * @param string|null $label New share label
+	 * @param string|null $password New share password, for public link shares
 	 * @return DataResponse<Http::STATUS_OK, 'OK', array{}>|DataResponse<Http::STATUS_BAD_REQUEST|Http::STATUS_UNAUTHORIZED|Http::STATUS_FAILED_DEPENDENCY, array{message: string}, array{}>
 	 * @throws DoesNotExistException
 	 * @throws Exception
@@ -862,6 +922,7 @@ class ApiController extends OCSController {
 	 * 200: The shared access was successfully edited
 	 * 401: The current user is not allowed to edit this shared access
 	 * 400: Failed to edit the access level
+	 * 424: Failed to edit the shared access
 	 */
 	#[NoAdminRequired]
 	#[CospendUserPermissions(minimumLevel: Application::ACCESS_LEVEL_PARTICIPANT)]
@@ -879,14 +940,15 @@ class ApiController extends OCSController {
 	/**
 	 * Create a payment mode
 	 *
-	 * @param string $projectId
-	 * @param string $name
-	 * @param string|null $icon
-	 * @param string $color
-	 * @param int|null $order
+	 * @param string $projectId Project ID
+	 * @param string $name Payment mode name
+	 * @param string|null $icon Payment mode icon (emoji)
+	 * @param string $color Payment mode color, hexadecimal like `#123456`
+	 * @param int|null $order Position in the manual sort order
 	 * @return DataResponse<Http::STATUS_OK, int, array{}>|DataResponse<Http::STATUS_FAILED_DEPENDENCY, array<string, string>, array{}>
 	 *
 	 * 200: Payment mode was successfully created
+	 * 424: Failed to create the payment mode
 	 */
 	#[NoAdminRequired]
 	#[CospendUserPermissions(minimumLevel: Application::ACCESS_LEVEL_MAINTAINER)]
@@ -904,11 +966,11 @@ class ApiController extends OCSController {
 	/**
 	 * Edit a payment mode
 	 *
-	 * @param string $projectId
-	 * @param int $pmId
-	 * @param string|null $name
-	 * @param string|null $icon
-	 * @param string|null $color
+	 * @param string $projectId Project ID
+	 * @param int $pmId Payment mode ID
+	 * @param string|null $name New payment mode name
+	 * @param string|null $icon New payment mode icon
+	 * @param string|null $color New payment mode color
 	 * @return DataResponse<Http::STATUS_OK, CospendPaymentMode, array{}>|DataResponse<Http::STATUS_BAD_REQUEST|Http::STATUS_FAILED_DEPENDENCY, array<string, string>, array{}>
 	 * @throws DoesNotExistException
 	 * @throws Exception
@@ -916,6 +978,7 @@ class ApiController extends OCSController {
 	 *
 	 * 200: The payment mode was successfully edited
 	 * 400: Failed to edit the payment mode
+	 * 424: Failed to edit the payment mode
 	 */
 	#[NoAdminRequired]
 	#[CospendUserPermissions(minimumLevel: Application::ACCESS_LEVEL_MAINTAINER)]
@@ -937,7 +1000,7 @@ class ApiController extends OCSController {
 	/**
 	 * Save payment modes order
 	 *
-	 * @param string $projectId
+	 * @param string $projectId Project ID
 	 * @param list<array{order: int, id: int}> $order Array of objects, each object contains the order number and the payment mode ID
 	 * @return DataResponse<Http::STATUS_OK, '', array{}>|DataResponse<Http::STATUS_FAILED_DEPENDENCY, array<string, string>, array{}>
 	 * @throws DoesNotExistException
@@ -963,8 +1026,8 @@ class ApiController extends OCSController {
 	/**
 	 * Delete a payment mode
 	 *
-	 * @param string $projectId
-	 * @param int $pmId
+	 * @param string $projectId Project ID
+	 * @param int $pmId Payment mode ID
 	 * @return DataResponse<Http::STATUS_OK, '', array{}>|DataResponse<Http::STATUS_FAILED_DEPENDENCY, array<string, string>, array{}>
 	 * @throws DoesNotExistException
 	 * @throws Exception
@@ -989,11 +1052,11 @@ class ApiController extends OCSController {
 	/**
 	 * Create a category
 	 *
-	 * @param string $projectId
-	 * @param string $name
-	 * @param string|null $icon
-	 * @param string $color
-	 * @param int|null $order
+	 * @param string $projectId Project ID
+	 * @param string $name Category name
+	 * @param string|null $icon Category icon (emoji)
+	 * @param string $color Category color, hexadecimal like `#123456`
+	 * @param int|null $order Position in the manual sort order
 	 * @return DataResponse<Http::STATUS_OK, int, array{}>|DataResponse<Http::STATUS_FAILED_DEPENDENCY, array<string, string>, array{}>
 	 * @throws Exception
 	 *
@@ -1016,11 +1079,11 @@ class ApiController extends OCSController {
 	/**
 	 * Edit a category
 	 *
-	 * @param string $projectId
-	 * @param int $categoryId
-	 * @param string|null $name
-	 * @param string|null $icon
-	 * @param string|null $color
+	 * @param string $projectId Project ID
+	 * @param int $categoryId Category ID
+	 * @param string|null $name New category name
+	 * @param string|null $icon New category icon
+	 * @param string|null $color New category color
 	 * @return DataResponse<Http::STATUS_OK, CospendCategory, array{}>|DataResponse<Http::STATUS_BAD_REQUEST|Http::STATUS_FAILED_DEPENDENCY, array<string, string>, array{}>
 	 * @throws DoesNotExistException
 	 * @throws Exception
@@ -1028,6 +1091,7 @@ class ApiController extends OCSController {
 	 *
 	 * 200: The category was successfully edited
 	 * 400: Failed to edit the category
+	 * 424: Failed to edit the category
 	 */
 	#[NoAdminRequired]
 	#[CospendUserPermissions(minimumLevel: Application::ACCESS_LEVEL_MAINTAINER)]
@@ -1049,8 +1113,8 @@ class ApiController extends OCSController {
 	/**
 	 * Save categories order
 	 *
-	 * @param string $projectId
-	 * @param list<array{order: int, id: int}> $order
+	 * @param string $projectId Project ID
+	 * @param list<array{order: int, id: int}> $order Array of objects, each containing a category ID and its new order
 	 * @return DataResponse<Http::STATUS_OK, true, array{}>|DataResponse<Http::STATUS_FAILED_DEPENDENCY, array<string, string>, array{}>
 	 * @throws DoesNotExistException
 	 * @throws Exception
@@ -1075,8 +1139,8 @@ class ApiController extends OCSController {
 	/**
 	 * Delete a category
 	 *
-	 * @param string $projectId
-	 * @param int $categoryId
+	 * @param string $projectId Project ID
+	 * @param int $categoryId Category ID
 	 * @return DataResponse<Http::STATUS_OK, '', array{}>|DataResponse<Http::STATUS_FAILED_DEPENDENCY, array<string, string>, array{}>
 	 * @throws DoesNotExistException
 	 * @throws Exception
@@ -1101,9 +1165,9 @@ class ApiController extends OCSController {
 	/**
 	 * Create a currency
 	 *
-	 * @param string $projectId
-	 * @param string $name
-	 * @param float $rate
+	 * @param string $projectId Project ID
+	 * @param string $name Currency name
+	 * @param float $rate Exchange rate to convert this currency amount to the project main currency
 	 * @return DataResponse<Http::STATUS_OK, int, array{}>|DataResponse<Http::STATUS_FAILED_DEPENDENCY, array<string, string>, array{}>
 	 * @throws Exception
 	 *
@@ -1126,14 +1190,16 @@ class ApiController extends OCSController {
 	/**
 	 * Edit a currency
 	 *
-	 * @param string $projectId
-	 * @param int $currencyId
-	 * @param string $name
-	 * @param float $rate
+	 * @param string $projectId Project ID
+	 * @param int $currencyId Currency ID
+	 * @param string $name New currency name
+	 * @param float $rate New exchange rate
 	 * @return DataResponse<Http::STATUS_OK, CospendCurrency, array{}>|DataResponse<Http::STATUS_BAD_REQUEST|Http::STATUS_NOT_FOUND|Http::STATUS_FAILED_DEPENDENCY, array<string, string>, array{}>
 	 *
 	 * 200: The currency was successfully edited
 	 * 400: Failed to edit the currency
+	 * 404: The currency was not found
+	 * 424: Failed to edit the currency
 	 */
 	#[NoAdminRequired]
 	#[CospendUserPermissions(minimumLevel: Application::ACCESS_LEVEL_MAINTAINER)]
@@ -1156,14 +1222,15 @@ class ApiController extends OCSController {
 	/**
 	 * Delete a currency
 	 *
-	 * @param string $projectId
-	 * @param int $currencyId
+	 * @param string $projectId Project ID
+	 * @param int $currencyId Currency ID
 	 * @return DataResponse<Http::STATUS_OK, '', array{}>|DataResponse<Http::STATUS_BAD_REQUEST|Http::STATUS_FAILED_DEPENDENCY, array<string, string>, array{}>
 	 * @throws Exception
 	 *                   * @throws MultipleObjectsReturnedException
 	 *
 	 * 200: The currency was successfully deleted
 	 * 400: Failed to delete the currency
+	 * 424: Failed to delete the currency
 	 */
 	#[NoAdminRequired]
 	#[CospendUserPermissions(minimumLevel: Application::ACCESS_LEVEL_MAINTAINER)]
@@ -1183,10 +1250,10 @@ class ApiController extends OCSController {
 	/**
 	 * Create a federated user share
 	 *
-	 * @param string $projectId
-	 * @param string $userCloudId
-	 * @param int $accessLevel
-	 * @param bool $manuallyAdded
+	 * @param string $projectId Project ID
+	 * @param string $userCloudId Federated cloud ID of the user to share the project with
+	 * @param int $accessLevel Access level: 0 (none), 1 (viewer), 2 (participant), 3 (maintainer), 4 (admin)
+	 * @param bool $manuallyAdded Whether the share is manually created (1) or automatically generated when a federation invitation is accepted (0)
 	 * @return DataResponse<Http::STATUS_OK, CospendUserShare, array{}>|DataResponse<Http::STATUS_BAD_REQUEST, array{error: string}, array{}>
 	 * @throws Exception
 	 * @throws DoesNotExistException
@@ -1214,8 +1281,8 @@ class ApiController extends OCSController {
 	/**
 	 * Delete a federated share (unshare)
 	 *
-	 * @param string $projectId
-	 * @param int $shId
+	 * @param string $projectId Project ID
+	 * @param int $shId Share ID
 	 * @return DataResponse<Http::STATUS_OK, '', array{}>|DataResponse<Http::STATUS_BAD_REQUEST|Http::STATUS_UNAUTHORIZED, array{message: string}, array{}>
 	 * @throws DoesNotExistException
 	 * @throws Exception
@@ -1240,10 +1307,10 @@ class ApiController extends OCSController {
 	/**
 	 * Create a user share
 	 *
-	 * @param string $projectId
-	 * @param string $userId
-	 * @param int $accessLevel
-	 * @param bool $manuallyAdded
+	 * @param string $projectId Project ID
+	 * @param string $userId Nextcloud user ID to share the project with
+	 * @param int $accessLevel Access level: 0 (none), 1 (viewer), 2 (participant), 3 (maintainer), 4 (admin)
+	 * @param bool $manuallyAdded Whether the share is manually created (1) or automatically generated when a federation invitation is accepted (0)
 	 * @return DataResponse<Http::STATUS_OK, CospendUserShare, array{}>|DataResponse<Http::STATUS_BAD_REQUEST, array<string, string>, array{}>
 	 * @throws CospendBasicException
 	 * @throws DoesNotExistException
@@ -1270,8 +1337,8 @@ class ApiController extends OCSController {
 	/**
 	 * Delete a user share
 	 *
-	 * @param string $projectId
-	 * @param int $shId
+	 * @param string $projectId Project ID
+	 * @param int $shId Share ID
 	 * @return DataResponse<Http::STATUS_OK, '', array{}>|DataResponse<Http::STATUS_BAD_REQUEST|Http::STATUS_UNAUTHORIZED, array{message: string}, array{}>
 	 * @throws CospendBasicException
 	 * @throws DoesNotExistException
@@ -1297,10 +1364,10 @@ class ApiController extends OCSController {
 	/**
 	 * Create a public share link
 	 *
-	 * @param string $projectId
-	 * @param string|null $label
-	 * @param string|null $password
-	 * @param int $accessLevel
+	 * @param string $projectId Project ID
+	 * @param string|null $label Label of the public share link
+	 * @param string|null $password Optional password to protect the public share link
+	 * @param int $accessLevel Access level: 0 (none), 1 (viewer), 2 (participant), 3 (maintainer), 4 (admin)
 	 * @return DataResponse<Http::STATUS_OK, CospendPublicShare, array{}>
 	 * @throws Exception
 	 *
@@ -1321,8 +1388,8 @@ class ApiController extends OCSController {
 	/**
 	 * Delete a public share link
 	 *
-	 * @param string $projectId
-	 * @param int $shId
+	 * @param string $projectId Project ID
+	 * @param int $shId Share ID
 	 * @return DataResponse<Http::STATUS_OK, '', array{}>|DataResponse<Http::STATUS_BAD_REQUEST|Http::STATUS_UNAUTHORIZED, array{message: string}, array{}>
 	 * @throws DoesNotExistException
 	 * @throws Exception
@@ -1348,9 +1415,9 @@ class ApiController extends OCSController {
 	/**
 	 * Create a group share
 	 *
-	 * @param string $projectId
-	 * @param string $groupId
-	 * @param int $accessLevel
+	 * @param string $projectId Project ID
+	 * @param string $groupId Nextcloud group ID to share the project with
+	 * @param int $accessLevel Access level: 0 (none), 1 (viewer), 2 (participant), 3 (maintainer), 4 (admin)
 	 * @return DataResponse<Http::STATUS_OK, CospendGroupShare, array{}>|DataResponse<Http::STATUS_BAD_REQUEST, array<string, string>, array{}>
 	 * @throws Exception
 	 * @throws MultipleObjectsReturnedException
@@ -1372,8 +1439,8 @@ class ApiController extends OCSController {
 	/**
 	 * Delete a group share
 	 *
-	 * @param string $projectId
-	 * @param int $shId
+	 * @param string $projectId Project ID
+	 * @param int $shId Share ID
 	 * @return DataResponse<Http::STATUS_OK, '', array{}>|DataResponse<Http::STATUS_BAD_REQUEST|Http::STATUS_UNAUTHORIZED, array{message: string}, array{}>
 	 * @throws DoesNotExistException
 	 * @throws Exception
@@ -1398,9 +1465,9 @@ class ApiController extends OCSController {
 	/**
 	 * Create a circle share
 	 *
-	 * @param string $projectId
-	 * @param string $circleId
-	 * @param int $accessLevel
+	 * @param string $projectId Project ID
+	 * @param string $circleId Circle (team) ID to share the project with
+	 * @param int $accessLevel Access level: 0 (none), 1 (viewer), 2 (participant), 3 (maintainer), 4 (admin)
 	 * @return DataResponse<Http::STATUS_OK, CospendCircleShare, array{}>|DataResponse<Http::STATUS_BAD_REQUEST, array<string, string>, array{}>
 	 * @throws Exception
 	 * @throws MultipleObjectsReturnedException
@@ -1422,8 +1489,8 @@ class ApiController extends OCSController {
 	/**
 	 * Delete a circle share
 	 *
-	 * @param string $projectId
-	 * @param int $shId
+	 * @param string $projectId Project ID
+	 * @param int $shId Share ID
 	 * @return DataResponse<Http::STATUS_OK, '', array{}>|DataResponse<Http::STATUS_BAD_REQUEST|Http::STATUS_UNAUTHORIZED, array{message: string}, array{}>
 	 * @throws DoesNotExistException
 	 * @throws Exception
@@ -1450,12 +1517,14 @@ class ApiController extends OCSController {
 	 *
 	 * Get or create a public file share from a node path
 	 *
-	 * @param string $path
+	 * @param string $path Path of the file to share, relative to the user's files
 	 * @return DataResponse<Http::STATUS_OK, array{token: string}, array{}>|DataResponse<Http::STATUS_UNAUTHORIZED, array{message: string}, array{}>
 	 * @throws InvalidPathException
 	 * @throws NotFoundException
 	 * @throws NotPermittedException
 	 * @throws NoUserException
+	 *
+	 * 200: The file share token
 	 */
 	#[NoAdminRequired]
 	#[OpenAPI(scope: OpenAPI::SCOPE_DEFAULT, tags: ['Sharing'])]
@@ -1501,15 +1570,18 @@ class ApiController extends OCSController {
 	 *
 	 * Export settlement plan as CSV
 	 *
-	 * @param string $projectId
-	 * @param int|null $centeredOn
-	 * @param int|null $maxTimestamp
+	 * @param string $projectId Project ID
+	 * @param int|null $centeredOn Center the settlement on this member ID, all suggested transactions will involve this member
+	 * @param int|null $maxTimestamp Only consider bills before this UNIX timestamp, so balances are back to zero at this date
 	 * @return DataResponse<Http::STATUS_OK, array{path: string}, array{}>|DataResponse<Http::STATUS_BAD_REQUEST, array{message: string}, array{}>
 	 * @throws InvalidPathException
 	 * @throws NoUserException
 	 * @throws NotFoundException
 	 * @throws NotPermittedException
 	 * @throws LockedException
+	 *
+	 * 200: The settlement plan was successfully exported, the CSV file path is returned
+	 * 400: Failed to export the settlement plan
 	 */
 	#[NoAdminRequired]
 	#[CospendUserPermissions(minimumLevel: Application::ACCESS_LEVEL_VIEWER)]
@@ -1530,15 +1602,15 @@ class ApiController extends OCSController {
 	 *
 	 * Export statistics to CSV
 	 *
-	 * @param string $projectId
-	 * @param int|null $tsMin
-	 * @param int|null $tsMax
-	 * @param int|null $paymentModeId
-	 * @param int|null $category
-	 * @param float|null $amountMin
-	 * @param float|null $amountMax
-	 * @param int $showDisabled
-	 * @param int|null $currencyId
+	 * @param string $projectId Project ID
+	 * @param int|null $tsMin Only consider bills whose date is after this UNIX timestamp
+	 * @param int|null $tsMax Only consider bills whose date is before this UNIX timestamp
+	 * @param int|null $paymentModeId Only consider bills with this payment mode ID
+	 * @param int|null $category Only consider bills with this category ID
+	 * @param float|null $amountMin Only consider bills with an amount greater than this
+	 * @param float|null $amountMax Only consider bills with an amount lower than this
+	 * @param int $showDisabled '1' to include disabled members in the statistics, '0' to exclude them
+	 * @param int|null $currencyId Convert the statistics values to this currency ID
 	 * @return DataResponse<Http::STATUS_OK, array{path: string}, array{}>|DataResponse<Http::STATUS_BAD_REQUEST, array{message: string}, array{}>
 	 * @throws Exception
 	 * @throws InvalidPathException
@@ -1546,6 +1618,9 @@ class ApiController extends OCSController {
 	 * @throws NoUserException
 	 * @throws NotFoundException
 	 * @throws NotPermittedException
+	 *
+	 * 200: The statistics were successfully exported, the CSV file path is returned
+	 * 400: Failed to export the statistics
 	 */
 	#[NoAdminRequired]
 	#[CospendUserPermissions(minimumLevel: Application::ACCESS_LEVEL_VIEWER)]
@@ -1570,8 +1645,8 @@ class ApiController extends OCSController {
 	 *
 	 * Export project to CSV
 	 *
-	 * @param string $projectId
-	 * @param string|null $name
+	 * @param string $projectId Project ID
+	 * @param string|null $name Target file name (with optional path), relative to the user's files
 	 * @return DataResponse<Http::STATUS_OK, array{path: string}, array{}>|DataResponse<Http::STATUS_BAD_REQUEST, array<string, string>, array{}>
 	 *
 	 * @throws DoesNotExistException
@@ -1582,6 +1657,9 @@ class ApiController extends OCSController {
 	 * @throws NoUserException
 	 * @throws NotFoundException
 	 * @throws NotPermittedException
+	 *
+	 * 200: The project was successfully exported, the CSV file path is returned
+	 * 400: Failed to export the project
 	 */
 	#[NoAdminRequired]
 	#[CospendUserPermissions(minimumLevel: Application::ACCESS_LEVEL_VIEWER)]
@@ -1590,7 +1668,7 @@ class ApiController extends OCSController {
 	public function exportCsvProject(string $projectId, ?string $name = null): DataResponse {
 		try {
 			$projectInfo = $this->projectService->getProjectInfoWithAccessLevel($projectId, $this->userId);
-			$bills = $this->projectService->getBills($projectId);
+			$bills = $this->projectService->getBills($projectId, deleted: null);
 			$result = $this->cospendService->exportCsvProject($projectId, $this->userId, $projectInfo, $bills['bills'], $name);
 		} catch (CospendBasicException $e) {
 			return new DataResponse($e->data, Http::STATUS_BAD_REQUEST);
@@ -1606,13 +1684,16 @@ class ApiController extends OCSController {
 	 *
 	 * Import a project from a Cospend CSV file
 	 *
-	 * @param string $path
+	 * @param string $path Path of the Cospend CSV file in the user's files
 	 * @return DataResponse<Http::STATUS_OK, CospendFullProjectInfo, array{}>|DataResponse<Http::STATUS_BAD_REQUEST, array{message: string}, array{}>
 	 * @throws Exception
 	 * @throws NoUserException
 	 * @throws NotFoundException
 	 * @throws NotPermittedException
 	 * @throws \Throwable
+	 *
+	 * 200: The project was successfully imported
+	 * 400: Failed to import the project
 	 */
 	#[NoAdminRequired]
 	#[OpenAPI(scope: OpenAPI::SCOPE_DEFAULT, tags: ['Projects'])]
@@ -1630,12 +1711,15 @@ class ApiController extends OCSController {
 	 *
 	 * Import a project from a SplitWise CSV file
 	 *
-	 * @param string $path
+	 * @param string $path Path of the SplitWise CSV file in the user's files
 	 * @return DataResponse<Http::STATUS_OK, CospendFullProjectInfo, array{}>|DataResponse<Http::STATUS_BAD_REQUEST, array{message: string}, array{}>
 	 * @throws Exception
 	 * @throws NoUserException
 	 * @throws NotFoundException
 	 * @throws NotPermittedException
+	 *
+	 * 200: The project was successfully imported
+	 * 400: Failed to import the project
 	 */
 	#[NoAdminRequired]
 	#[OpenAPI(scope: OpenAPI::SCOPE_DEFAULT, tags: ['Projects'])]
@@ -1654,6 +1738,8 @@ class ApiController extends OCSController {
 	 * Used by MoneyBuster to check if weblogin is valid
 	 *
 	 * @return DataResponse<Http::STATUS_OK, list<?string>, array{}>
+	 *
+	 * 200: Weblogin is valid, the current user ID is returned
 	 */
 	#[NoAdminRequired]
 	public function ping(): DataResponse {

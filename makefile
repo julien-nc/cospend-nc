@@ -140,12 +140,13 @@ build_release: clean composer_release npm
 
 publish_release: build_release
 	# create release on GitHub
-	UPLOAD_URL=`curl -s -H "Authorization: token $(GITHUB_TOKEN)"  \
+	RELEASE_RESPONSE=`curl --fail-with-body -s -H "Authorization: token $(GITHUB_TOKEN)"  \
 		-d '{"tag_name": "v$(app_version)", "name": "v$(app_version)", "body": "See CHANGELOG.md for changes."}'  \
-		"https://api.github.com/repos/$(GITHUB_REPO)/releases" | jq -r '.upload_url'`; \
+		"https://api.github.com/repos/$(GITHUB_REPO)/releases"` || { echo "$$RELEASE_RESPONSE"; exit 1; }; \
+	UPLOAD_URL=`echo "$$RELEASE_RESPONSE" | jq -r '.upload_url'`; \
 	UPLOAD_URL="$${UPLOAD_URL%\{*}"; \
 	echo "uploading asset to release to url : $${UPLOAD_URL}"; \
-	curl -s -H "Authorization: token $(GITHUB_TOKEN)"  \
+	curl --fail-with-body -s -H "Authorization: token $(GITHUB_TOKEN)"  \
 		-H "Content-Type: application/gzip" \
 		--data-binary  @$(build_dir)/$(app_name)-$(app_version).tar.gz \
 		"$${UPLOAD_URL}?name=$(app_name)-$(app_version).tar.gz&label=$(app_name)-$(app_version).tar.gz"
@@ -155,7 +156,7 @@ publish_release: build_release
 	DOWNLOAD_URL=https://github.com/$(GITHUB_REPO)/releases/download/v$(app_version)/$(app_name)-$(app_version).tar.gz; \
 	NIGHTLY=`echo $(app_version) | grep '\-nightly$$'`; \
 	if [ "$$NIGHTLY" = "" ]; then \
-		curl -X POST -H "Authorization: Token $${APPSTORE_TOKEN}" https://apps.nextcloud.com/api/v1/apps/releases -H "Content-Type: application/json" -d '{"download":"'$${DOWNLOAD_URL}'", "signature": "'$${SIGNATURE}'"}'; \
+		curl --fail-with-body -X POST -H "Authorization: Token $${APPSTORE_TOKEN}" https://apps.nextcloud.com/api/v1/apps/releases -H "Content-Type: application/json" -d '{"download":"'$${DOWNLOAD_URL}'", "signature": "'$${SIGNATURE}'"}'; \
 	else \
-		curl -X POST -H "Authorization: Token $${APPSTORE_TOKEN}" https://apps.nextcloud.com/api/v1/apps/releases -H "Content-Type: application/json" -d '{"download":"'$${DOWNLOAD_URL}'", "signature": "'$${SIGNATURE}'", "nightly": true}'; \
+		curl --fail-with-body -X POST -H "Authorization: Token $${APPSTORE_TOKEN}" https://apps.nextcloud.com/api/v1/apps/releases -H "Content-Type: application/json" -d '{"download":"'$${DOWNLOAD_URL}'", "signature": "'$${SIGNATURE}'", "nightly": true}'; \
 	fi

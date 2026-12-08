@@ -61,6 +61,7 @@ export function getBills(
 	projectId, offset, limit,
 	payerId = null, categoryId = null, paymentModeId = null,
 	includeBillId = null, searchTerm = null, deleted = false,
+	memberId = null,
 ) {
 	const req = {
 		params: {
@@ -73,6 +74,7 @@ export function getBills(
 			includeBillId,
 			searchTerm,
 			deleted: deleted ? 1 : 0,
+			memberId,
 		},
 	}
 	const url = OCA.Cospend.state.pageIsPublic

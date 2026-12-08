@@ -29,10 +29,13 @@
 								:size="20" />
 							{{ t('cospend', 'Minimum date') }}
 						</label>
-						<input id="date-min-stats"
-							ref="dateMinFilter"
+						<NcDateTimePicker id="date-min-stats"
+							v-model="dateMin"
 							type="date"
-							@change="getStats">
+							:format="datePickerFormat"
+							:clearable="true"
+							:aria-label="t('cospend', 'Minimum date')"
+							@update:model-value="getStats" />
 					</div>
 					<div class="line">
 						<label for="date-max-stats">
@@ -41,10 +44,13 @@
 								:size="20" />
 							{{ t('cospend', 'Maximum date') }}
 						</label>
-						<input id="date-max-stats"
-							ref="dateMaxFilter"
+						<NcDateTimePicker id="date-max-stats"
+							v-model="dateMax"
 							type="date"
-							@change="getStats">
+							:format="datePickerFormat"
+							:clearable="true"
+							:aria-label="t('cospend', 'Maximum date')"
+							@update:model-value="getStats" />
 					</div>
 					<div class="line">
 						<label for="currency-stats">
@@ -186,24 +192,24 @@
 					{{ t('cospend', 'Member name') }}
 				</VTh>
 				<VTh sort-key="paid">
-					{{ t('cospend', 'Paid') }}
+					{{ t('cospend', 'Paid') }}{{ currencySuffix }}
 				</VTh>
 				<VTh sort-key="spent">
-					{{ t('cospend', 'Spent') }}
+					{{ t('cospend', 'Spent') }}{{ currencySuffix }}
 				</VTh>
 				<VTh v-if="isFiltered"
 					sort-key="filtered_balance">
-					{{ t('cospend', 'Filtered balance') }}
+					{{ t('cospend', 'Filtered balance') }}{{ currencySuffix }}
 				</VTh>
 				<VTh sort-key="balance"
 					:title="t('cospend', 'This balance is computed from the complete bill list')">
-					{{ t('cospend', 'Global Balance') }}
+					{{ t('cospend', 'Global Balance') }}{{ currencySuffix }}
 				</VTh>
 			</template>
 			<template #body="{ rows }">
 				<tr v-for="row in rows"
 					:key="row.member.id">
-					<td :style="'border: 2px solid #' + myGetMemberColor(row.member.id) + ';'">
+					<td :style="'border-left: 4px solid #' + myGetMemberColor(row.member.id) + ';' + myGetRowTintStyle(row.member.id)">
 						<div class="left-aligned-cell-content">
 							<MemberAvatar
 								:member="members[row.member.id]"
@@ -213,25 +219,21 @@
 							</span>
 						</div>
 					</td>
-					<td :style="'border: 2px solid #' + myGetMemberColor(row.member.id) + ';'">
+					<td :style="myGetRowTintStyle(row.member.id)">
 						{{ row.paid.toFixed(2) }}
-						{{ selectedCurrencyName }}
 					</td>
-					<td :style="'border: 2px solid #' + myGetMemberColor(row.member.id) + ';'">
+					<td :style="myGetRowTintStyle(row.member.id)">
 						{{ row.spent.toFixed(2) }}
-						{{ selectedCurrencyName }}
 					</td>
 					<td v-if="isFiltered"
 						:class="getBalanceClass(row.filtered_balance)"
-						:style="'border: 2px solid #' + myGetMemberColor(row.member.id) + ';'">
+						:style="myGetRowTintStyle(row.member.id)">
 						{{ row.filtered_balance.toFixed(2) }}
-						{{ selectedCurrencyName }}
 					</td>
 					<td :class="getBalanceClass(row.balance)"
-						:style="'border: 2px solid #' + myGetMemberColor(row.member.id) + ';'"
+						:style="myGetRowTintStyle(row.member.id)"
 						:title="t('cospend', 'This balance is computed from the complete bill list')">
 						{{ row.balance.toFixed(2) }}
-						{{ selectedCurrencyName }}
 					</td>
 				</tr>
 			</template>
@@ -373,13 +375,13 @@
 			:data="membersPaidForData">
 			<template #head>
 				<VTh sort-key="name">
-					↓ {{ t('cospend', 'paid for') }} →
+					↓ {{ t('cospend', 'paid for') }} →{{ currencySuffix }}
 				</VTh>
 				<VTh v-for="mid in stats.allMemberIds"
 					:key="mid"
 					:sort-key="mid.toString()"
 					class="avatared centered-cell"
-					:style="'border: 2px solid #' + myGetMemberColor(mid) + ';'">
+					:style="'border-left: 4px solid #' + myGetMemberColor(mid) + ';' + myGetRowTintStyle(mid)">
 					<div class="left-aligned-cell-content">
 						<MemberAvatar
 							:member="members[mid]"
@@ -396,7 +398,7 @@
 					:key="row.memberid">
 					<td v-if="row.memberid !== 0"
 						class="centered-cell"
-						:style="'border: 2px solid #' + myGetMemberColor(row.memberid) + ';'">
+						:style="'border-left: 4px solid #' + myGetMemberColor(row.memberid) + ';' + myGetRowTintStyle(row.memberid)">
 						<div class="left-aligned-cell-content">
 							<MemberAvatar
 								:member="members[row.memberid]"
@@ -404,7 +406,8 @@
 							<span>{{ myGetSmartMemberName(row.memberid) }}</span>
 						</div>
 					</td>
-					<td v-else style="padding-left: 5px; border: 2px solid lightgrey;">
+					<td v-else
+						:style="'padding-left: 5px; border-left: 4px solid lightgrey;' + myGetRowTintStyle(row.memberid)">
 						{{ t('cospend', 'Total owed') }}
 					</td>
 					<td v-for="mid in stats.allMemberIds"
@@ -412,15 +415,13 @@
 						:title="row.memberid === 0
 							? t('cospend', 'Total owed by {name}', { name: myGetSmartMemberName(mid) })
 							: myGetSmartMemberName(row.memberid) + ' → ' + myGetSmartMemberName(mid)"
-						:style="'border: 2px solid ' + (row.memberid === 0 ? 'lightgrey' : '#' + myGetMemberColor(row.memberid)) + ';'">
+						:style="myGetRowTintStyle(row.memberid)">
 						{{ row[mid].toFixed(2) }}
-						{{ selectedCurrencyName }}
 					</td>
 					<td v-if="row.memberid !== 0"
 						:title="t('cospend', 'Total paid by {name}', { name: myGetSmartMemberName(row.memberid) })"
-						style="border: 2px solid lightgrey;">
+						:style="myGetRowTintStyle(row.memberid)">
 						{{ row.total.toFixed(2) }}
-						{{ selectedCurrencyName }}
 					</td>
 				</tr>
 			</template>
@@ -447,6 +448,7 @@ import NcButton from '@nextcloud/vue/components/NcButton'
 import NcAppContentDetails from '@nextcloud/vue/components/NcAppContentDetails'
 import NcCheckboxRadioSwitch from '@nextcloud/vue/components/NcCheckboxRadioSwitch'
 import NcNoteCard from '@nextcloud/vue/components/NcNoteCard'
+import NcDateTimePicker from '@nextcloud/vue/components/NcDateTimePicker'
 
 import MemberAvatar from '../avatar/MemberAvatar.vue'
 import MemberMultiSelect from '../MemberMultiSelect.vue'
@@ -459,6 +461,7 @@ import BarChartJs from '../chart.js/BarChartJs.vue'
 
 import moment from '@nextcloud/moment'
 import { getCategory, getPaymentMode, getSmartMemberName, strcmp } from '../../utils.js'
+import { getPickerDateFormat } from '../../utils/dateFormat.js'
 import * as network from '../../network.js'
 import * as constants from '../../constants.js'
 import { VTable, VTh } from '../../smart-table-components.js'
@@ -479,6 +482,7 @@ export default {
 		NcCheckboxRadioSwitch,
 		NcLoadingIcon,
 		NcNoteCard,
+		NcDateTimePicker,
 		CategoryMultiSelect,
 		PaymentModeMultiSelect,
 		CalendarStartIcon,
@@ -504,6 +508,8 @@ export default {
 	data() {
 		return {
 			stats: null,
+			dateMin: null,
+			dateMax: null,
 			selectedFilterCategory: {
 				id: -100,
 				icon: '',
@@ -534,6 +540,10 @@ export default {
 		project() {
 			return this.cospend.projects[this.projectId]
 		},
+		// NcDateTimePicker format, following the user's date format setting
+		datePickerFormat() {
+			return getPickerDateFormat(false)
+		},
 		members() {
 			return this.cospend.members[this.projectId]
 		},
@@ -556,6 +566,9 @@ export default {
 				return selectedCurrency.name
 			}
 			return ''
+		},
+		currencySuffix() {
+			return this.selectedCurrencyName ? ' (' + this.selectedCurrencyName + ')' : ''
 		},
 		filterMembers() {
 			return [
@@ -692,9 +705,13 @@ export default {
 			return this.stats.stats.map(s => s.paid).reduce((acc, curr) => acc + curr)
 		},
 		distinctMonths() {
+			const averageKey = t('cospend', 'Average per month')
 			const months = []
 			for (const catId in this.stats.categoryMonthlyStats) {
 				for (const month in this.stats.categoryMonthlyStats[catId]) {
+					if (month === averageKey) {
+						continue
+					}
 					months.push(month)
 				}
 			}
@@ -712,15 +729,22 @@ export default {
 			return sortedCategoryIds
 		},
 		monthlyCategoryStats() {
+			const averageKey = t('cospend', 'Average per month')
 			return this.sortedMonthlyCategoryIds.map((catid) => {
 				const elem = {
 					id: catid,
 					name: this.getCategoryNameIcon(catid),
 					color: this.myGetCategory(catid).color,
 				}
+				let total = 0
 				for (const month in this.stats.categoryMonthlyStats[catid]) {
-					elem[month] = this.stats.categoryMonthlyStats[catid][month]
+					const value = this.stats.categoryMonthlyStats[catid][month]
+					elem[month] = value
+					if (month !== averageKey) {
+						total += value
+					}
 				}
+				elem.total = total
 				return elem
 			})
 		},
@@ -734,15 +758,22 @@ export default {
 			return sortedPaymentModeIds
 		},
 		monthlyPaymentModeStats() {
+			const averageKey = t('cospend', 'Average per month')
 			return this.sortedMonthlyPaymentModeIds.map((pmid) => {
 				const elem = {
 					id: pmid,
 					name: this.getPaymentModeNameIcon(pmid),
 					color: this.myGetPaymentMode(pmid).color,
 				}
+				let total = 0
 				for (const month in this.stats.paymentModeMonthlyStats[pmid]) {
-					elem[month] = this.stats.paymentModeMonthlyStats[pmid][month]
+					const value = this.stats.paymentModeMonthlyStats[pmid][month]
+					elem[month] = value
+					if (month !== averageKey) {
+						total += value
+					}
 				}
+				elem.total = total
 				return elem
 			})
 		},
@@ -1208,13 +1239,17 @@ export default {
 				return this.members[mid].color
 			}
 		},
+		myGetRowTintStyle(mid) {
+			const tint = '#' + this.myGetMemberColor(mid) + '26'
+			return 'background-image: linear-gradient(' + tint + ', ' + tint + ');'
+		},
 		getStats() {
 			this.stats = null
 			this.loadingStats = true
-			const dateMin = this.$refs.dateMinFilter.value
-			const dateMax = this.$refs.dateMaxFilter.value
-			const tsMin = (dateMin !== '') ? moment(dateMin).unix() : null
-			const tsMax = (dateMax !== '') ? moment(dateMax).unix() + (24 * 60 * 60) - 1 : null
+			const dateMin = this.dateMin
+			const dateMax = this.dateMax
+			const tsMin = (dateMin !== null) ? moment(dateMin).unix() : null
+			const tsMax = (dateMax !== null) ? moment(dateMax).unix() + (24 * 60 * 60) - 1 : null
 			const paymentModeId = this.selectedFilterPm.id
 			const categoryId = this.selectedFilterCategory.id
 			const amountMin = this.$refs.amountMinFilter.value || null
@@ -1233,8 +1268,8 @@ export default {
 				payerId,
 			}
 			const isFiltered = (
-				(dateMin !== null && dateMin !== '')
-				|| (dateMax !== null && dateMax !== '')
+				(dateMin !== null)
+				|| (dateMax !== null)
 				|| (paymentModeId !== null)
 				|| (categoryId !== null)
 				|| (payerId !== null)
@@ -1252,10 +1287,10 @@ export default {
 		},
 		onExportClick() {
 			this.exporting = true
-			const dateMin = this.$refs.dateMinFilter.value
-			const dateMax = this.$refs.dateMaxFilter.value
-			const tsMin = (dateMin !== '') ? moment(dateMin).unix() : null
-			const tsMax = (dateMax !== '') ? moment(dateMax).unix() + (24 * 60 * 60) - 1 : null
+			const dateMin = this.dateMin
+			const dateMax = this.dateMax
+			const tsMin = (dateMin !== null) ? moment(dateMin).unix() : null
+			const tsMax = (dateMax !== null) ? moment(dateMax).unix() + (24 * 60 * 60) - 1 : null
 			const paymentModeId = this.selectedFilterPm.id
 			const category = this.selectedFilterCategory.id
 			const amountMin = this.$refs.amountMinFilter.value
@@ -1377,6 +1412,7 @@ export default {
 		top: 0;
 		z-index: 9;
 		background-color: var(--color-main-background);
+		border-radius: 0;
 		&:first-child {
 			left: 0;
 			z-index: 10 !important;
@@ -1388,14 +1424,20 @@ export default {
 		left: 0;
 		z-index: 8;
 		background-color: var(--color-main-background);
+		box-shadow: 2px 0 4px -2px rgba(0, 0, 0, 0.15);
 	}
-
+	td {
+		border-bottom: 1px solid var(--color-border);
+		border-right: 1px solid var(--color-border);
+		border-radius: 0;
+		padding: 6px;
+	}
 	th.selected,
 	td.selected {
-		background-color: var(--color-background-dark);
+		background-color: var(--color-primary-light);
 	}
 	td:first-child {
-		padding: 4px 5px 4px 5px;
+		padding: 6px 5px;
 	}
 }
 
@@ -1411,6 +1453,7 @@ export default {
 		top: 0;
 		z-index: 9;
 		background-color: var(--color-main-background);
+		border-radius: 0;
 		&:first-child {
 			left: 0;
 			z-index: 10 !important;
@@ -1422,9 +1465,16 @@ export default {
 		left: 0;
 		z-index: 8;
 		background-color: var(--color-main-background);
+		box-shadow: 2px 0 4px -2px rgba(0, 0, 0, 0.15);
+	}
+	td {
+		border-bottom: 1px solid var(--color-border);
+		border-right: 1px solid var(--color-border);
+		border-radius: 0;
+		padding: 6px;
 	}
 	td:first-child {
-		padding: 4px 5px 4px 5px;
+		padding: 6px 5px;
 	}
 }
 

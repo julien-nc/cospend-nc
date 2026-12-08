@@ -307,6 +307,18 @@ class MiddlewaresTest extends TestCase {
 		}
 	}
 
+	public function testUserPermissionWithMissingProjectIdParam(): void {
+		// a missing projectId cannot be permission-checked: deny by default
+		// (previously crashed with a str_contains(null) deprecation + TypeError)
+		$this->request
+			->expects($this->any())
+			->method('getParam')
+			->with('projectId')
+			->willReturn(null);
+		$this->expectException(CospendUserPermissionsException::class);
+		$this->userPermissionMiddleware->beforeController($this->apiController, 'getProjectInfo');
+	}
+
 	public function testPublicAuth() {
 		$projectId = 'projtodel';
 		// CREATE PROJECT owned by test

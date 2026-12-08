@@ -61,6 +61,9 @@ use OCP\Security\ISecureRandom;
  */
 class LocalProjectService implements IProjectService {
 
+	// beyond this (year 5138 in seconds), a received timestamp is considered to be in milliseconds
+	private const MAX_TIMESTAMP_IN_SECONDS = 100000000000;
+
 	public array $defaultCategories;
 	public array $defaultPaymentModes;
 	private array $hardCodedCategoryNames;
@@ -334,6 +337,8 @@ class LocalProjectService implements IProjectService {
 		}
 		$this->projectMapper->deleteBillOwersOfProject($projectId);
 
+		$this->notifyFederatedSharesRemoved($projectId);
+
 		$associatedTableNames = [
 			'cospend_bills' => 'project_id',
 			'cospend_members' => 'project_id',
@@ -353,6 +358,38 @@ class LocalProjectService implements IProjectService {
 		}
 
 		$this->projectMapper->delete($dbProjectToDelete);
+	}
+
+	/**
+	 * Tell the federated users of a project that their access is going away,
+	 * so they can delete their invitations. Fire-and-forget: the local rows
+	 * are removed afterwards in every case.
+	 *
+	 * @param string $projectId
+	 * @throws \OCP\DB\Exception
+	 */
+	private function notifyFederatedSharesRemoved(string $projectId): void {
+		$shares = $this->shareMapper->getSharesOfProject($projectId, Share::TYPE_FEDERATION);
+		foreach ($shares as $share) {
+			$this->notifyFederatedShareRemoved($share, $projectId);
+		}
+	}
+
+	private function notifyFederatedShareRemoved(Share $share, string $projectId): void {
+		$userCloudId = $share->getUserCloudId();
+		if ($userCloudId === null || $userCloudId === '') {
+			return;
+		}
+		try {
+			$cloudId = $this->cloudIdManager->resolveCloudId($userCloudId);
+		} catch (\InvalidArgumentException) {
+			return;
+		}
+		$this->backendNotifier->sendRemoteUnShare(
+			$cloudId->getRemote(),
+			$projectId,
+			$share->getUserId(),
+		);
 	}
 
 	/**
@@ -382,9 +419,7 @@ class LocalProjectService implements IProjectService {
 				$activeMembers[] = $member;
 			}
 		}
-		// compute balances for past bills only
-		$balancePastBillsOnly = $this->appConfig->getValueString(Application::APP_ID, 'balance_past_bills_only', '0', lazy: true) === '1';
-		$balance = $this->getBalance($dbProjectId, $balancePastBillsOnly ? time() : null);
+		$balance = $this->getBalance($dbProjectId, $this->getDefaultBalanceMaxTimestamp());
 		$currencies = $this->getCurrencies($dbProjectId);
 		$categories = $this->getCategoriesOrPaymentModes($dbProjectId);
 		$paymentModes = $this->getCategoriesOrPaymentModes($dbProjectId, false);
@@ -556,7 +591,7 @@ class LocalProjectService implements IProjectService {
 		$projectPaymentModes = $this->getCategoriesOrPaymentModes($projectId, false);
 
 		// get the real global balances with no filters
-		$balances = $this->getBalance($projectId);
+		$balances = $this->getBalance($projectId, $this->getDefaultBalanceMaxTimestamp());
 
 		$members = $this->getMembers($projectId, 'lowername');
 		foreach ($members as $member) {
@@ -624,21 +659,11 @@ class LocalProjectService implements IProjectService {
 			$membersFilteredBalance[$payerId] += $amount;
 			$membersPaid[$payerId] += $amount;
 
-			$nbOwerShares = 0.0;
+			$owerWeights = $this->getOwerWeights($owers);
+			$nbOwerShares = array_sum($owerWeights);
 			foreach ($owers as $ower) {
-				$owerWeight = $ower['weight'];
-				if ($owerWeight === 0.0) {
-					$owerWeight = 1.0;
-				}
-				$nbOwerShares += $owerWeight;
-			}
-			foreach ($owers as $ower) {
-				$owerWeight = $ower['weight'];
-				if ($owerWeight === 0.0) {
-					$owerWeight = 1.0;
-				}
 				$owerId = $ower['id'];
-				$spent = $amount / $nbOwerShares * $owerWeight;
+				$spent = $amount / $nbOwerShares * $owerWeights[$owerId];
 				$membersFilteredBalance[$owerId] -= $spent;
 				$membersSpent[$owerId] += $spent;
 				// membersPaidFor
@@ -716,22 +741,12 @@ class LocalProjectService implements IProjectService {
 			// spent value for all members is the bill amount (like the paid value)
 			$memberMonthlySpentStats[$month][$allMembersKey] += $amount;
 			// compute number of shares
-			$nbOwerShares = 0.0;
-			foreach ($owers as $ower) {
-				$owerWeight = $ower['weight'];
-				if ($owerWeight === 0.0) {
-					$owerWeight = 1.0;
-				}
-				$nbOwerShares += $owerWeight;
-			}
+			$owerWeights = $this->getOwerWeights($owers);
+			$nbOwerShares = array_sum($owerWeights);
 			// compute how much each ower has spent
 			foreach ($owers as $ower) {
-				$owerWeight = $ower['weight'];
-				if ($owerWeight === 0.0) {
-					$owerWeight = 1.0;
-				}
 				$owerId = $ower['id'];
-				$spent = $amount / $nbOwerShares * $owerWeight;
+				$spent = $amount / $nbOwerShares * $owerWeights[$owerId];
 				if (array_key_exists($owerId, $membersToDisplay)) {
 					$memberMonthlySpentStats[$month][$owerId] += $spent;
 				}
@@ -942,23 +957,23 @@ class LocalProjectService implements IProjectService {
 	public function getBills(
 		string $projectId, ?int $lastChanged = null, ?int $offset = 0, ?int $limit = null, bool $reverse = false,
 		?int $payerId = null, ?int $categoryId = null, ?int $paymentModeId = null, ?int $includeBillId = null,
-		?string $searchTerm = null, ?int $deleted = 0,
+		?string $searchTerm = null, ?int $deleted = 0, ?int $memberId = null,
 	): array {
 		if ($limit) {
 			$bills = $this->billMapper->getBillsWithLimit(
 				$projectId, null, null, null, $paymentModeId, $categoryId, null, null,
-				$lastChanged, $limit, $reverse, $offset, $payerId, $includeBillId, $searchTerm, $deleted
+				$lastChanged, $limit, $reverse, $offset, $payerId, $includeBillId, $searchTerm, $deleted, $memberId
 			);
 		} else {
 			$bills = $this->billMapper->getBillsClassic(
 				$projectId, null, null, null, $paymentModeId, $categoryId, null, null,
-				$lastChanged, null, $reverse, $payerId, $deleted
+				$lastChanged, null, $reverse, $payerId, $deleted, $memberId
 			);
 		}
 		$billIds = $this->billMapper->getAllBillIds($projectId, $deleted);
 		$ts = (new DateTime())->getTimestamp();
 		return [
-			'nb_bills' => $this->billMapper->countBills($projectId, $payerId, $categoryId, $paymentModeId, $deleted),
+			'nb_bills' => $this->billMapper->countBills($projectId, $payerId, $categoryId, $paymentModeId, $deleted, $memberId),
 			'bills' => $bills,
 			'allBillIds' => $billIds,
 			'timestamp' => $ts,
@@ -971,6 +986,18 @@ class LocalProjectService implements IProjectService {
 			throw new CospendBasicException('', Http::STATUS_NOT_FOUND);
 		}
 		return $dbBillArray;
+	}
+
+	/**
+	 * Timestamps sent by clients are expected in seconds, but some clients
+	 * (JS Date.now()) send milliseconds. Values corresponding to a year
+	 * beyond 5138 cannot be intentional, so treat them as milliseconds.
+	 */
+	private function normalizeTimestamp(?int $timestamp): ?int {
+		if ($timestamp !== null && $timestamp > self::MAX_TIMESTAMP_IN_SECONDS) {
+			$timestamp = intdiv($timestamp, 1000);
+		}
+		return $timestamp;
 	}
 
 	/**
@@ -1011,11 +1038,13 @@ class LocalProjectService implements IProjectService {
 			$this->paymentModesProjectId = $projectId;
 		}
 
-		if ($repeat === null || $repeat === '' || strlen($repeat) !== 1) {
-			throw new CospendBasicException('Invalid repeat value (' . $repeat . ')', Http::STATUS_BAD_REQUEST);
-		} elseif (!in_array($repeat, Application::FREQUENCIES)) {
-			throw new CospendBasicException('Invalid repeat frequency value (' . $repeat . ')', Http::STATUS_BAD_REQUEST);
+		if ($repeat === null || $repeat === '') {
+			// clients send an empty repeat value for non-repeating bills
+			$repeat = Application::FREQUENCY_NO;
+		} elseif (strlen($repeat) !== 1 || !in_array($repeat, Application::FREQUENCIES, true)) {
+			throw new CospendBasicException('Invalid repeat value (' . $repeat . '), should be one of: ' . implode(', ', Application::FREQUENCIES), Http::STATUS_BAD_REQUEST);
 		}
+		$timestamp = $this->normalizeTimestamp($timestamp);
 		if ($repeatUntil !== null && $repeatUntil === '') {
 			$repeatUntil = null;
 		}
@@ -1026,7 +1055,7 @@ class LocalProjectService implements IProjectService {
 			} else {
 				$datetime = DateTime::createFromFormat('Y-m-d', $date);
 				if ($datetime === false) {
-					throw new CospendBasicException('Invalid date', Http::STATUS_BAD_REQUEST);
+					throw new CospendBasicException('Invalid date (' . $date . '), expected YYYY-MM-DD format', Http::STATUS_BAD_REQUEST);
 				}
 				$dateTs = $datetime->getTimestamp();
 			}
@@ -1035,6 +1064,9 @@ class LocalProjectService implements IProjectService {
 		}
 		if ($what === null) {
 			$what = '';
+		}
+		if ($comment !== null && mb_strlen($comment) > Application::MAX_COMMENT_LENGTH) {
+			throw new CospendBasicException('Comment is too long (max ' . Application::MAX_COMMENT_LENGTH . ' characters)', Http::STATUS_BAD_REQUEST);
 		}
 		if ($amount === null) {
 			throw new CospendBasicException('amount is required', Http::STATUS_BAD_REQUEST);
@@ -1268,7 +1300,7 @@ class LocalProjectService implements IProjectService {
 	 * @return array
 	 */
 	public function getProjectSettlement(string $projectId, ?int $centeredOn = null, ?int $maxTimestamp = null): array {
-		$balances = $this->getBalance($projectId, $maxTimestamp);
+		$balances = $this->getBalance($projectId, $maxTimestamp ?? $this->getDefaultBalanceMaxTimestamp());
 		if ($centeredOn === null) {
 			$transactions = $this->settle($balances);
 		} else {
@@ -1447,9 +1479,10 @@ class LocalProjectService implements IProjectService {
 		}
 		$member = $dbMember->jsonSerialize();
 		// delete member if it has no bill and we are disabling it
+		// bills in the trash also count, deleting the member would corrupt them
 		if ($member['activated']
 			&& $activated === false
-			&& count($this->memberMapper->getBillIdsOfMember($memberId)) === 0
+			&& count($this->memberMapper->getBillIdsOfMember($memberId, null)) === 0
 		) {
 			$this->memberMapper->delete($dbMember);
 			return null;
@@ -1479,7 +1512,7 @@ class LocalProjectService implements IProjectService {
 			}
 		}
 
-		if ($weight !== null && $weight <= 0.0) {
+		if ($weight !== null && $weight < 0.0) {
 			throw new CospendBasicException('', Http::STATUS_BAD_REQUEST, ['weight' => $this->l10n->t('Not a valid decimal value')]);
 		}
 
@@ -1588,7 +1621,7 @@ class LocalProjectService implements IProjectService {
 		if (str_contains($name, '/')) {
 			throw new CospendBasicException('', Http::STATUS_BAD_REQUEST, ['error' => $this->l10n->t('Invalid member name')]);
 		}
-		if ($weight !== null && $weight <= 0.0) {
+		if ($weight !== null && $weight < 0.0) {
 			throw new CospendBasicException('', Http::STATUS_BAD_REQUEST, ['error' => $this->l10n->t('Weight is not a valid decimal value')]);
 		}
 		if ($color !== null && $color !== '' && strlen($color) !== 4 && strlen($color) !== 7) {
@@ -1627,6 +1660,17 @@ class LocalProjectService implements IProjectService {
 	}
 
 	/**
+	 * Upper bound for balances when the caller does not give one:
+	 * now if the admin chose to only consider past bills, otherwise none
+	 *
+	 * @return int|null
+	 */
+	private function getDefaultBalanceMaxTimestamp(): ?int {
+		$balancePastBillsOnly = $this->appConfig->getValueString(Application::APP_ID, 'balance_past_bills_only', '0', lazy: true) === '1';
+		return $balancePastBillsOnly ? time() : null;
+	}
+
+	/**
 	 * Get members of a project
 	 *
 	 * @param string $projectId
@@ -1639,6 +1683,31 @@ class LocalProjectService implements IProjectService {
 		return array_values(array_map(static function (Member $dbMember) {
 			return $dbMember->jsonSerialize();
 		}, $members));
+	}
+
+	/**
+	 * Get the effective share weight of each ower of a bill.
+	 * A weight of 0 means the ower consumes no share of the bill.
+	 * If all owers have a weight of 0, they are all considered to have a weight of 1
+	 * so the bill can still be split and balances keep summing to zero.
+	 *
+	 * @param array $owers
+	 * @return array<int, float> ower id => effective weight
+	 */
+	private function getOwerWeights(array $owers): array {
+		$weights = [];
+		$total = 0.0;
+		foreach ($owers as $ower) {
+			$weight = (float)$ower['weight'];
+			$weights[$ower['id']] = $weight;
+			$total += $weight;
+		}
+		if ($total === 0.0) {
+			foreach ($weights as $owerId => $weight) {
+				$weights[$owerId] = 1.0;
+			}
+		}
+		return $weights;
 	}
 
 	/**
@@ -1668,21 +1737,11 @@ class LocalProjectService implements IProjectService {
 
 			$membersBalance[$payerId] += $amount;
 
-			$nbOwerShares = 0.0;
+			$owerWeights = $this->getOwerWeights($owers);
+			$nbOwerShares = array_sum($owerWeights);
 			foreach ($owers as $ower) {
-				$owerWeight = $ower['weight'];
-				if ($owerWeight === 0.0) {
-					$owerWeight = 1.0;
-				}
-				$nbOwerShares += $owerWeight;
-			}
-			foreach ($owers as $ower) {
-				$owerWeight = $ower['weight'];
-				if ($owerWeight === 0.0) {
-					$owerWeight = 1.0;
-				}
 				$owerId = $ower['id'];
-				$spent = $amount / $nbOwerShares * $owerWeight;
+				$spent = $amount / $nbOwerShares * $owerWeights[$owerId];
 				$membersBalance[$owerId] -= $spent;
 			}
 		}
@@ -1879,12 +1938,12 @@ class LocalProjectService implements IProjectService {
 	 * @throws \OCP\DB\Exception
 	 */
 	public function getLocalProjects(string $userId): array {
-		$projectIds = array_keys($this->getProjectNames($userId));
+		// numerical string project IDs become int array keys, cast them back to string
+		$projectIds = array_map('strval', array_keys($this->getProjectNames($userId)));
 
 		// get the projects
 		$projects = [];
 		foreach ($projectIds as $projectId) {
-			$projectId = (string)$projectId;
 			$projects[] = $this->getProjectInfoWithAccessLevel($projectId, $userId);
 		}
 
@@ -2162,7 +2221,8 @@ class LocalProjectService implements IProjectService {
 		$dbMemberToDelete = $this->memberMapper->getMemberById($projectId, $memberId);
 		if ($dbMemberToDelete !== null) {
 			$memberToDelete = $dbMemberToDelete->jsonSerialize();
-			if (count($this->memberMapper->getBillIdsOfMember($memberId)) === 0) {
+			// trashed bills also count, deleting the member would corrupt them
+			if (count($this->memberMapper->getBillIdsOfMember($memberId, null)) === 0) {
 				$this->memberMapper->delete($dbMemberToDelete);
 			} elseif ($memberToDelete['activated']) {
 				$dbMemberToDelete->setActivated(0);
@@ -2247,16 +2307,21 @@ class LocalProjectService implements IProjectService {
 		// validate params
 
 		if ($repeat !== null && $repeat !== '') {
-			if (!in_array($repeat, Application::FREQUENCIES)) {
+			if (!in_array($repeat, Application::FREQUENCIES, true)) {
 				throw new CospendBasicException('', Http::STATUS_BAD_REQUEST, ['repeat' => $this->l10n->t('Invalid value')]);
 			}
 		}
 
+		$timestamp = $this->normalizeTimestamp($timestamp);
 		if ($timestamp === null && $date !== null && $date !== '') {
 			$datetime = DateTime::createFromFormat('Y-m-d', $date);
 			if ($datetime === false) {
-				throw new CospendBasicException('', Http::STATUS_BAD_REQUEST, ['date' => $this->l10n->t('Invalid value')]);
+				throw new CospendBasicException('', Http::STATUS_BAD_REQUEST, ['date' => $this->l10n->t('Invalid value, expected YYYY-MM-DD format')]);
 			}
+		}
+
+		if ($comment !== null && mb_strlen($comment) > Application::MAX_COMMENT_LENGTH) {
+			throw new CospendBasicException('', Http::STATUS_BAD_REQUEST, ['message' => $this->l10n->t('Comment is too long, %s characters maximum', [Application::MAX_COMMENT_LENGTH])]);
 		}
 
 		if ($payer !== null) {
@@ -3098,8 +3163,24 @@ class LocalProjectService implements IProjectService {
 		string $projectId, string $userCloudId, string $fromUserId, int $accessLevel = Application::ACCESS_LEVEL_PARTICIPANT,
 		bool $manually_added = true,
 	): Share {
+		$sharedBy = $this->userManager->get($fromUserId);
+		if ($sharedBy === null) {
+			throw new CospendBasicException('No such user', Http::STATUS_BAD_REQUEST);
+		}
+
+		// Resolve and check the cloud ID before creating any local record,
+		// and normalize it so it matches what the invited user's server will
+		// send back in its SHARE_ACCEPTED notification
 		try {
-			$this->shareMapper->getFederatedShareByProjectIdAndUserCloudId($projectId, $userCloudId);
+			$invitedCloudId = $this->backendNotifier->getValidatedInvitedCloudId($userCloudId, $sharedBy);
+		} catch (\InvalidArgumentException $e) {
+			throw new CospendBasicException('Invalid cloud id: ' . $userCloudId, Http::STATUS_BAD_REQUEST);
+		}
+		$normalizedCloudId = $invitedCloudId->getUser() . '@'
+			. strtolower($this->cloudIdManager->removeProtocolFromUrl($invitedCloudId->getRemote(), true));
+
+		try {
+			$this->shareMapper->getFederatedShareByProjectIdAndUserCloudId($projectId, $normalizedCloudId);
 			throw new CospendBasicException('Share already exists', Http::STATUS_BAD_REQUEST);
 		} catch (DoesNotExistException $e) {
 		}
@@ -3122,14 +3203,13 @@ class LocalProjectService implements IProjectService {
 		$newShare->setUserId($shareToken);
 		$newShare->setType(Share::TYPE_FEDERATION);
 		$newShare->setAccessLevel($accessLevel);
-		$newShare->setUserCloudId($userCloudId);
+		$newShare->setUserCloudId($normalizedCloudId);
 		$newShare->setState(Invitation::STATE_PENDING);
 		$insertedShare = $this->shareMapper->insert($newShare);
 
-		$sharedBy = $this->userManager->get($fromUserId);
 		$project = $this->projectMapper->getById($projectId);
 		try {
-			$response = $this->backendNotifier->sendRemoteShare($projectId, $shareToken, $userCloudId, $sharedBy, 'user', $project);
+			$response = $this->backendNotifier->sendRemoteShare($projectId, $shareToken, $normalizedCloudId, $sharedBy, 'user', $project);
 		} catch (CospendBasicException $e) {
 			$this->shareMapper->delete($insertedShare);
 			throw $e;
@@ -3137,6 +3217,14 @@ class LocalProjectService implements IProjectService {
 		if (!$response) {
 			$this->shareMapper->delete($insertedShare);
 			throw new CospendBasicException('Cannot reach remote server', Http::STATUS_BAD_REQUEST);
+		}
+
+		// The remote server may have mapped the requested user to a different
+		// local ID; keep the cloud ID it confirmed so its SHARE_ACCEPTED
+		// notification can find this share
+		if ($response['cloudId'] !== $insertedShare->getUserCloudId()) {
+			$insertedShare->setUserCloudId($response['cloudId']);
+			$this->shareMapper->update($insertedShare);
 		}
 
 		return $insertedShare;
@@ -3171,13 +3259,7 @@ class LocalProjectService implements IProjectService {
 			throw new CospendBasicException('You are not authorized to remove this shared access', Http::STATUS_UNAUTHORIZED);
 		}
 
-		$cloudId = $this->cloudIdManager->resolveCloudId($share->getUserCloudId());
-
-		$this->backendNotifier->sendRemoteUnShare(
-			$cloudId->getRemote(),
-			$projectId,
-			$share->getUserId(),
-		);
+		$this->notifyFederatedShareRemoved($share, $projectId);
 
 		$this->shareMapper->delete($share);
 	}

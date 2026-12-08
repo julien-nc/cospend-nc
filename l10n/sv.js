@@ -3,9 +3,6 @@ OC.L10N.register(
     {
     "circle %1$s" : "cirkel %1$s",
     "Cospend" : "Cospend",
-    "You are not allowed to give such shared access level" : "Du har inte behörighet att ge sådan åtkomstnivå",
-    "You are not allowed to edit this shared access" : "Du har inte behörighet att ändra denna delning",
-    "You are not allowed to remove this shared access" : "Du har inte behörighet att ta bort denna delning",
     "Access denied" : "Åtkomst nekad",
     "Project not found" : "Projektet hittades inte",
     "Guest access" : "Gäståtkomst",

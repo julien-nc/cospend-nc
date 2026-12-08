@@ -229,25 +229,25 @@ class OldApiController extends ApiController {
 	public function apiv3GetBills(
 		string $token, ?int $lastchanged = null, ?int $offset = 0, ?int $limit = null, bool $reverse = false,
 		?int $payerId = null, ?int $categoryId = null, ?int $paymentModeId = null, ?int $includeBillId = null,
-		?string $searchTerm = null, ?int $deleted = 0,
+		?string $searchTerm = null, ?int $deleted = 0, ?int $memberId = null,
 	): DataResponse {
 		$publicShareInfo = $this->localProjectService->getLinkShareInfoFromShareToken($token);
 		if ($limit) {
 			$bills = $this->billMapper->getBillsWithLimit(
 				$publicShareInfo['projectid'], null, null,
 				null, $paymentModeId, $categoryId, null, null,
-				$lastchanged, $limit, $reverse, $offset, $payerId, $includeBillId, $searchTerm, $deleted
+				$lastchanged, $limit, $reverse, $offset, $payerId, $includeBillId, $searchTerm, $deleted, $memberId
 			);
 		} else {
 			$bills = $this->billMapper->getBillsClassic(
 				$publicShareInfo['projectid'], null, null,
 				null, $paymentModeId, $categoryId, null, null,
-				$lastchanged, null, $reverse, $payerId, $deleted
+				$lastchanged, null, $reverse, $payerId, $deleted, $memberId
 			);
 		}
 		$result = [
 			'nb_bills' => $this->billMapper->countBills(
-				$publicShareInfo['projectid'], $payerId, $categoryId, $paymentModeId, $deleted
+				$publicShareInfo['projectid'], $payerId, $categoryId, $paymentModeId, $deleted, $memberId
 			),
 			'bills' => $bills,
 		];
@@ -578,6 +578,11 @@ class OldApiController extends ApiController {
 				);
 			}
 			return new DataResponse('OK');
+		} catch (CospendBasicException $e) {
+			if ($e->getCode() === Http::STATUS_FORBIDDEN) {
+				return new DataResponse($e->data, Http::STATUS_FORBIDDEN);
+			}
+			return new DataResponse($e->data, Http::STATUS_NOT_FOUND);
 		} catch (\Throwable $e) {
 			return new DataResponse('', Http::STATUS_NOT_FOUND);
 		}
@@ -608,6 +613,11 @@ class OldApiController extends ApiController {
 						['share_label' => $shareLabel],
 					);
 				}
+			} catch (CospendBasicException $e) {
+				if ($e->getCode() === Http::STATUS_FORBIDDEN) {
+					return new DataResponse($e->data, Http::STATUS_FORBIDDEN);
+				}
+				return new DataResponse($e->data, Http::STATUS_NOT_FOUND);
 			} catch (\Throwable $e) {
 				return new DataResponse('', Http::STATUS_NOT_FOUND);
 			}
@@ -636,6 +646,11 @@ class OldApiController extends ApiController {
 		try {
 			$this->localProjectService->deleteBill($projectId, $billid, false, $moveToTrash, true);
 			return new DataResponse('OK');
+		} catch (CospendBasicException $e) {
+			if ($e->getCode() === Http::STATUS_FORBIDDEN) {
+				return new DataResponse($e->data, Http::STATUS_FORBIDDEN);
+			}
+			return new DataResponse($e->data, Http::STATUS_NOT_FOUND);
 		} catch (\Throwable $e) {
 			return new DataResponse('', Http::STATUS_NOT_FOUND);
 		}

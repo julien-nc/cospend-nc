@@ -416,7 +416,7 @@ import * as constants from '../constants.js'
 import * as network from '../network.js'
 import axios from '@nextcloud/axios'
 
-import { Timer, hexToDarkerHex, getComplementaryColor } from '../utils.js'
+import { Timer, hexToDarkerHex, getComplementaryColor, copyToClipboard } from '../utils.js'
 
 export default {
 	name: 'SharingTabSidebar',
@@ -700,14 +700,13 @@ export default {
 		},
 		async copyLink(access) {
 			const publicLink = this.generatePublicLink(access)
-			try {
-				await navigator.clipboard.writeText(publicLink)
+			const copied = await copyToClipboard(publicLink)
+			if (copied) {
 				this.linkCopied[access.id] = true
 				new Timer(() => {
 					this.linkCopied[access.id] = false
 				}, 5000)
-			} catch (error) {
-				console.error(error)
+			} else {
 				showError(t('cospend', 'Link could not be copied to clipboard'))
 			}
 		},

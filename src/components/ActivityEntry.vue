@@ -36,6 +36,7 @@ import ActivityHighlight from './ActivityHighlight.vue'
 import moment from '@nextcloud/moment'
 import { emit } from '@nextcloud/event-bus'
 import { generateUrl } from '@nextcloud/router'
+import { formatDate } from '../utils/dateFormat.js'
 
 const start = window.location.protocol + '//' + window.location.host
 	+ (window.location.port
@@ -73,14 +74,14 @@ export default {
 			return moment(this.activity.datetime).fromNow()
 		},
 		formattedTime() {
-			return moment(this.activity.datetime).format('LLL')
+			return formatDate(this.activity.datetime, true)
 		},
 		message() {
 			const subject = this.activity.subject_rich[0]
 			const parameters = JSON.parse(JSON.stringify(this.activity.subject_rich[1]))
 			if (parameters.after && typeof parameters.after.id === 'string' && parameters.after.id.startsWith('dt:')) {
 				const dateTime = parameters.after.id.slice(3)
-				parameters.after.name = moment(dateTime).format('L LTS')
+				parameters.after.name = formatDate(dateTime, true, true)
 			}
 
 			Object.keys(parameters).forEach((key, index) => {
@@ -123,7 +124,7 @@ export default {
 			if (e.target.tagName === 'A') {
 				const billInfo = this.parseBillLink(e.target.href)
 				if (billInfo) {
-					emit('bill-clicked', billInfo)
+					emit('cospend:bill-clicked', billInfo)
 					e.preventDefault()
 					e.stopPropagation()
 				}

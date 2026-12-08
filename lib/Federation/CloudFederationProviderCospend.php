@@ -26,11 +26,11 @@ use OCP\Federation\Exceptions\ProviderCouldNotAddShareException;
 use OCP\Federation\ICloudFederationProvider;
 use OCP\Federation\ICloudFederationShare;
 use OCP\Federation\ICloudIdManager;
+use OCP\Federation\ISignedCloudFederationProvider;
 use OCP\HintException;
 use OCP\IAppConfig;
 use OCP\ICache;
 use OCP\ICacheFactory;
-use OCP\IConfig;
 use OCP\IUser;
 use OCP\IUserManager;
 use OCP\Notification\IManager as INotificationManager;
@@ -38,7 +38,7 @@ use OCP\Share\Exceptions\ShareNotFound;
 use Psr\Log\LoggerInterface;
 use SensitiveParameter;
 
-class CloudFederationProviderCospend implements ICloudFederationProvider {
+class CloudFederationProviderCospend implements ICloudFederationProvider, ISignedCloudFederationProvider {
 	protected ?ICache $proxyCacheMessages;
 
 	public function __construct(
@@ -47,7 +47,6 @@ class CloudFederationProviderCospend implements ICloudFederationProvider {
 		private AddressHandler $addressHandler,
 		private FederationManager $federationManager,
 		private ShareMapper $shareMapper,
-		private IConfig $config,
 		private IAppConfig $appConfig,
 		private INotificationManager $notificationManager,
 		private InvitationMapper $invitationMapper,
@@ -74,12 +73,6 @@ class CloudFederationProviderCospend implements ICloudFederationProvider {
 			$this->logger->debug('Received a federation invite but federation is disabled');
 			throw new ProviderCouldNotAddShareException('Server does not support Cospend federation', '', Http::STATUS_SERVICE_UNAVAILABLE);
 		}
-		/*
-		if (!$this->appConfig->getAppValueBool('federation_incoming_enabled', true)) {
-			$this->logger->warning('Received a federation invite but incoming federation is disabled');
-			throw new ProviderCouldNotAddShareException('Server does not support talk federation', '', Http::STATUS_SERVICE_UNAVAILABLE);
-		}
-		*/
 		if (!in_array($share->getShareType(), $this->getSupportedShareTypes(), true)) {
 			$this->logger->debug('Received a federation invite for invalid share type');
 			throw new ProviderCouldNotAddShareException('Support for sharing with non-users not implemented yet', '', Http::STATUS_NOT_IMPLEMENTED);
@@ -128,13 +121,6 @@ class CloudFederationProviderCospend implements ICloudFederationProvider {
 				$localCloudId = $shareWithUser->getUID() . '@' . $cloudId->getRemote();
 			}
 
-			/*
-			if (!$this->config->isFederationEnabledForUserId($shareWithUser)) {
-				$this->logger->debug('Received a federation invite for user that is not allowed to use Talk Federation');
-				throw new ProviderCouldNotAddShareException('User does not exist', '', Http::STATUS_BAD_REQUEST);
-			}
-			*/
-
 			$invite = $this->federationManager->addRemoteProject(
 				$shareWithUser, $remoteProjectId, $remoteProjectName, $remote, $shareSecret, $sharedByFederatedId, $sharedByDisplayName
 			);
@@ -172,7 +158,6 @@ class CloudFederationProviderCospend implements ICloudFederationProvider {
 
 	/**
 	 * @throws ActionNotSupportedException
-	 * @throws AuthenticationFailedException
 	 * @throws DBException
 	 * @throws ShareNotFound
 	 */
@@ -185,7 +170,6 @@ class CloudFederationProviderCospend implements ICloudFederationProvider {
 
 	/**
 	 * @throws ActionNotSupportedException
-	 * @throws AuthenticationFailedException
 	 * @throws DBException
 	 * @throws ShareNotFound
 	 */
@@ -209,8 +193,8 @@ class CloudFederationProviderCospend implements ICloudFederationProvider {
 	}
 
 	/**
-	 * @throws AuthenticationFailedException
 	 * @throws ActionNotSupportedException
+	 * @throws DBException
 	 * @throws ShareNotFound
 	 */
 	private function getLocalShareAndValidate(
@@ -228,9 +212,6 @@ class CloudFederationProviderCospend implements ICloudFederationProvider {
 			$share = $this->shareMapper->getFederatedShareByProjectIdAndUserCloudId($projectId, $userCloudId, $sharedSecret);
 		} catch (Exception) {
 			throw new ShareNotFound(FederationManager::OCM_RESOURCE_NOT_FOUND);
-		}
-		if ($share->getUserId() !== $sharedSecret) {
-			throw new AuthenticationFailedException();
 		}
 		return $share;
 	}
@@ -288,5 +269,45 @@ class CloudFederationProviderCospend implements ICloudFederationProvider {
 	 */
 	public function getSupportedShareTypes(): array {
 		return ['user'];
+	}
+
+	/**
+	 * Resolve the cloud ID of the sender of an OCM notification from the
+	 * shared secret it carries. This lets the OCM endpoint confirm the request
+	 * origin, which is required to verify RFC 9421-signed notifications.
+	 *
+	 * On the invitee side the notification comes from the host and the secret
+	 * matches an invitation (the inviter cloud ID is returned). On the host
+	 * side it comes from the invitee and the secret matches a federated share
+	 * (the invited user cloud ID is returned).
+	 *
+	 * @inheritDoc
+	 */
+	public function getFederationIdFromSharedSecret(
+		#[SensitiveParameter]
+		string $sharedSecret,
+		array $payload,
+	): string {
+		if ($sharedSecret === '') {
+			return '';
+		}
+		$remoteServerUrl = preg_replace('/^https?:\/\//i', '', (string)($payload['remoteServerUrl'] ?? ''));
+		if ($remoteServerUrl === '' || $remoteServerUrl === null) {
+			return '';
+		}
+
+		try {
+			$invitation = $this->invitationMapper->getByRemoteServerAndAccessToken($remoteServerUrl, $sharedSecret);
+			return $invitation->getInviterCloudId();
+		} catch (DoesNotExistException) {
+		}
+
+		try {
+			$share = $this->shareMapper->getFederatedShareByToken($sharedSecret);
+			return $share->getUserCloudId() ?? '';
+		} catch (DoesNotExistException) {
+		}
+
+		return '';
 	}
 }

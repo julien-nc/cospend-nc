@@ -11,6 +11,7 @@ namespace OCA\Cospend\Service;
 use OCA\Cospend\AppInfo\Application;
 use OCA\Cospend\Db\Invitation;
 use OCA\Cospend\Db\InvitationMapper;
+use OCA\Cospend\Exception\CospendBasicException;
 use OCP\App\IAppManager;
 use OCP\AppFramework\Db\DoesNotExistException;
 use OCP\AppFramework\Http;
@@ -18,8 +19,13 @@ use OCP\AppFramework\Http\FileDisplayResponse;
 use OCP\Files\SimpleFS\InMemoryFile;
 use OCP\Http\Client\IClient;
 use OCP\Http\Client\IClientService;
+use OCP\IConfig;
 
 class FederatedProjectService implements IProjectService {
+
+	public const REMOTE_TIMEOUT = 30;
+	public const REMOTE_CONNECT_TIMEOUT = 10;
+	private const string SELF_SIGNED_CERT_CONFIG_KEY = 'sharing.federation.allowSelfSignedCertificates';
 
 	private IClient $client;
 	public string $userId;
@@ -28,6 +34,7 @@ class FederatedProjectService implements IProjectService {
 	public function __construct(
 		IClientService $clientService,
 		IAppManager $appManager,
+		private IConfig $config,
 		private InvitationMapper $invitationMapper,
 	) {
 		$this->client = $clientService->newClient();
@@ -35,8 +42,20 @@ class FederatedProjectService implements IProjectService {
 		$this->USER_AGENT = 'Nextcloud Cospend v' . $appVersion;
 	}
 
+	/**
+	 * Follow the same TLS policy as core OCM requests: certificate
+	 * verification can be relaxed for servers with self-signed certificates
+	 */
+	private function getVerifyOption(): bool {
+		return !$this->config->getSystemValueBool(self::SELF_SIGNED_CERT_CONFIG_KEY, false);
+	}
+
 	public static function parseFederatedProjectId(string $federatedProjectId): array {
-		return explode('@', $federatedProjectId);
+		// '@' separates the project ID from the remote server URL. Project IDs
+		// hosted on old cospend versions may contain '@', so only split on the
+		// last one.
+		$parts = preg_split('/@(?=[^@]*$)/', $federatedProjectId);
+		return $parts === false ? [$federatedProjectId] : $parts;
 	}
 
 	private function request(string $federatedProjectId, string $endpoint, array $params = [], string $method = 'GET'): mixed {
@@ -57,6 +76,9 @@ class FederatedProjectService implements IProjectService {
 				'Accept' => 'application/json',
 				'OCS-apirequest' => 'true',
 			],
+			'timeout' => self::REMOTE_TIMEOUT,
+			'connect_timeout' => self::REMOTE_CONNECT_TIMEOUT,
+			'verify' => $this->getVerifyOption(),
 		];
 
 		if (!empty($params)) {
@@ -90,8 +112,13 @@ class FederatedProjectService implements IProjectService {
 		} else {
 			throw new \Exception('Bad HTTP method');
 		}
-		$body = $response->getBody();
-		$parsedBody = json_decode($body, true);
+		$parsedBody = json_decode((string)$response->getBody(), true);
+		if (!is_array($parsedBody) || !isset($parsedBody['ocs']) || !array_key_exists('data', $parsedBody['ocs'])) {
+			throw new CospendBasicException(
+				'Unexpected response from remote server ' . $remoteServerUrl,
+				Http::STATUS_BAD_REQUEST,
+			);
+		}
 		return $parsedBody['ocs']['data'];
 	}
 
@@ -124,7 +151,7 @@ class FederatedProjectService implements IProjectService {
 	public function getBills(
 		string $projectId, ?int $lastChanged = null, ?int $offset = 0, ?int $limit = null, bool $reverse = false,
 		?int $payerId = null, ?int $categoryId = null, ?int $paymentModeId = null, ?int $includeBillId = null,
-		?string $searchTerm = null, ?int $deleted = 0,
+		?string $searchTerm = null, ?int $deleted = 0, ?int $memberId = null,
 	): array {
 		$params = [
 			'lastChanged' => $lastChanged,
@@ -137,6 +164,7 @@ class FederatedProjectService implements IProjectService {
 			'includeBillId' => $includeBillId,
 			'searchTerm' => $searchTerm,
 			'deleted' => $deleted,
+			'memberId' => $memberId,
 		];
 		return $this->request($projectId, 'api/v1/public/projects/{token}/{password}/bills', $params);
 	}
@@ -442,8 +470,14 @@ class FederatedProjectService implements IProjectService {
 			'headers' => [
 				'User-Agent' => $this->USER_AGENT,
 			],
+			'timeout' => self::REMOTE_TIMEOUT,
+			'connect_timeout' => self::REMOTE_CONNECT_TIMEOUT,
+			'verify' => $this->getVerifyOption(),
 		];
 		$response = $this->client->get($url, $options);
+		if ($response->getStatusCode() !== Http::STATUS_OK) {
+			throw new \Exception('Unexpected status code ' . $response->getStatusCode() . ' for remote avatar');
+		}
 		$content = $response->getBody();
 		if ($content === '') {
 			throw new \Exception('No avatar content received');

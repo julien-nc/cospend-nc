@@ -53,13 +53,15 @@
 				<NcDialog v-model:open="showDateInfo"
 					:name="t('cospend', 'Info')"
 					:message="dateInfoText" />
-				<NcDateTimePickerNative
+				<NcDateTimePicker
 					id="max-date"
 					v-model="maxDate"
 					class="datetime-picker"
-					type="datetime-local"
-					:hide-label="true"
-					@change="onChangeMaxDate" />
+					type="datetime"
+					:format="datePickerFormat"
+					:clearable="false"
+					:aria-label="t('cospend', 'Settlement date')"
+					@update:model-value="onChangeMaxDate" />
 				<NcButton
 					:title="t('cospend', 'Set to beginning of this day')"
 					:aria-label="t('cospend', 'Set to beginning of this day')"
@@ -104,12 +106,12 @@
 					{{ t('cospend', 'To whom?') }}
 				</VTh>
 				<VTh sort-key="amount">
-					{{ t('cospend', 'How much?') }}
+					{{ t('cospend', 'How much?') }}{{ currencySuffix }}
 				</VTh>
 			</template>
 			<template #body="{ rows }">
 				<tr v-for="row in rows" :key="row.from + ':' + row.to">
-					<td :style="'border: 2px solid #' + members[row.from].color + ';'">
+					<td :style="'border-left: 4px solid #' + members[row.from].color + ';' + myGetRowTintStyle(members[row.from].color)">
 						<div class="left-aligned-cell-content">
 							<MemberAvatar
 								:member="members[row.from]"
@@ -119,7 +121,7 @@
 							</span>
 						</div>
 					</td>
-					<td :style="'border: 2px solid #' + members[row.to].color + ';'">
+					<td :style="'border-left: 4px solid #' + members[row.to].color + ';' + myGetRowTintStyle(members[row.to].color)">
 						<div class="left-aligned-cell-content">
 							<MemberAvatar
 								:member="members[row.to]"
@@ -131,9 +133,6 @@
 					</td>
 					<td>
 						{{ row.amount.toFixed(precision) }}
-						<span v-if="project.currencyname">
-							{{ project.currencyname }}
-						</span>
 					</td>
 				</tr>
 			</template>
@@ -160,13 +159,13 @@
 					{{ t('cospend', 'Member name') }}
 				</VTh>
 				<VTh sort-key="balance">
-					{{ t('cospend', 'Balance') }}
+					{{ t('cospend', 'Balance') }}{{ currencySuffix }}
 				</VTh>
 			</template>
 			<template #body="{ rows }">
 				<tr v-for="row in rows"
 					:key="row.mid">
-					<td :style="'border: 2px solid #' + members[row.mid].color + ';'">
+					<td :style="'border-left: 4px solid #' + members[row.mid].color + ';' + myGetRowTintStyle(members[row.mid].color)">
 						<div class="left-aligned-cell-content">
 							<MemberAvatar
 								:member="members[row.mid]"
@@ -177,11 +176,8 @@
 						</div>
 					</td>
 					<td :class="getBalanceClass(row.balance)"
-						:style="'border: 2px solid #' + members[row.mid].color + ';'">
+						:style="myGetRowTintStyle(members[row.mid].color)">
 						{{ row.balance.toFixed(2) }}
-						<span v-if="project.currencyname">
-							{{ project.currencyname }}
-						</span>
 					</td>
 				</tr>
 			</template>
@@ -262,7 +258,7 @@ import ReimburseIcon from './components/icons/ReimburseIcon.vue'
 import NcLoadingIcon from '@nextcloud/vue/components/NcLoadingIcon'
 import NcButton from '@nextcloud/vue/components/NcButton'
 import NcAppContentDetails from '@nextcloud/vue/components/NcAppContentDetails'
-import NcDateTimePickerNative from '@nextcloud/vue/components/NcDateTimePickerNative'
+import NcDateTimePicker from '@nextcloud/vue/components/NcDateTimePicker'
 import NcEmptyContent from '@nextcloud/vue/components/NcEmptyContent'
 import NcDialog from '@nextcloud/vue/components/NcDialog'
 
@@ -270,8 +266,9 @@ import MemberAvatar from './components/avatar/MemberAvatar.vue'
 
 import { showSuccess, showError } from '@nextcloud/dialogs'
 import moment from '@nextcloud/moment'
-import { getLocale } from '@nextcloud/l10n'
+import { getCurrentUser } from '@nextcloud/auth'
 import { getSmartMemberName } from './utils.js'
+import { formatDate, getPickerDateFormat } from './utils/dateFormat.js'
 import * as constants from './constants.js'
 import * as network from './network.js'
 import { VTable, VTh } from './smart-table-components.js'
@@ -285,7 +282,7 @@ export default {
 		CospendIcon,
 		NcLoadingIcon,
 		NcAppContentDetails,
-		NcDateTimePickerNative,
+		NcDateTimePicker,
 		NcEmptyContent,
 		NcButton,
 		NcDialog,
@@ -316,11 +313,6 @@ export default {
 			balancesObject: null,
 			centeredOn: 0,
 			maxDate: null,
-			locale: getLocale(),
-			format: {
-				stringify: this.stringify,
-				parse: this.parse,
-			},
 			// individual reimbursement
 			individualPayerId: 0,
 			individualReceiverId: 0,
@@ -352,23 +344,33 @@ export default {
 		precision() {
 			return this.project.precision || 2
 		},
+		currencySuffix() {
+			return this.project.currencyname ? ' (' + this.project.currencyname + ')' : ''
+		},
 		maxTs() {
 			return this.maxDate
 				? moment(this.maxDate).unix()
 				: null
 		},
 		formattedMaxDate() {
-			return this.stringify(this.maxDate)
+			return formatDate(this.maxDate, true)
+		},
+		// NcDateTimePicker format, following the user's date format setting
+		datePickerFormat() {
+			return getPickerDateFormat(true)
 		},
 		balances() {
+			const currentUserId = getCurrentUser()?.uid
 			return this.balancesObject
-				? Object.keys(this.balancesObject).map((k) => {
-						return {
-							mid: k,
-							balance: this.balancesObject[k],
-							memberName: this.getMemberName(k),
-						}
-					})
+				? Object.keys(this.balancesObject)
+						.filter((k) => !(this.cospend.hideOwnBalance && this.members[k]?.userid === currentUserId))
+						.map((k) => {
+							return {
+								mid: k,
+								balance: this.balancesObject[k],
+								memberName: this.getMemberName(k),
+							}
+						})
 				: null
 		},
 		dateInfoText() {
@@ -403,6 +405,10 @@ export default {
 		},
 		getMemberName(mid) {
 			return this.members[mid].name
+		},
+		myGetRowTintStyle(color) {
+			const tint = '#' + color + '26'
+			return 'background-image: linear-gradient(' + tint + ', ' + tint + ');'
 		},
 		getBalanceClass(balance) {
 			let balanceClass = ''
@@ -468,13 +474,6 @@ export default {
 		},
 		exportSettlementSuccess(response) {
 			showSuccess(t('cospend', 'Project settlement exported in {path}', { path: response.path }))
-		},
-		// datetime picker formatter
-		stringify(date) {
-			return moment(date).locale(this.locale).format('LLL')
-		},
-		parse(value) {
-			return moment(value, 'LLL', this.locale).toDate()
 		},
 		onDayBeginningClicked() {
 			const begin = moment()
@@ -598,7 +597,10 @@ export default {
 	display: table;
 	margin: 20px auto 20px auto;
 	td {
-		padding: 4px 5px 4px 5px;
+		border-bottom: 1px solid var(--color-border);
+		border-right: 1px solid var(--color-border);
+		border-radius: 0;
+		padding: 6px;
 	}
 }
 
@@ -607,8 +609,10 @@ export default {
 	margin: 20px auto 20px auto;
 
 	td {
-		border: 1px solid var(--color-border-dark);
-		padding: 4px 5px 4px 5px;
+		border-bottom: 1px solid var(--color-border);
+		border-right: 1px solid var(--color-border);
+		border-radius: 0;
+		padding: 6px;
 		text-align: left;
 	}
 

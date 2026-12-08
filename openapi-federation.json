@@ -579,7 +579,7 @@
             "get": {
                 "operationId": "federation-get-remote-user-avatar",
                 "summary": "Get remote user avatar",
-                "description": "Get the avatar of a remote user from its federated cloud ID\nThis endpoint requires admin access",
+                "description": "Get the avatar of a remote user from its federated cloud ID",
                 "tags": [
                     "federation"
                 ],
@@ -607,7 +607,7 @@
                     {
                         "name": "size",
                         "in": "path",
-                        "description": "",
+                        "description": "Avatar size in pixels",
                         "required": true,
                         "schema": {
                             "type": "integer",
@@ -617,6 +617,7 @@
                     {
                         "name": "cloudId",
                         "in": "query",
+                        "description": "Federated cloud ID of the user",
                         "required": true,
                         "schema": {
                             "type": "string"
@@ -625,6 +626,7 @@
                     {
                         "name": "darkTheme",
                         "in": "query",
+                        "description": "Whether to get the dark theme variant of the avatar",
                         "schema": {
                             "type": "boolean",
                             "default": false
@@ -665,34 +667,6 @@
                     },
                     "401": {
                         "description": "Current user is not logged in",
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "type": "object",
-                                    "required": [
-                                        "ocs"
-                                    ],
-                                    "properties": {
-                                        "ocs": {
-                                            "type": "object",
-                                            "required": [
-                                                "meta",
-                                                "data"
-                                            ],
-                                            "properties": {
-                                                "meta": {
-                                                    "$ref": "#/components/schemas/OCSMeta"
-                                                },
-                                                "data": {}
-                                            }
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                    },
-                    "403": {
-                        "description": "Logged in account must be an admin",
                         "content": {
                             "application/json": {
                                 "schema": {

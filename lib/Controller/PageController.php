@@ -90,11 +90,16 @@ class PageController extends Controller {
 			} catch (\Exception|\Throwable $e) {
 			}
 		}
+		$state['hideOwnBalance'] = ($state['hideOwnBalance'] ?? '0') !== '0';
 		$state['useTime'] = ($state['useTime'] ?? '0') !== '0';
 		$state['showMyBalance'] = ($state['showMyBalance'] ?? '0') !== '0';
 
 		$this->initialStateService->provideInitialState('cospend-state', $state);
 		$this->eventDispatcher->dispatchTyped(new RenderReferenceEvent());
+		if ($this->appConfig->getValueString(Application::APP_ID, 'enable_demo_plugin', '0', lazy: true) === '1') {
+			// inject the demo UI plugin, see docs/plugins.md
+			\OCP\Util::addScript(Application::APP_ID, Application::APP_ID . '-demoPlugin');
+		}
 		return new TemplateResponse(Application::APP_ID, 'main');
 	}
 
@@ -246,7 +251,7 @@ class PageController extends Controller {
 			$info = $this->projectService->getLinkShareInfoFromShareToken($token);
 			// if the token is good and no password (or it matches the share one)
 			if (!is_null($info['projectid'] ?? null)
-				&& (is_null($info['password'] ?? null) || $password === $info['password'])
+				&& (is_null($info['password'] ?? null) || hash_equals($info['password'], $password))
 			) {
 				$this->initialStateService->provideInitialState('projectid', $token);
 				$this->initialStateService->provideInitialState('password', $password);

@@ -656,8 +656,7 @@ class LocalProjectService implements IProjectService {
 			$membersFilteredBalance[$payerId] += $amount;
 			$membersPaid[$payerId] += $amount;
 
-			$owerWeights = $this->getOwerWeights($owers);
-			$nbOwerShares = array_sum($owerWeights);
+			[$owerWeights, $nbOwerShares] = $this->getOwerShares($owers);
 			foreach ($owers as $ower) {
 				$owerId = $ower['id'];
 				$spent = $amount / $nbOwerShares * $owerWeights[$owerId];
@@ -738,8 +737,7 @@ class LocalProjectService implements IProjectService {
 			// spent value for all members is the bill amount (like the paid value)
 			$memberMonthlySpentStats[$month][$allMembersKey] += $amount;
 			// compute number of shares
-			$owerWeights = $this->getOwerWeights($owers);
-			$nbOwerShares = array_sum($owerWeights);
+			[$owerWeights, $nbOwerShares] = $this->getOwerShares($owers);
 			// compute how much each ower has spent
 			foreach ($owers as $ower) {
 				$owerId = $ower['id'];
@@ -1682,28 +1680,31 @@ class LocalProjectService implements IProjectService {
 	}
 
 	/**
-	 * Get the effective share weight of each ower of a bill.
+	 * Get the effective share weight of each ower of a bill and the total number of shares.
+	 * Shares are counted per ower row: a member listed twice among the owers is charged twice,
+	 * so it must also count twice here or the bill would be charged for more than its amount.
 	 * A weight of 0 means the ower consumes no share of the bill.
 	 * If all owers have a weight of 0, they are all considered to have a weight of 1
 	 * so the bill can still be split and balances keep summing to zero.
 	 *
 	 * @param array $owers
-	 * @return array<int, float> ower id => effective weight
+	 * @return array{0: array<int, float>, 1: float} ower id => effective weight, total number of shares
 	 */
-	private function getOwerWeights(array $owers): array {
+	private function getOwerShares(array $owers): array {
 		$weights = [];
-		$total = 0.0;
+		$nbShares = 0.0;
 		foreach ($owers as $ower) {
 			$weight = (float)$ower['weight'];
 			$weights[$ower['id']] = $weight;
-			$total += $weight;
+			$nbShares += $weight;
 		}
-		if ($total === 0.0) {
+		if ($nbShares === 0.0) {
 			foreach ($weights as $owerId => $weight) {
 				$weights[$owerId] = 1.0;
 			}
+			$nbShares = (float)count($owers);
 		}
-		return $weights;
+		return [$weights, $nbShares];
 	}
 
 	/**
@@ -1733,8 +1734,7 @@ class LocalProjectService implements IProjectService {
 
 			$membersBalance[$payerId] += $amount;
 
-			$owerWeights = $this->getOwerWeights($owers);
-			$nbOwerShares = array_sum($owerWeights);
+			[$owerWeights, $nbOwerShares] = $this->getOwerShares($owers);
 			foreach ($owers as $ower) {
 				$owerId = $ower['id'];
 				$spent = $amount / $nbOwerShares * $owerWeights[$owerId];

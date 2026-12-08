@@ -151,6 +151,7 @@ class LocalProjectServiceTest extends TestCase {
 			'delforb',
 			'billleni',
 			'commentlen',
+			'tdupow',
 		];
 		foreach ($projIds as $projId) {
 			try {
@@ -2003,6 +2004,36 @@ class LocalProjectServiceTest extends TestCase {
 					$this->assertEqualsWithDelta(30.0, $stat['spent'], 0.001);
 				}
 			}
+		} finally {
+			$this->localProjectService->deleteProject($projectId);
+		}
+	}
+
+	public function testDuplicateOwerRows() {
+		$projectId = 'tdupow';
+		$this->localProjectService->createProject('tdupow', $projectId, null, 'test');
+		$m1 = $this->localProjectService->createMember($projectId, 'member1')['id'];
+		$m2 = $this->localProjectService->createMember($projectId, 'member2')['id'];
+
+		try {
+			// payed_for is not deduplicated, so a member can be listed twice among
+			// the owers; the bill must still be charged for exactly its amount
+			$this->localProjectService->createBill(
+				$projectId, null, 'dup', $m1, $m1 . ',' . $m2 . ',' . $m2, 30.0, Application::FREQUENCY_NO,
+				'n', 0, 0, 0, null, time()
+			);
+			$balances = $this->localProjectService->getProjectSettlement($projectId)['balances'];
+			$this->assertEqualsWithDelta(20.0, $balances[$m1], 0.001);
+			$this->assertEqualsWithDelta(-20.0, $balances[$m2], 0.001);
+			$this->assertEqualsWithDelta(0.0, array_sum($balances), 0.001);
+
+			$stats = $this->localProjectService->getStatistics($projectId)['stats'];
+			$spent = [];
+			foreach ($stats as $stat) {
+				$spent[$stat['member']['id']] = $stat['spent'];
+			}
+			$this->assertEqualsWithDelta(10.0, $spent[$m1], 0.001);
+			$this->assertEqualsWithDelta(20.0, $spent[$m2], 0.001);
 		} finally {
 			$this->localProjectService->deleteProject($projectId);
 		}

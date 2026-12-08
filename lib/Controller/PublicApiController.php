@@ -332,7 +332,7 @@ class PublicApiController extends OCSController {
 	 * @param string|null $date Date of the bill, format YYYY-MM-DD. Required if `timestamp` is not provided
 	 * @param string|null $what Description of the bill
 	 * @param int|null $payer Member ID of the payer
-	 * @param string|null $payedFor Comma-separated list of member IDs the bill is paid for, for example `1,2,3`
+	 * @param string|null $payedFor Comma-separated list of member IDs the bill is paid for, for example `1,2,3`. Each member ID may appear only once
 	 * @param float|null $amount Amount paid by the payer
 	 * @param string $repeat How the bill repeats, one of: n (never), d (daily), w (weekly), b (bi-weekly), s (semi-monthly), m (monthly), y (yearly)
 	 * @param string|null $paymentMode Legacy payment mode ID (single letter)
@@ -395,7 +395,7 @@ class PublicApiController extends OCSController {
 	 * @param string|null $date Date of the bill, format YYYY-MM-DD. Required if `timestamp` is not provided
 	 * @param string|null $what Description of the bill
 	 * @param int|null $payer Member ID of the payer
-	 * @param string|null $payedFor Comma-separated list of member IDs the bill is paid for, for example `1,2,3`
+	 * @param string|null $payedFor Comma-separated list of member IDs the bill is paid for, for example `1,2,3`. Each member ID may appear only once
 	 * @param float|null $amount Amount paid by the payer
 	 * @param string|null $repeat How the bill repeats, one of: n (never), d (daily), w (weekly), b (bi-weekly), s (semi-monthly), m (monthly), y (yearly)
 	 * @param string|null $paymentMode Legacy payment mode ID (single letter)
@@ -518,7 +518,7 @@ class PublicApiController extends OCSController {
 	 * @param string|null $date Date of the bill, format YYYY-MM-DD. Required if `timestamp` is not provided
 	 * @param string|null $what Description of the bill
 	 * @param int|null $payer Member ID of the payer
-	 * @param string|null $payedFor Comma-separated list of member IDs the bill is paid for, for example `1,2,3`
+	 * @param string|null $payedFor Comma-separated list of member IDs the bill is paid for, for example `1,2,3`. Each member ID may appear only once
 	 * @param float|null $amount Amount paid by the payer
 	 * @param string $repeat How the bill repeats, one of: n (never), d (daily), w (weekly), b (bi-weekly), s (semi-monthly), m (monthly), y (yearly)
 	 * @param string|null $paymentMode Legacy payment mode ID (single letter)

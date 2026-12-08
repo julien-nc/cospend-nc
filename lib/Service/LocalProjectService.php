@@ -1087,6 +1087,10 @@ class LocalProjectService implements IProjectService {
 				throw new CospendBasicException('payed_for is not valid', Http::STATUS_BAD_REQUEST);
 			}
 		}
+		// each member can only be listed once among the owers
+		if (count($owerIds) !== count(array_unique(array_map('intval', $owerIds)))) {
+			throw new CospendBasicException('payed_for must not contain the same member twice', Http::STATUS_BAD_REQUEST);
+		}
 		// payment mode
 		if (!is_null($paymentModeId)) {
 			// is the old_id set for this payment mode? if yes, use it for old 'paymentmode' column
@@ -2341,6 +2345,10 @@ class LocalProjectService implements IProjectService {
 					if ($this->getMemberById($projectId, (int)$owerId) === null) {
 						throw new CospendBasicException('', Http::STATUS_BAD_REQUEST, ['payed_for' => $this->l10n->t('Not a valid choice')]);
 					}
+				}
+				// each member can only be listed once among the owers
+				if (count($owerIds) !== count(array_unique(array_map('intval', $owerIds)))) {
+					throw new CospendBasicException('', Http::STATUS_BAD_REQUEST, ['payed_for' => $this->l10n->t('A member can only be listed once')]);
 				}
 			}
 		}

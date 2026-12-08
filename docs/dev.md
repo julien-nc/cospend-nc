@@ -52,6 +52,7 @@ OCS API Viewer Nextcloud app. On error, the reason is given in the OCS meta `mes
 
 When creating a bill, the required fields are `amount`, `payer`, `payedFor`, and a `date` (format `YYYY-MM-DD`)
 or a `timestamp` in seconds. `payedFor` is a comma-separated list of member IDs the bill is paid for.
+Each member ID may appear only once in `payedFor`.
 An empty `repeat` value (`""` or `null`) is accepted and means "never repeat".
 
 Here is a minimal example for a project accessed with a public share link, using a JSON body:

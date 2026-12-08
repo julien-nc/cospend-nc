@@ -14,6 +14,8 @@ use OCA\Cospend\Controller\ApiController;
 use OCA\Cospend\Controller\OldApiController;
 use OCA\Cospend\Controller\PublicApiController;
 use OCA\Cospend\Db\BillMapper;
+use OCA\Cospend\Db\BillOwer;
+use OCA\Cospend\Db\BillOwerMapper;
 use OCA\Cospend\Db\MemberMapper;
 use OCA\Cospend\Db\ProjectMapper;
 use OCA\Cospend\Db\Share;
@@ -2016,12 +2018,18 @@ class LocalProjectServiceTest extends TestCase {
 		$m2 = $this->localProjectService->createMember($projectId, 'member2')['id'];
 
 		try {
-			// payed_for is not deduplicated, so a member can be listed twice among
-			// the owers; the bill must still be charged for exactly its amount
-			$this->localProjectService->createBill(
-				$projectId, null, 'dup', $m1, $m1 . ',' . $m2 . ',' . $m2, 30.0, Application::FREQUENCY_NO,
+			// payed_for is not deduplicated on read and old data can contain duplicated
+			// ower rows; create one such legacy bill directly to keep it handled correctly
+			$billId = $this->localProjectService->createBill(
+				$projectId, null, 'dup', $m1, $m1 . ',' . $m2, 30.0, Application::FREQUENCY_NO,
 				'n', 0, 0, 0, null, time()
 			);
+			$c = (new Application())->getContainer();
+			$billOwerMapper = $c->get(BillOwerMapper::class);
+			$billOwer = new BillOwer();
+			$billOwer->setBillId($billId);
+			$billOwer->setMemberId($m2);
+			$billOwerMapper->insert($billOwer);
 			$balances = $this->localProjectService->getProjectSettlement($projectId)['balances'];
 			$this->assertEqualsWithDelta(20.0, $balances[$m1], 0.001);
 			$this->assertEqualsWithDelta(-20.0, $balances[$m2], 0.001);
@@ -2034,6 +2042,44 @@ class LocalProjectServiceTest extends TestCase {
 			}
 			$this->assertEqualsWithDelta(10.0, $spent[$m1], 0.001);
 			$this->assertEqualsWithDelta(20.0, $spent[$m2], 0.001);
+		} finally {
+			$this->localProjectService->deleteProject($projectId);
+		}
+	}
+
+	public function testCreateBillRejectsDuplicateOwers() {
+		$projectId = 'tdupow';
+		$this->localProjectService->createProject('tdupow', $projectId, null, 'test');
+		$m1 = $this->localProjectService->createMember($projectId, 'member1')['id'];
+		$m2 = $this->localProjectService->createMember($projectId, 'member2')['id'];
+
+		try {
+			$this->expectException(CospendBasicException::class);
+			$this->localProjectService->createBill(
+				$projectId, null, 'dup', $m1, $m1 . ',' . $m2 . ',' . $m2, 30.0, Application::FREQUENCY_NO,
+				'n', 0, 0, 0, null, time()
+			);
+		} finally {
+			$this->localProjectService->deleteProject($projectId);
+		}
+	}
+
+	public function testEditBillRejectsDuplicateOwers() {
+		$projectId = 'tdupow';
+		$this->localProjectService->createProject('tdupow', $projectId, null, 'test');
+		$m1 = $this->localProjectService->createMember($projectId, 'member1')['id'];
+		$m2 = $this->localProjectService->createMember($projectId, 'member2')['id'];
+
+		try {
+			$billId = $this->localProjectService->createBill(
+				$projectId, null, 'normal', $m1, $m1 . ',' . $m2, 30.0, Application::FREQUENCY_NO,
+				'n', 0, 0, 0, null, time()
+			);
+
+			$this->expectException(CospendBasicException::class);
+			$this->localProjectService->editBill(
+				$projectId, $billId, null, null, null, $m1 . ',' . $m2 . ',' . $m2, null, 'n'
+			);
 		} finally {
 			$this->localProjectService->deleteProject($projectId);
 		}

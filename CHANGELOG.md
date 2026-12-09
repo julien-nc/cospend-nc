@@ -4,6 +4,17 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](http://keepachangelog.com/)
 and this project adheres to [Semantic Versioning](http://semver.org/).
 
+## 4.6.1 – 2026-12-09
+
+### Changed
+
+- Fail on appstore and GitHub API errors in the release workflow @julien-nc
+
+### Fixed
+
+- Fix balances no longer summing to zero when a member was listed twice among a bill's owers (regression in 4.6.0): count the ower shares per row again, reject bill creation and edition requests listing the same member twice in `payed_for`, deduplicate the ower list when repeating bills and importing CSV projects, remove the duplicated bill ower rows left in existing databases with a chunked upgrade migration and stop the bill repetition cron from crashing on a bill that fails to be repeated (reported and analyzed by @AkshayRao27 [#432](https://github.com/julien-nc/cospend-nc/issues/432)) @julien-nc [#434](https://github.com/julien-nc/cospend-nc/pull/434)
+- Ignore bills referencing a deleted member when computing balances and statistics so they no longer emit an "Undefined array key" warning, create a phantom balance entry or a bogus settlement transaction towards the missing member @julien-nc [#434](https://github.com/julien-nc/cospend-nc/pull/434)
+
 ## 4.6.0 – 2026-12-07
 
 ### Added

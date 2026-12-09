@@ -652,9 +652,13 @@ class LocalProjectService implements IProjectService {
 			$amount = $bill['amount'];
 			$owers = $bill['owers'];
 
-			$membersNbBills[$payerId]++;
-			$membersFilteredBalance[$payerId] += $amount;
-			$membersPaid[$payerId] += $amount;
+			// a bill can reference a member row that was deleted
+			$payerIsMember = array_key_exists($payerId, $membersNbBills);
+			if ($payerIsMember) {
+				$membersNbBills[$payerId]++;
+				$membersFilteredBalance[$payerId] += $amount;
+				$membersPaid[$payerId] += $amount;
+			}
 
 			[$owerWeights, $nbOwerShares] = $this->getOwerShares($owers);
 			foreach ($owers as $ower) {
@@ -663,7 +667,9 @@ class LocalProjectService implements IProjectService {
 				$membersFilteredBalance[$owerId] -= $spent;
 				$membersSpent[$owerId] += $spent;
 				// membersPaidFor
-				$membersPaidFor[$payerId][$owerId] += $spent;
+				if ($payerIsMember) {
+					$membersPaidFor[$payerId][$owerId] += $spent;
+				}
 				$membersPaidFor['total'][$owerId] += $spent;
 			}
 		}
@@ -1736,7 +1742,10 @@ class LocalProjectService implements IProjectService {
 			$amount = $bill['amount'];
 			$owers = $bill['owers'];
 
-			$membersBalance[$payerId] += $amount;
+			// a bill can reference a member row that was deleted
+			if (array_key_exists($payerId, $membersBalance)) {
+				$membersBalance[$payerId] += $amount;
+			}
 
 			[$owerWeights, $nbOwerShares] = $this->getOwerShares($owers);
 			foreach ($owers as $ower) {

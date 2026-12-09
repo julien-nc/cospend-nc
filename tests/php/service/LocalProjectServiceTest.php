@@ -2116,6 +2116,34 @@ class LocalProjectServiceTest extends TestCase {
 		}
 	}
 
+	public function testBillWithMissingPayerIsIgnoredInBalance() {
+		$projectId = 'tdupow';
+		$this->localProjectService->createProject('tdupow', $projectId, null, 'test');
+		$m1 = $this->localProjectService->createMember($projectId, 'member1')['id'];
+		$m2 = $this->localProjectService->createMember($projectId, 'member2')['id'];
+
+		try {
+			$this->localProjectService->createBill(
+				$projectId, null, 'orphan', $m1, (string)$m2, 30.0, Application::FREQUENCY_NO,
+				'n', 0, 0, 0, null, time()
+			);
+			// remove the payer member row; the bill now references a missing member
+			$c = (new Application())->getContainer();
+			$memberMapper = $c->get(MemberMapper::class);
+			$memberMapper->delete($memberMapper->getMemberById($projectId, $m1));
+
+			$balances = $this->localProjectService->getProjectSettlement($projectId)['balances'];
+			$this->assertArrayNotHasKey($m1, $balances);
+			$this->assertEqualsWithDelta(-30.0, $balances[$m2], 0.001);
+
+			$stats = $this->localProjectService->getStatistics($projectId)['stats'];
+			$this->assertCount(1, $stats);
+			$this->assertEquals($m2, $stats[0]['member']['id']);
+		} finally {
+			$this->localProjectService->deleteProject($projectId);
+		}
+	}
+
 	public function testRepeatBillWithMissingPayerDoesNotCrashCron() {
 		$projectId = 'tdupow';
 		$this->localProjectService->createProject('tdupow', $projectId, null, 'test');

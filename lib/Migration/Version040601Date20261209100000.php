@@ -52,9 +52,12 @@ class Version040601Date20261209100000 extends SimpleMigrationStep {
 		}
 
 		$qbDelete = $this->connection->getQueryBuilder();
-		$qbDelete->delete('cospend_bill_owers')
-			->where($qbDelete->expr()->in('id', $qbDelete->createNamedParameter($idsToDelete, IQueryBuilder::PARAM_INT_ARRAY)));
-		$nbDeleted = $qbDelete->executeStatement();
+		$nbDeleted = 0;
+		foreach (array_chunk($idsToDelete, IQueryBuilder::MAX_IN_PARAMETERS) as $chunk) {
+			$qbDelete->delete('cospend_bill_owers')
+				->where($qbDelete->expr()->in('id', $qbDelete->createNamedParameter($chunk, IQueryBuilder::PARAM_INT_ARRAY)));
+			$nbDeleted += $qbDelete->executeStatement();
+		}
 
 		$output->info('Cospend bill owers cleanup: removed ' . $nbDeleted . ' duplicated ower row(s)');
 	}

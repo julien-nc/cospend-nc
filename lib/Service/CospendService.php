@@ -428,7 +428,7 @@ class CospendService {
 				$strippedOwer = trim($owerName);
 				$owerIds[] = $memberNameToId[$strippedOwer];
 			}
-			$owerIdsStr = implode(',', $owerIds);
+			$owerIdsStr = implode(',', array_unique($owerIds));
 			try {
 				$this->localProjectService->createBill(
 					$projectId, null, $bill['what'], $payerId,
@@ -658,7 +658,7 @@ class CospendService {
 						foreach ($bill['owers'] as $owerName) {
 							$owerIds[] = $memberNameToId[$owerName];
 						}
-						$owerIdsStr = implode(',', $owerIds);
+						$owerIdsStr = implode(',', array_unique($owerIds));
 						// category
 						$catId = null;
 						if (array_key_exists('category_name', $bill)

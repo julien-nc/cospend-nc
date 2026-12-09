@@ -14,6 +14,8 @@ use OCA\Cospend\Controller\ApiController;
 use OCA\Cospend\Controller\OldApiController;
 use OCA\Cospend\Controller\PublicApiController;
 use OCA\Cospend\Db\BillMapper;
+use OCA\Cospend\Db\BillOwer;
+use OCA\Cospend\Db\BillOwerMapper;
 use OCA\Cospend\Db\MemberMapper;
 use OCA\Cospend\Db\ProjectMapper;
 use OCA\Cospend\Db\Share;
@@ -151,6 +153,7 @@ class LocalProjectServiceTest extends TestCase {
 			'delforb',
 			'billleni',
 			'commentlen',
+			'tdupow',
 		];
 		foreach ($projIds as $projId) {
 			try {
@@ -2003,6 +2006,165 @@ class LocalProjectServiceTest extends TestCase {
 					$this->assertEqualsWithDelta(30.0, $stat['spent'], 0.001);
 				}
 			}
+		} finally {
+			$this->localProjectService->deleteProject($projectId);
+		}
+	}
+
+	public function testDuplicateOwerRows() {
+		$projectId = 'tdupow';
+		$this->localProjectService->createProject('tdupow', $projectId, null, 'test');
+		$m1 = $this->localProjectService->createMember($projectId, 'member1')['id'];
+		$m2 = $this->localProjectService->createMember($projectId, 'member2')['id'];
+
+		try {
+			// payed_for is not deduplicated on read and old data can contain duplicated
+			// ower rows; create one such legacy bill directly to keep it handled correctly
+			$billId = $this->localProjectService->createBill(
+				$projectId, null, 'dup', $m1, $m1 . ',' . $m2, 30.0, Application::FREQUENCY_NO,
+				'n', 0, 0, 0, null, time()
+			);
+			$c = (new Application())->getContainer();
+			$billOwerMapper = $c->get(BillOwerMapper::class);
+			$billOwer = new BillOwer();
+			$billOwer->setBillId($billId);
+			$billOwer->setMemberId($m2);
+			$billOwerMapper->insert($billOwer);
+			$balances = $this->localProjectService->getProjectSettlement($projectId)['balances'];
+			$this->assertEqualsWithDelta(20.0, $balances[$m1], 0.001);
+			$this->assertEqualsWithDelta(-20.0, $balances[$m2], 0.001);
+			$this->assertEqualsWithDelta(0.0, array_sum($balances), 0.001);
+
+			$stats = $this->localProjectService->getStatistics($projectId)['stats'];
+			$spent = [];
+			foreach ($stats as $stat) {
+				$spent[$stat['member']['id']] = $stat['spent'];
+			}
+			$this->assertEqualsWithDelta(10.0, $spent[$m1], 0.001);
+			$this->assertEqualsWithDelta(20.0, $spent[$m2], 0.001);
+		} finally {
+			$this->localProjectService->deleteProject($projectId);
+		}
+	}
+
+	public function testRepeatBillWithDuplicateOwerRows() {
+		$projectId = 'tdupow';
+		$this->localProjectService->createProject('tdupow', $projectId, null, 'test');
+		$m1 = $this->localProjectService->createMember($projectId, 'member1')['id'];
+		$m2 = $this->localProjectService->createMember($projectId, 'member2')['id'];
+
+		try {
+			// legacy data can contain duplicated ower rows; the bill must still repeat
+			$billId = $this->localProjectService->createBill(
+				$projectId, null, 'dup', $m1, $m1 . ',' . $m2, 30.0, Application::FREQUENCY_DAILY,
+				'd', 0, 0, 0, null, strtotime('yesterday')
+			);
+			$c = (new Application())->getContainer();
+			$billOwerMapper = $c->get(BillOwerMapper::class);
+			$billOwer = new BillOwer();
+			$billOwer->setBillId($billId);
+			$billOwer->setMemberId($m2);
+			$billOwerMapper->insert($billOwer);
+
+			$repeated = $this->localProjectService->cronRepeatBills($billId);
+			$this->assertCount(1, $repeated);
+			$bill = $this->billMapper->getBill($projectId, $repeated[0]['new_bill_id']);
+			$owerIds = array_map(static fn (array $ower) => $ower['id'], $bill['owers']);
+			$this->assertEquals([$m1, $m2], $owerIds);
+			$original = $this->billMapper->getBill($projectId, $billId);
+			$this->assertEquals(Application::FREQUENCY_NO, $original['repeat']);
+		} finally {
+			$this->localProjectService->deleteProject($projectId);
+		}
+	}
+
+	public function testCreateBillRejectsDuplicateOwers() {
+		$projectId = 'tdupow';
+		$this->localProjectService->createProject('tdupow', $projectId, null, 'test');
+		$m1 = $this->localProjectService->createMember($projectId, 'member1')['id'];
+		$m2 = $this->localProjectService->createMember($projectId, 'member2')['id'];
+
+		try {
+			$this->expectException(CospendBasicException::class);
+			$this->localProjectService->createBill(
+				$projectId, null, 'dup', $m1, $m1 . ',' . $m2 . ',' . $m2, 30.0, Application::FREQUENCY_NO,
+				'n', 0, 0, 0, null, time()
+			);
+		} finally {
+			$this->localProjectService->deleteProject($projectId);
+		}
+	}
+
+	public function testEditBillRejectsDuplicateOwers() {
+		$projectId = 'tdupow';
+		$this->localProjectService->createProject('tdupow', $projectId, null, 'test');
+		$m1 = $this->localProjectService->createMember($projectId, 'member1')['id'];
+		$m2 = $this->localProjectService->createMember($projectId, 'member2')['id'];
+
+		try {
+			$billId = $this->localProjectService->createBill(
+				$projectId, null, 'normal', $m1, $m1 . ',' . $m2, 30.0, Application::FREQUENCY_NO,
+				'n', 0, 0, 0, null, time()
+			);
+
+			$this->expectException(CospendBasicException::class);
+			$this->localProjectService->editBill(
+				$projectId, $billId, null, null, null, $m1 . ',' . $m2 . ',' . $m2, null, 'n'
+			);
+		} finally {
+			$this->localProjectService->deleteProject($projectId);
+		}
+	}
+
+	public function testBillWithMissingPayerIsIgnoredInBalance() {
+		$projectId = 'tdupow';
+		$this->localProjectService->createProject('tdupow', $projectId, null, 'test');
+		$m1 = $this->localProjectService->createMember($projectId, 'member1')['id'];
+		$m2 = $this->localProjectService->createMember($projectId, 'member2')['id'];
+
+		try {
+			$this->localProjectService->createBill(
+				$projectId, null, 'orphan', $m1, (string)$m2, 30.0, Application::FREQUENCY_NO,
+				'n', 0, 0, 0, null, time()
+			);
+			// remove the payer member row; the bill now references a missing member
+			$c = (new Application())->getContainer();
+			$memberMapper = $c->get(MemberMapper::class);
+			$memberMapper->delete($memberMapper->getMemberById($projectId, $m1));
+
+			$balances = $this->localProjectService->getProjectSettlement($projectId)['balances'];
+			$this->assertArrayNotHasKey($m1, $balances);
+			$this->assertEqualsWithDelta(-30.0, $balances[$m2], 0.001);
+
+			$stats = $this->localProjectService->getStatistics($projectId)['stats'];
+			$this->assertCount(1, $stats);
+			$this->assertEquals($m2, $stats[0]['member']['id']);
+		} finally {
+			$this->localProjectService->deleteProject($projectId);
+		}
+	}
+
+	public function testRepeatBillWithMissingPayerDoesNotCrashCron() {
+		$projectId = 'tdupow';
+		$this->localProjectService->createProject('tdupow', $projectId, null, 'test');
+		$m1 = $this->localProjectService->createMember($projectId, 'member1')['id'];
+		$m2 = $this->localProjectService->createMember($projectId, 'member2')['id'];
+
+		try {
+			$billId = $this->localProjectService->createBill(
+				$projectId, null, 'dup', $m1, $m1 . ',' . $m2, 30.0, Application::FREQUENCY_DAILY,
+				'd', 0, 0, 0, null, strtotime('yesterday')
+			);
+			// remove the payer member row; the bill references it and cannot be repeated
+			$c = (new Application())->getContainer();
+			$memberMapper = $c->get(MemberMapper::class);
+			$memberMapper->delete($memberMapper->getMemberById($projectId, $m1));
+
+			$repeated = $this->localProjectService->cronRepeatBills($billId);
+			$this->assertCount(0, $repeated);
+			// the original bill keeps its repeat flag, it can be repeated once fixed
+			$original = $this->billMapper->getBill($projectId, $billId);
+			$this->assertEquals(Application::FREQUENCY_DAILY, $original['repeat']);
 		} finally {
 			$this->localProjectService->deleteProject($projectId);
 		}

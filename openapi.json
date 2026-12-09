@@ -4645,7 +4645,7 @@
                                         "type": "string",
                                         "nullable": true,
                                         "default": null,
-                                        "description": "Comma-separated list of member IDs the bill is paid for, for example `1,2,3`"
+                                        "description": "Comma-separated list of member IDs the bill is paid for, for example `1,2,3`. Each member ID may appear only once"
                                     },
                                     "amount": {
                                         "type": "number",
@@ -5474,7 +5474,7 @@
                                         "type": "string",
                                         "nullable": true,
                                         "default": null,
-                                        "description": "Comma-separated list of member IDs the bill is paid for, for example `1,2,3`"
+                                        "description": "Comma-separated list of member IDs the bill is paid for, for example `1,2,3`. Each member ID may appear only once"
                                     },
                                     "amount": {
                                         "type": "number",
@@ -6182,7 +6182,7 @@
                                         "type": "string",
                                         "nullable": true,
                                         "default": null,
-                                        "description": "Comma-separated list of member IDs the bill is paid for, for example `1,2,3`"
+                                        "description": "Comma-separated list of member IDs the bill is paid for, for example `1,2,3`. Each member ID may appear only once"
                                     },
                                     "amount": {
                                         "type": "number",
@@ -7103,7 +7103,7 @@
                                         "type": "string",
                                         "nullable": true,
                                         "default": null,
-                                        "description": "Comma-separated list of member IDs the bill is paid for, for example `1,2,3`"
+                                        "description": "Comma-separated list of member IDs the bill is paid for, for example `1,2,3`. Each member ID may appear only once"
                                     },
                                     "amount": {
                                         "type": "number",
@@ -7782,7 +7782,7 @@
                                         "type": "string",
                                         "nullable": true,
                                         "default": null,
-                                        "description": "Comma-separated list of member IDs the bill is paid for, for example `1,2,3`"
+                                        "description": "Comma-separated list of member IDs the bill is paid for, for example `1,2,3`. Each member ID may appear only once"
                                     },
                                     "amount": {
                                         "type": "number",
@@ -8486,7 +8486,7 @@
                                         "type": "string",
                                         "nullable": true,
                                         "default": null,
-                                        "description": "Comma-separated list of member IDs the bill is paid for, for example `1,2,3`"
+                                        "description": "Comma-separated list of member IDs the bill is paid for, for example `1,2,3`. Each member ID may appear only once"
                                     },
                                     "amount": {
                                         "type": "number",

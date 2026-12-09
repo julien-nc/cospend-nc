@@ -2776,7 +2776,9 @@ class LocalProjectService implements IProjectService {
 				$targetDatetime->getTimestamp(), $bill['comment'], $bill['repeatfreq']
 			);
 		} catch (\Throwable $e) {
-			$newBillId = 0;
+			// the bill was not repeated, the original keeps its repeat flag;
+			// don't crash the whole repetition cron over a single bad bill
+			return null;
 		}
 
 		$billObj = $this->billMapper->find($newBillId);

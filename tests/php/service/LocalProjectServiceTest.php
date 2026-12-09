@@ -2116,6 +2116,32 @@ class LocalProjectServiceTest extends TestCase {
 		}
 	}
 
+	public function testRepeatBillWithMissingPayerDoesNotCrashCron() {
+		$projectId = 'tdupow';
+		$this->localProjectService->createProject('tdupow', $projectId, null, 'test');
+		$m1 = $this->localProjectService->createMember($projectId, 'member1')['id'];
+		$m2 = $this->localProjectService->createMember($projectId, 'member2')['id'];
+
+		try {
+			$billId = $this->localProjectService->createBill(
+				$projectId, null, 'dup', $m1, $m1 . ',' . $m2, 30.0, Application::FREQUENCY_DAILY,
+				'd', 0, 0, 0, null, strtotime('yesterday')
+			);
+			// remove the payer member row; the bill references it and cannot be repeated
+			$c = (new Application())->getContainer();
+			$memberMapper = $c->get(MemberMapper::class);
+			$memberMapper->delete($memberMapper->getMemberById($projectId, $m1));
+
+			$repeated = $this->localProjectService->cronRepeatBills($billId);
+			$this->assertCount(0, $repeated);
+			// the original bill keeps its repeat flag, it can be repeated once fixed
+			$original = $this->billMapper->getBill($projectId, $billId);
+			$this->assertEquals(Application::FREQUENCY_DAILY, $original['repeat']);
+		} finally {
+			$this->localProjectService->deleteProject($projectId);
+		}
+	}
+
 	public function testDeleteMember() {
 		$projectId = 'tdm';
 		$this->createAndPopulateProject($projectId);

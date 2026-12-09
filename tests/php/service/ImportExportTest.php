@@ -26,6 +26,7 @@ class ImportExportTest extends TestCase {
 
 	private const PROJECT_ID = 'roundtrip';
 	private const EXPORT_PATH = '/Cospend/roundtrip.csv';
+	private const LEGACY_EXPORT_PATH = '/Cospend/legacydupow.csv';
 
 	private LocalProjectService $localProjectService;
 	private ApiController $apiController;
@@ -334,18 +335,52 @@ class ImportExportTest extends TestCase {
 		);
 	}
 
+	public function testImportCsvWithDuplicatedOwers(): void {
+		// a project exported before duplicate owers were rejected contains
+		// the same member twice in the owers column and must still import
+		$csv = "name,weight,active,color\n"
+			. '"Alice",1,1,"#112233"' . "\n"
+			. '"Bob",1,1,"#445566"' . "\n"
+			. "\n"
+			. "what,amount,date,timestamp,payer_name,payer_weight,payer_active,owers,repeat,repeatfreq,repeatallactive,repeatuntil,categoryid,paymentmode,paymentmodeid,comment,deleted\n"
+			. '"Legacy",30,2024-01-15,1705276800,"Alice",1,1,"Alice,Bob,Bob",n,1,0,,,n,0,"",0' . "\n";
+		$userFolder = $this->rootFolder->getUserFolder('test');
+		if (!$userFolder->nodeExists('/Cospend')) {
+			$userFolder->newFolder('/Cospend');
+		}
+		$file = $userFolder->newFile(self::LEGACY_EXPORT_PATH);
+		$handle = $file->fopen('w');
+		fwrite($handle, $csv);
+		fclose($handle);
+
+		$importResponse = $this->apiController->importCsvProject(self::LEGACY_EXPORT_PATH);
+		$this->assertSame(Http::STATUS_OK, $importResponse->getStatus());
+		$importedProjectInfo = $importResponse->getData();
+		$this->assertSame('legacydupow', $importedProjectInfo['id']);
+
+		$bills = $this->localProjectService->getBills($importedProjectInfo['id'])['bills'];
+		$this->assertCount(1, $bills);
+		$owerNames = array_map(static fn (array $ower) => $ower['name'], $bills[0]['owers']);
+		$this->assertSame(['Alice', 'Bob'], $owerNames);
+	}
+
 	private function deleteTestArtifacts(): void {
-		for ($suffix = 0; $suffix <= 5; $suffix++) {
-			$projectId = $suffix === 0 ? self::PROJECT_ID : self::PROJECT_ID . '-' . $suffix;
-			try {
-				$this->localProjectService->deleteProject($projectId);
-			} catch (\Throwable) {
+		foreach ([self::PROJECT_ID, 'legacydupow'] as $baseId) {
+			for ($suffix = 0; $suffix <= 5; $suffix++) {
+				$projectId = $suffix === 0 ? $baseId : $baseId . '-' . $suffix;
+				try {
+					$this->localProjectService->deleteProject($projectId);
+				} catch (\Throwable) {
+				}
 			}
 		}
 
 		$userFolder = $this->rootFolder->getUserFolder('test');
 		if ($userFolder->nodeExists(self::EXPORT_PATH)) {
 			$userFolder->get(self::EXPORT_PATH)->delete();
+		}
+		if ($userFolder->nodeExists(self::LEGACY_EXPORT_PATH)) {
+			$userFolder->get(self::LEGACY_EXPORT_PATH)->delete();
 		}
 	}
 

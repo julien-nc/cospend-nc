@@ -2743,7 +2743,7 @@ class LocalProjectService implements IProjectService {
 				}
 			}
 		}
-		$owerIdsStr = implode(',', $owerIds);
+		$owerIdsStr = implode(',', array_unique($owerIds));
 		// if all owers are disabled, don't try to repeat the bill and remove repeat flag
 		if (count($owerIds) === 0) {
 			$this->editBill(

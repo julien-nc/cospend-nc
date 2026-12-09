@@ -2047,6 +2047,37 @@ class LocalProjectServiceTest extends TestCase {
 		}
 	}
 
+	public function testRepeatBillWithDuplicateOwerRows() {
+		$projectId = 'tdupow';
+		$this->localProjectService->createProject('tdupow', $projectId, null, 'test');
+		$m1 = $this->localProjectService->createMember($projectId, 'member1')['id'];
+		$m2 = $this->localProjectService->createMember($projectId, 'member2')['id'];
+
+		try {
+			// legacy data can contain duplicated ower rows; the bill must still repeat
+			$billId = $this->localProjectService->createBill(
+				$projectId, null, 'dup', $m1, $m1 . ',' . $m2, 30.0, Application::FREQUENCY_DAILY,
+				'd', 0, 0, 0, null, strtotime('yesterday')
+			);
+			$c = (new Application())->getContainer();
+			$billOwerMapper = $c->get(BillOwerMapper::class);
+			$billOwer = new BillOwer();
+			$billOwer->setBillId($billId);
+			$billOwer->setMemberId($m2);
+			$billOwerMapper->insert($billOwer);
+
+			$repeated = $this->localProjectService->cronRepeatBills($billId);
+			$this->assertCount(1, $repeated);
+			$bill = $this->billMapper->getBill($projectId, $repeated[0]['new_bill_id']);
+			$owerIds = array_map(static fn (array $ower) => $ower['id'], $bill['owers']);
+			$this->assertEquals([$m1, $m2], $owerIds);
+			$original = $this->billMapper->getBill($projectId, $billId);
+			$this->assertEquals(Application::FREQUENCY_NO, $original['repeat']);
+		} finally {
+			$this->localProjectService->deleteProject($projectId);
+		}
+	}
+
 	public function testCreateBillRejectsDuplicateOwers() {
 		$projectId = 'tdupow';
 		$this->localProjectService->createProject('tdupow', $projectId, null, 'test');

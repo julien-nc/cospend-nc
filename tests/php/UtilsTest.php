@@ -33,6 +33,19 @@ class UtilsTest extends TestCase {
 			],
 			Utils::hexToRgb('#d5940e')
 		);
+		$this->assertSame(['r' => 213, 'g' => 148, 'b' => 14], Utils::hexToRgb('D5940E'));
+		$this->assertSame(['r' => 170, 'g' => 187, 'b' => 204], Utils::hexToRgb('#abc'));
+		$this->assertSame(['r' => 255, 'g' => 0, 'b' => 0], Utils::hexToRgb('f00'));
+	}
+
+	public function testHexToRgbInvalid(): void {
+		foreach (['', '#', '#ff00', '#ff00000', '#zzzzzz', '##ff0000', "#ff0000\n", ' #ff0000'] as $color) {
+			$this->assertFalse(Utils::isHexColor($color), $color);
+			$this->assertNull(Utils::hexToRgb($color), $color);
+		}
+		foreach (['abc', '#abc', 'aabbcc', '#AABBCC'] as $color) {
+			$this->assertTrue(Utils::isHexColor($color), $color);
+		}
 	}
 
 	/**

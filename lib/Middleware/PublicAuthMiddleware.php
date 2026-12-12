@@ -16,6 +16,7 @@ use OCA\Cospend\Db\Invitation;
 use OCA\Cospend\Db\Share;
 use OCA\Cospend\Db\ShareMapper;
 use OCA\Cospend\Exception\CospendPublicAuthNotValidException;
+use OCA\Cospend\Service\SharePasswordService;
 use OCP\AppFramework\Controller;
 use OCP\AppFramework\Db\DoesNotExistException;
 use OCP\AppFramework\Http;
@@ -36,6 +37,7 @@ class PublicAuthMiddleware extends Middleware {
 		private IL10N $l,
 		private LoggerInterface $logger,
 		private IConfig $config,
+		private SharePasswordService $sharePasswordService,
 	) {
 	}
 
@@ -64,7 +66,7 @@ class PublicAuthMiddleware extends Middleware {
 					'federation share not accepted'
 				);
 			}
-			if ($share->getType() === Share::TYPE_PUBLIC_LINK && $share->getPassword() !== null && ($paramPassword === null || !hash_equals($share->getPassword(), $paramPassword))) {
+			if ($share->getType() === Share::TYPE_PUBLIC_LINK && !$this->sharePasswordService->verify($share, $paramPassword)) {
 				throw new CospendPublicAuthNotValidException(
 					$this->l->t('Project password is invalid'), Http::STATUS_UNAUTHORIZED,
 					'invalid link password'

@@ -23,6 +23,7 @@ use OCA\Cospend\Middleware\PublicAuthMiddleware;
 use OCA\Cospend\Middleware\UserPermissionMiddleware;
 use OCA\Cospend\Service\CospendService;
 use OCA\Cospend\Service\LocalProjectService;
+use OCA\Cospend\Service\SharePasswordService;
 use OCA\Cospend\Service\UserService;
 use OCP\Activity\IManager;
 use OCP\AppFramework\Http;
@@ -174,6 +175,7 @@ class MiddlewaresTest extends TestCase {
 			$l10n,
 			Server::get(LoggerInterface::class),
 			Server::get(IConfig::class),
+			Server::get(SharePasswordService::class),
 		);
 	}
 
@@ -424,6 +426,7 @@ class MiddlewaresTest extends TestCase {
 			$l10n,
 			Server::get(LoggerInterface::class),
 			$config,
+			Server::get(SharePasswordService::class),
 		);
 
 		$exception = null;

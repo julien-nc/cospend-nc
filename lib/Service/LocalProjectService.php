@@ -94,6 +94,7 @@ class LocalProjectService implements IProjectService {
 		private IDBConnection $db,
 		private ISecureRandom $secureRandom,
 		private IUserSession $userSession,
+		private SharePasswordService $sharePasswordService,
 	) {
 		$this->defaultCategories = [
 			[
@@ -3390,7 +3391,7 @@ class LocalProjectService implements IProjectService {
 		$share->setType(Share::TYPE_PUBLIC_LINK);
 		$share->setAccessLevel($accessLevel);
 		$share->setLabel($label);
-		$share->setPassword($password);
+		$share->setPassword($password === null ? null : $this->sharePasswordService->hash($password));
 		$insertedShare = $this->shareMapper->insert($share);
 
 		//// activity
@@ -3486,7 +3487,7 @@ class LocalProjectService implements IProjectService {
 			$share->setLabel($label === '' ? null : $label);
 		}
 		if ($password !== null) {
-			$share->setPassword($password === '' ? null : $password);
+			$share->setPassword($password === '' ? null : $this->sharePasswordService->hash($password));
 		}
 		$this->shareMapper->update($share);
 		return ['success' => true];

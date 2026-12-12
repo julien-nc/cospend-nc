@@ -393,7 +393,7 @@ class MiddlewaresTest extends TestCase {
 		}
 	}
 
-	public function testPublicAuthThrottleMetadataDoesNotContainPassword(): void {
+	public function testPublicAuthThrottleMetadataDoesNotContainCredentials(): void {
 		$projectId = 'throttle-meta-proj';
 		$resp = $this->apiController->createProject($projectId, 'ThrottleMeta');
 		$this->assertEquals(Http::STATUS_OK, $resp->getStatus());
@@ -442,6 +442,10 @@ class MiddlewaresTest extends TestCase {
 		$this->assertArrayNotHasKey('password', $metadata);
 		$this->assertNotContains($wrongPassword, $metadata);
 		$this->assertStringNotContainsString($wrongPassword, json_encode($metadata, JSON_THROW_ON_ERROR));
+		// the token of the share is valid here, it must not be stored either
+		$this->assertArrayNotHasKey('token', $metadata);
+		$this->assertStringNotContainsString($shareToken, json_encode($metadata, JSON_THROW_ON_ERROR));
+		$this->assertFalse(property_exists($exception, 'token'));
 		$this->assertSame('invalid link password', $metadata['reason']);
 	}
 

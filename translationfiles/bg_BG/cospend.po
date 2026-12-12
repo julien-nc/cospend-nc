@@ -3,7 +3,7 @@ msgstr ""
 "Project-Id-Version: moneybuster\n"
 "Report-Msgid-Bugs-To: translations\\@example.com\n"
 "POT-Creation-Date: 2026-12-07 22:27+0100\n"
-"PO-Revision-Date: 2026-12-07 21:28\n"
+"PO-Revision-Date: 2026-12-12 13:36\n"
 "Last-Translator: \n"
 "Language-Team: Bulgarian\n"
 "Language: bg_BG\n"
@@ -1460,7 +1460,7 @@ msgstr "Избор на метод на плащане"
 #. TRANSLATORS src/BillList.vue:131
 #: /home/julien/html/dev/server/apps-extra/cospend/specialVueFakeDummyForL10nScript.js:3744
 msgid "Member (who paid or for whom the bill was payed)"
-msgstr ""
+msgstr "Потребител (който е платил или за когото е платена сметката)"
 
 #. TRANSLATORS src/BillList.vue:132
 #. TRANSLATORS src/components/statistics/StatisticsContentDetails.vue:355
@@ -3018,7 +3018,7 @@ msgstr ""
 #. TRANSLATORS src/demoPlugin/components/DemoLateView.vue:20
 #: /home/julien/html/dev/server/apps-extra/cospend/specialVueFakeDummyForL10nScript.js:10380
 msgid "Increase the nav item counter"
-msgstr ""
+msgstr "Увеличаване на брояча на елементите за навигация"
 
 #. TRANSLATORS src/demoPlugin/components/DemoMainListView.vue:8
 #: /home/julien/html/dev/server/apps-extra/cospend/specialVueFakeDummyForL10nScript.js:10422

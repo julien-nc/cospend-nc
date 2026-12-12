@@ -39,7 +39,7 @@ import NcFormBox from '@nextcloud/vue/components/NcFormBox'
 import { loadState } from '@nextcloud/initial-state'
 import { generateUrl } from '@nextcloud/router'
 import axios from '@nextcloud/axios'
-import { showError } from '@nextcloud/dialogs'
+import { showError } from '../toast.js'
 
 export default {
 	name: 'AdminSettings',

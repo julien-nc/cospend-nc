@@ -595,13 +595,7 @@ import { getEntryPoints, snapshot } from './plugin/registry.js'
 import { emit, subscribe, unsubscribe } from '@nextcloud/event-bus'
 import { generateUrl } from '@nextcloud/router'
 import { getCurrentUser } from '@nextcloud/auth'
-import {
-	showSuccess,
-	showError,
-	getFilePickerBuilder,
-	FilePickerType,
-} from '@nextcloud/dialogs'
-import moment from '@nextcloud/moment'
+import { showSuccess, showError } from './toast.js'
 import {
 	delay,
 	getCategory,
@@ -609,7 +603,7 @@ import {
 	strcmp,
 	evalAlgebricFormula,
 } from './utils.js'
-import { formatDate, formatUnixDate, getPickerDateFormat } from './utils/dateFormat.js'
+import { formatDate, formatUnixDate, formatDateIso, getPickerDateFormat, parseDateOnly } from './utils/dateFormat.js'
 import * as network from './network.js'
 import * as constants from './constants.js'
 
@@ -945,11 +939,8 @@ export default {
 			const whatFormatted = paymentmodeChar + categoryChar + this.myBill.what.replace(/https?:\/\/[^\s]+/gi, '')
 			return t('cospend', 'Bill : {what}', { what: whatFormatted }, undefined, { escape: false })
 		},
-		billDateMoment() {
-			return moment.unix(this.myBill.timestamp)
-		},
 		billDateObject() {
-			return this.billDateMoment.toDate()
+			return new Date(this.myBill.timestamp * 1000)
 		},
 		// NcDateTimePicker format, following the user's date format setting
 		datePickerFormat() {
@@ -973,7 +964,7 @@ export default {
 				return this.billDateObject
 			},
 			set(value) {
-				const ts = moment(value).unix()
+				const ts = Math.floor(value.getTime() / 1000)
 				if (!isNaN(ts)) {
 					this.myBill.timestamp = ts
 					this.onBillEdited(null, false)
@@ -983,15 +974,14 @@ export default {
 		billStringRepeatUntil: {
 			get() {
 				return this.myBill.repeatuntil
-					? moment(this.myBill.repeatuntil).toDate()
+					? parseDateOnly(this.myBill.repeatuntil)
 					: null
 			},
 			set(value) {
 				if (value === null) {
 					this.myBill.repeatuntil = ''
 				} else {
-					const mom = moment(value)
-					this.myBill.repeatuntil = mom.format('YYYY-MM-DD')
+					this.myBill.repeatuntil = formatDateIso(value)
 				}
 				this.onBillEdited(null, false)
 			},
@@ -1228,7 +1218,7 @@ export default {
 			return applied
 		},
 		isRepeatUntilDateDisabled(date) {
-			return moment(date).isBefore(this.billDateMoment)
+			return date.getTime() < this.billDateObject.getTime()
 		},
 		memberSelected(selected) {
 			if (selected) {
@@ -1807,7 +1797,8 @@ export default {
 		onIgnoreWeightsChange(checked) {
 			this.owerCustomShareAmount = this.getOwersCustomShareAmount()
 		},
-		onGeneratePubLinkClick() {
+		async onGeneratePubLinkClick() {
+			const { getFilePickerBuilder, FilePickerType } = await import('@nextcloud/dialogs')
 			const picker = getFilePickerBuilder(t('cospend', 'Choose file'))
 				.setMultiSelect(false)
 				.setType(FilePickerType.Choose)

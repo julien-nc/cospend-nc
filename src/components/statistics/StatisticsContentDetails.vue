@@ -459,7 +459,6 @@ import MonthlyCatOrPm from './MonthlyCatOrPm.vue'
 import PieChartJs from '../chart.js/PieChartJs.vue'
 import BarChartJs from '../chart.js/BarChartJs.vue'
 
-import moment from '@nextcloud/moment'
 import { getCategory, getPaymentMode, getSmartMemberName, strcmp } from '../../utils.js'
 import { getPickerDateFormat } from '../../utils/dateFormat.js'
 import * as network from '../../network.js'
@@ -1248,8 +1247,8 @@ export default {
 			this.loadingStats = true
 			const dateMin = this.dateMin
 			const dateMax = this.dateMax
-			const tsMin = (dateMin !== null) ? moment(dateMin).unix() : null
-			const tsMax = (dateMax !== null) ? moment(dateMax).unix() + (24 * 60 * 60) - 1 : null
+			const tsMin = (dateMin !== null) ? Math.floor(dateMin.getTime() / 1000) : null
+			const tsMax = (dateMax !== null) ? Math.floor(dateMax.getTime() / 1000) + (24 * 60 * 60) - 1 : null
 			const paymentModeId = this.selectedFilterPm.id
 			const categoryId = this.selectedFilterCategory.id
 			const amountMin = this.$refs.amountMinFilter.value || null
@@ -1289,8 +1288,8 @@ export default {
 			this.exporting = true
 			const dateMin = this.dateMin
 			const dateMax = this.dateMax
-			const tsMin = (dateMin !== null) ? moment(dateMin).unix() : null
-			const tsMax = (dateMax !== null) ? moment(dateMax).unix() + (24 * 60 * 60) - 1 : null
+			const tsMin = (dateMin !== null) ? Math.floor(dateMin.getTime() / 1000) : null
+			const tsMax = (dateMax !== null) ? Math.floor(dateMax.getTime() / 1000) + (24 * 60 * 60) - 1 : null
 			const paymentModeId = this.selectedFilterPm.id
 			const category = this.selectedFilterCategory.id
 			const amountMin = this.$refs.amountMinFilter.value

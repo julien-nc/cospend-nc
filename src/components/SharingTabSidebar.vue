@@ -411,7 +411,7 @@ import { generateUrl, generateOcsUrl } from '@nextcloud/router'
 import {
 	showSuccess,
 	showError,
-} from '@nextcloud/dialogs'
+} from '../toast.js'
 import * as constants from '../constants.js'
 import * as network from '../network.js'
 import axios from '@nextcloud/axios'

@@ -28,7 +28,7 @@ import NcListItem from '@nextcloud/vue/components/NcListItem'
 import NcEmptyContent from '@nextcloud/vue/components/NcEmptyContent'
 
 import * as network from '../network.js'
-import { showError, showSuccess } from '@nextcloud/dialogs'
+import { showError, showSuccess } from '../toast.js'
 import { emit } from '@nextcloud/event-bus'
 
 export default {

@@ -32,7 +32,6 @@ import CospendIcon from '../components/icons/CospendIcon.vue'
 import axios from '@nextcloud/axios'
 import { generateUrl, generateOcsUrl } from '@nextcloud/router'
 import { getCurrentUser } from '@nextcloud/auth'
-import moment from '@nextcloud/moment'
 
 import NcDashboardWidget from '@nextcloud/vue/components/NcDashboardWidget'
 import NcEmptyContent from '@nextcloud/vue/components/NcEmptyContent'
@@ -81,13 +80,6 @@ export default {
 					subText: this.getSubline(a),
 				}
 			})
-		},
-		lastDate() {
-			const nbItems = this.activities.length
-			return (nbItems > 0) ? this.activities[0].datetime : null
-		},
-		lastMoment() {
-			return moment(this.lastDate)
 		},
 		lastActivityId() {
 			const nbItems = this.activities.length

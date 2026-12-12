@@ -33,7 +33,7 @@
 <script>
 import NcButton from '@nextcloud/vue/components/NcButton'
 import { emit } from '@nextcloud/event-bus'
-import { showSuccess, showError } from '@nextcloud/dialogs'
+import { showSuccess, showError } from '../../toast.js'
 import DemoContextInspector from './DemoContextInspector.vue'
 import { formatBalance } from '../utils.js'
 

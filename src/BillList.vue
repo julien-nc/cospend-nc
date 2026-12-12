@@ -343,7 +343,7 @@ import PluginIcon from './plugin/PluginIcon.vue'
 import { getEntryPoints } from './plugin/registry.js'
 
 import InfiniteLoading from '@codog/vue3-infinite-loading'
-import { showSuccess, showError } from '@nextcloud/dialogs'
+import { showSuccess, showError } from './toast.js'
 import { emit } from '@nextcloud/event-bus'
 import debounce from 'debounce'
 import * as network from './network.js'

@@ -198,13 +198,13 @@ import isMobile from './mixins/isMobile.js'
 import { generateUrl } from '@nextcloud/router'
 import { getCurrentUser } from '@nextcloud/auth'
 import { subscribe, unsubscribe, emit } from '@nextcloud/event-bus'
-import moment from '@nextcloud/moment'
+import { formatDateIso, nowUnix } from './utils/dateFormat.js'
 import {
 	showSuccess,
 	showError,
 	showWarning,
 	showInfo,
-} from '@nextcloud/dialogs'
+} from './toast.js'
 import { defineAsyncComponent } from 'vue'
 
 import * as network from './network.js'
@@ -802,7 +802,7 @@ export default {
 			const req = {
 				what: billData.what ?? '',
 				comment: billData.comment ?? '',
-				timestamp: billData.timestamp ?? moment().unix(),
+				timestamp: billData.timestamp ?? nowUnix(),
 				payer: billData.payer_id,
 				payedFor: (Array.isArray(billData.owerIds) ? billData.owerIds : []).join(','),
 				amount: billData.amount ?? 0,
@@ -1222,8 +1222,7 @@ export default {
 		},
 		onExportClicked(projectId) {
 			const projectName = this.projects[projectId].name
-			const timeStamp = Math.floor(Date.now())
-			const dateStr = moment(timeStamp).format('YYYY-MM-DD')
+			const dateStr = formatDateIso(new Date())
 			const filename = projectId + '_' + dateStr + '.csv'
 			network.exportProject(filename, projectId, projectName)
 		},
@@ -1381,7 +1380,7 @@ export default {
 							...bill,
 							id: 0,
 							// Use today's date for duplicated bills
-							timestamp: moment().unix(),
+							timestamp: nowUnix(),
 						}
 					} else {
 						const payerId = this.defaultPayerId
@@ -1395,8 +1394,7 @@ export default {
 						this.currentBill = {
 							id: 0,
 							what: '',
-							// timestamp: moment().hour(0).minute(0).second(0).unix(),
-							timestamp: moment().unix(),
+							timestamp: nowUnix(),
 							amount: 0.0,
 							payer_id: payerId,
 							repeat: 'n',
@@ -1420,7 +1418,7 @@ export default {
 							...bill,
 							id: 0,
 							// Use today's date for duplicated bills
-							timestamp: moment().unix(),
+							timestamp: nowUnix(),
 						})
 					}
 				}

@@ -264,11 +264,11 @@ import NcDialog from '@nextcloud/vue/components/NcDialog'
 
 import MemberAvatar from './components/avatar/MemberAvatar.vue'
 
-import { showSuccess, showError } from '@nextcloud/dialogs'
-import moment from '@nextcloud/moment'
+import { showSuccess, showError } from './toast.js'
 import { getCurrentUser } from '@nextcloud/auth'
+import { getFirstDay } from '@nextcloud/l10n'
 import { getSmartMemberName } from './utils.js'
-import { formatDate, getPickerDateFormat } from './utils/dateFormat.js'
+import { formatDate, getPickerDateFormat, nowUnix } from './utils/dateFormat.js'
 import * as constants from './constants.js'
 import * as network from './network.js'
 import { VTable, VTh } from './smart-table-components.js'
@@ -349,7 +349,7 @@ export default {
 		},
 		maxTs() {
 			return this.maxDate
-				? moment(this.maxDate).unix()
+				? Math.floor(this.maxDate.getTime() / 1000)
 				: null
 		},
 		formattedMaxDate() {
@@ -476,32 +476,28 @@ export default {
 			showSuccess(t('cospend', 'Project settlement exported in {path}', { path: response.path }))
 		},
 		onDayBeginningClicked() {
-			const begin = moment()
-				.millisecond(0)
-				.second(0)
-				.minute(0)
-				.hour(0)
-			this.maxDate = begin.toDate()
+			const begin = new Date()
+			begin.setHours(0, 0, 0, 0)
+			this.maxDate = begin
 			this.getSettlement(this.centeredOn)
 		},
 		onWeekBeginningClicked() {
-			const begin = moment()
-				.millisecond(0)
-				.second(0)
-				.minute(0)
-				.hour(0)
-				.day(1)
-			this.maxDate = begin.toDate()
+			const begin = new Date()
+			begin.setHours(0, 0, 0, 0)
+			// move to the first day of the current week, following the user's
+			// locale like moment's day() setter did
+			const firstDay = getFirstDay()
+			const targetPos = ((1 - firstDay + 7) % 7) + 1
+			const currentPos = ((begin.getDay() - firstDay + 7) % 7) + 1
+			begin.setDate(begin.getDate() + (targetPos - currentPos))
+			this.maxDate = begin
 			this.getSettlement(this.centeredOn)
 		},
 		onMonthBeginningClicked() {
-			const begin = moment()
-				.millisecond(0)
-				.second(0)
-				.minute(0)
-				.hour(0)
-				.date(1)
-			this.maxDate = begin.toDate()
+			const begin = new Date()
+			begin.setHours(0, 0, 0, 0)
+			begin.setDate(1)
+			this.maxDate = begin
 			this.getSettlement(this.centeredOn)
 		},
 		// individual reimbursement
@@ -513,7 +509,7 @@ export default {
 		createIndividual() {
 			const req = {
 				what: t('cospend', 'Reimbursement'),
-				timestamp: moment().unix(),
+				timestamp: nowUnix(),
 				payer: this.individualPayerId,
 				payedFor: '' + this.individualReceiverId,
 				amount: -this.members[this.individualPayerId].balance,

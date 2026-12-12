@@ -200,7 +200,7 @@ import { emit } from '@nextcloud/event-bus'
 import * as constants from '../constants.js'
 import { Timer, getSortedMembers } from '../utils.js'
 import * as network from '../network.js'
-import { showSuccess, showError, showWarning } from '@nextcloud/dialogs'
+import { showSuccess, showError, showWarning } from '../toast.js'
 
 export default {
 	name: 'AppNavigationProjectItem',

@@ -33,10 +33,9 @@ import { NcRichText } from '@nextcloud/vue/components/NcRichText'
 
 import ActivityHighlight from './ActivityHighlight.vue'
 
-import moment from '@nextcloud/moment'
+import { formatDate, formatRelativeTime } from '../utils/dateFormat.js'
 import { emit } from '@nextcloud/event-bus'
 import { generateUrl } from '@nextcloud/router'
-import { formatDate } from '../utils/dateFormat.js'
 
 const start = window.location.protocol + '//' + window.location.host
 	+ (window.location.port
@@ -71,7 +70,7 @@ export default {
 			return false
 		},
 		relativeTime() {
-			return moment(this.activity.datetime).fromNow()
+			return formatRelativeTime(this.activity.datetime)
 		},
 		formattedTime() {
 			return formatDate(this.activity.datetime, true)

@@ -9,7 +9,7 @@ import axios from '@nextcloud/axios'
 import {
 	showSuccess,
 	showError,
-} from '@nextcloud/dialogs'
+} from './toast.js'
 
 export function saveOptionValues(optionValues) {
 	if (!OCA.Cospend.state.pageIsPublic) {

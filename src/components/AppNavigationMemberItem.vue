@@ -16,7 +16,7 @@
 		@update:name="onRename"
 		@click="onClick">
 		<template #icon>
-			<NcColorPicker v-if="maintenerAccess"
+			<NcColorPickerAsync v-if="maintenerAccess"
 				class="app-navigation-entry-bullet-wrapper memberColorPicker"
 				:model-value="`#${member.color}`"
 				@submit="updateColor">
@@ -28,7 +28,7 @@
 						:size="24"
 						:force-is-no-user="project.federated" />
 				</template>
-			</NcColorPicker>
+			</NcColorPickerAsync>
 			<MemberAvatar v-else
 				:member="member"
 				:size="24"
@@ -136,13 +136,18 @@ import DeleteIcon from 'vue-material-design-icons/Delete.vue'
 import UndoIcon from 'vue-material-design-icons/Undo.vue'
 import WeightIcon from 'vue-material-design-icons/Weight.vue'
 
+import { defineAsyncComponent } from 'vue'
+
 import NcActionButton from '@nextcloud/vue/components/NcActionButton'
 import NcAppNavigationItem from '@nextcloud/vue/components/NcAppNavigationItem'
 import NcActionInput from '@nextcloud/vue/components/NcActionInput'
 import NcActionRadio from '@nextcloud/vue/components/NcActionRadio'
 import NcActionSeparator from '@nextcloud/vue/components/NcActionSeparator'
-import NcColorPicker from '@nextcloud/vue/components/NcColorPicker'
 import NcCounterBubble from '@nextcloud/vue/components/NcCounterBubble'
+
+// NcColorPicker pulls its whole color library along, keep it out of the
+// initial bundle: it is only used when the user opens the member menu
+const NcColorPickerAsync = defineAsyncComponent(() => import('@nextcloud/vue/components/NcColorPicker'))
 
 import MemberAvatar from './avatar/MemberAvatar.vue'
 import PluginIcon from '../plugin/PluginIcon.vue'
@@ -154,7 +159,7 @@ import { emit } from '@nextcloud/event-bus'
 import * as constants from '../constants.js'
 import * as network from '../network.js'
 import { getSmartMemberName } from '../utils.js'
-import { showError } from '@nextcloud/dialogs'
+import { showError } from '../toast.js'
 import debounce from 'debounce'
 
 export default {
@@ -167,7 +172,7 @@ export default {
 		NcActionRadio,
 		NcActionSeparator,
 		NcActionInput,
-		NcColorPicker,
+		NcColorPickerAsync,
 		NcCounterBubble,
 		WeightIcon,
 		PaletteIcon,

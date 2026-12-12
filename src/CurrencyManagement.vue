@@ -129,7 +129,7 @@ import ProjectCurrency from './components/ProjectCurrency.vue'
 import {
 	showSuccess,
 	showError,
-} from '@nextcloud/dialogs'
+} from './toast.js'
 
 import * as constants from './constants.js'
 import * as network from './network.js'

@@ -195,7 +195,7 @@ import { emit } from '@nextcloud/event-bus'
 import { generateOcsUrl } from '@nextcloud/router'
 import axios from '@nextcloud/axios'
 import { getCurrentUser } from '@nextcloud/auth'
-import { showError } from '@nextcloud/dialogs'
+import { showError } from '../toast.js'
 import * as constants from '../constants.js'
 import { getSortedMembers } from '../utils.js'
 

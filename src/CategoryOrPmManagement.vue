@@ -155,7 +155,7 @@ import CategoryOrPm from './components/CategoryOrPm.vue'
 import {
 	showSuccess,
 	showError,
-} from '@nextcloud/dialogs'
+} from './toast.js'
 
 import { Container, Draggable } from 'vue3-smooth-dnd'
 

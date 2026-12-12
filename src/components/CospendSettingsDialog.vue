@@ -209,7 +209,7 @@ import NcFormBoxSwitch from '@nextcloud/vue/components/NcFormBoxSwitch'
 import NcFormBoxButton from '@nextcloud/vue/components/NcFormBoxButton'
 
 import { subscribe, unsubscribe, emit } from '@nextcloud/event-bus'
-import { getFilePickerBuilder, FilePickerType, showSuccess } from '@nextcloud/dialogs'
+import { showSuccess } from '../toast.js'
 import { importCospendProject, importSWProject } from '../utils.js'
 
 import PluginHost from '../plugin/PluginHost.vue'
@@ -351,39 +351,41 @@ export default {
 		},
 
 		onOutputDirClick(): void {
-			const picker = getFilePickerBuilder(t('cospend', 'Choose where to write output files (stats, settlement, export)'))
-				.setMultiSelect(false)
-				.setType(FilePickerType.Choose)
-				.addMimeTypeFilter('httpd/unix-directory')
-				.allowDirectories()
-				.startAt(this.outputDir)
-				.addButton({
-					label: t('cospend', 'Pick current directory'),
-					variant: 'primary',
-					callback: (nodes) => {
-						const node = nodes[0]
-						let path = node.path
-						if (path === '') {
-							path = '/'
-						}
-						path = path.replace(/^\/+/, '/')
-						this.outputDir = path
-						emit('cospend:save-option', { key: 'outputDirectory', value: path })
-					},
+			void import('@nextcloud/dialogs').then(({ getFilePickerBuilder, FilePickerType }) => {
+				const picker = getFilePickerBuilder(t('cospend', 'Choose where to write output files (stats, settlement, export)'))
+					.setMultiSelect(false)
+					.setType(FilePickerType.Choose)
+					.addMimeTypeFilter('httpd/unix-directory')
+					.allowDirectories()
+					.startAt(this.outputDir)
+					.addButton({
+						label: t('cospend', 'Pick current directory'),
+						variant: 'primary',
+						callback: (nodes) => {
+							const node = nodes[0]
+							let path = node.path
+							if (path === '') {
+								path = '/'
+							}
+							path = path.replace(/^\/+/, '/')
+							this.outputDir = path
+							emit('cospend:save-option', { key: 'outputDirectory', value: path })
+						},
+					})
+					.build()
+				picker.pick()
+				/*
+				.then(async (path) => {
+					console.debug('aaaaaaaaaaaaa', path)
+					if (path === '') {
+						path = '/'
+					}
+					path = path.replace(/^\/+/, '/')
+					this.outputDir = path
+					emit('cospend:save-option', { key: 'outputDirectory', value: path })
 				})
-				.build()
-			picker.pick()
-			/*
-			.then(async (path) => {
-				console.debug('aaaaaaaaaaaaa', path)
-				if (path === '') {
-					path = '/'
-				}
-				path = path.replace(/^\/+/, '/')
-				this.outputDir = path
-				emit('cospend:save-option', { key: 'outputDirectory', value: path })
+				*/
 			})
-			*/
 		},
 		resetOutputDir(): void {
 			this.outputDir = '/'

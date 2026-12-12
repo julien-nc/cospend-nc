@@ -4,16 +4,12 @@
  */
 
 import { getCurrentUser } from '@nextcloud/auth'
-import {
-	showInfo,
-	showError,
-	getFilePickerBuilder,
-	FilePickerType,
-} from '@nextcloud/dialogs'
+import { showInfo, showError } from './toast.js'
 import * as network from './network.js'
 import { calculate } from './calc.ts'
 
-export function importCospendProject(importBeginCallback, importSuccessCallback, importEndCallback) {
+export async function importCospendProject(importBeginCallback, importSuccessCallback, importEndCallback) {
+	const { getFilePickerBuilder, FilePickerType } = await import('@nextcloud/dialogs')
 	const picker = getFilePickerBuilder(t('cospend', 'Choose csv project file'))
 		.setMultiSelect(false)
 		.setType(FilePickerType.Choose)
@@ -38,7 +34,8 @@ export function importCospendProject(importBeginCallback, importSuccessCallback,
 	*/
 }
 
-export function importSWProject(importBeginCallback, importSuccessCallback, importEndCallback) {
+export async function importSWProject(importBeginCallback, importSuccessCallback, importEndCallback) {
+	const { getFilePickerBuilder, FilePickerType } = await import('@nextcloud/dialogs')
 	const picker = getFilePickerBuilder(t('cospend', 'Choose SplitWise project file'))
 		.setMultiSelect(false)
 		.setType(FilePickerType.Choose)

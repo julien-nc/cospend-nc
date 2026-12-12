@@ -167,7 +167,7 @@ import * as constants from '../constants.js'
 import { strcmp, importCospendProject, importSWProject } from '../utils.js'
 
 import { emit, subscribe, unsubscribe } from '@nextcloud/event-bus'
-import { showSuccess } from '@nextcloud/dialogs'
+import { showSuccess } from '../toast.js'
 import { getCurrentUser } from '@nextcloud/auth'
 
 import PluginIcon from '../plugin/PluginIcon.vue'

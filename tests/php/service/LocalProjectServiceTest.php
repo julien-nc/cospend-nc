@@ -154,6 +154,7 @@ class LocalProjectServiceTest extends TestCase {
 			'billleni',
 			'commentlen',
 			'tdupow',
+			'tmemorder',
 		];
 		foreach ($projIds as $projId) {
 			try {
@@ -2168,6 +2169,28 @@ class LocalProjectServiceTest extends TestCase {
 		} finally {
 			$this->localProjectService->deleteProject($projectId);
 		}
+	}
+
+	public function testGetMembersOrder(): void {
+		$projectId = 'tmemorder';
+		$this->localProjectService->createProject('MemberOrder', $projectId, null, 'test');
+		$this->localProjectService->createMember($projectId, 'bob');
+		$this->localProjectService->createMember($projectId, 'Alice');
+		$this->localProjectService->createMember($projectId, 'Carl');
+
+		$names = array_column($this->localProjectService->getMembers($projectId, 'lowername'), 'name');
+		$this->assertSame(['Alice', 'bob', 'Carl'], $names);
+
+		// the order of 'name' depends on the database collation, only check that it is accepted
+		$this->assertCount(3, $this->localProjectService->getMembers($projectId, 'name'));
+		$this->assertCount(3, $this->localProjectService->getMembers($projectId));
+
+		$this->localProjectService->deleteProject($projectId);
+	}
+
+	public function testGetMembersRejectsUnknownOrder(): void {
+		$this->expectException(\InvalidArgumentException::class);
+		$this->memberMapper->getMembers('tmemorder', 'name`, (SELECT 1) -- ');
 	}
 
 	public function testDeleteMember() {

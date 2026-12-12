@@ -94,8 +94,6 @@ class CospendSearchBillProvider implements IProvider {
 		$offset = $query->getCursor();
 		$offset = $offset ? (int)$offset : 0;
 
-		$resultBills = [];
-
 		// get user's projects
 		$projects = $this->projectService->getLocalProjects($user->getUID());
 		$projectsById = [];
@@ -104,17 +102,14 @@ class CospendSearchBillProvider implements IProvider {
 		}
 
 		// search bills for each project
+		$searchResultsByProject = [];
 		foreach ($projects as $project) {
-			$searchResults = $this->billMapper->searchBills($project['id'], $term);
-			$resultBills = array_merge($resultBills, $searchResults);
+			$searchResultsByProject[] = $this->billMapper->searchBills($project['id'], $term);
 		}
+		$resultBills = array_merge(...$searchResultsByProject);
 
-		// sort by timestamp
-		usort($resultBills, function ($a, $b) {
-			$ta = $a['timestamp'];
-			$tb = $b['timestamp'];
-			return ($ta > $tb) ? -1 : 1;
-		});
+		// sort by timestamp, most recent first
+		usort($resultBills, static fn (array $a, array $b): int => $b['timestamp'] <=> $a['timestamp']);
 
 		$resultBills = array_slice($resultBills, $offset, $limit);
 
@@ -214,8 +209,8 @@ class CospendSearchBillProvider implements IProvider {
 	 * @return string
 	 */
 	private function truncate(string $s, int $len): string {
-		return strlen($s) > $len
-				? substr($s, 0, $len) . '…'
+		return mb_strlen($s) > $len
+				? mb_substr($s, 0, $len) . '…'
 				: $s;
 	}
 }

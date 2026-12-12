@@ -27,6 +27,8 @@ class ImportExportTest extends TestCase {
 	private const PROJECT_ID = 'roundtrip';
 	private const EXPORT_PATH = '/Cospend/roundtrip.csv';
 	private const LEGACY_EXPORT_PATH = '/Cospend/legacydupow.csv';
+	private const SETTLEMENT_EXPORT_PATH = '/Cospend/roundtrip-settlement.csv';
+	private const STATS_EXPORT_PATH = '/Cospend/roundtrip-stats.csv';
 
 	private LocalProjectService $localProjectService;
 	private ApiController $apiController;
@@ -193,35 +195,35 @@ class ImportExportTest extends TestCase {
 
 		$exportedContent = $this->getUserFileContent(self::EXPORT_PATH);
 		$this->assertStringContainsString("name,weight,active,color\n", $exportedContent);
-		$this->assertStringContainsString('"Alice",1,1,"#112233"', $exportedContent);
-		$this->assertStringContainsString('"Bob",2,1,"#445566"', $exportedContent);
-		$this->assertStringContainsString('"Carol",1.5,0,"#778899"', $exportedContent);
+		$this->assertStringContainsString("Alice,1,1,#112233\n", $exportedContent);
+		$this->assertStringContainsString("Bob,2,1,#445566\n", $exportedContent);
+		$this->assertStringContainsString("Carol,1.5,0,#778899\n", $exportedContent);
 		$this->assertStringContainsString("\nwhat,amount,date,timestamp,payer_name,payer_weight,payer_active,owers,repeat,repeatfreq,repeatallactive,repeatuntil,categoryid,paymentmode,paymentmodeid,comment,deleted\n", $exportedContent);
 		$this->assertStringContainsString(
-			'"Dinner",42.5,2024-01-15,1705276800,"Alice",1,1,',
+			'Dinner,42.5,2024-01-15,1705276800,Alice,1,1,',
 			$exportedContent
 		);
 		$this->assertStringContainsString(
-			',n,1,0,,' . $foodCategoryId . ',n,' . $cashPaymentModeId . ',"pizza+%26+drinks",0',
+			',n,1,0,,' . $foodCategoryId . ',n,' . $cashPaymentModeId . ',pizza+%26+drinks,0',
 			$exportedContent
 		);
 		$this->assertStringContainsString(
-			'"Train tickets",99.99,2024-02-01,1706745600,"Bob",2,1,',
+			'"Train tickets",99.99,2024-02-01,1706745600,Bob,2,1,',
 			$exportedContent
 		);
 		$this->assertStringContainsString(
-			',m,2,1,2024-06-01,' . $travelCategoryId . ',n,' . $wirePaymentModeId . ',"",0',
+			',m,2,1,2024-06-01,' . $travelCategoryId . ',n,' . $wirePaymentModeId . ',,0',
 			$exportedContent
 		);
 		$this->assertStringContainsString("\ncategoryname,categoryid,icon,color\n", $exportedContent);
-		$this->assertStringContainsString('"Food",' . $foodCategoryId . ',"fork","#AA5500"', $exportedContent);
-		$this->assertStringContainsString('"Travel",' . $travelCategoryId . ',"train","#0055AA"', $exportedContent);
+		$this->assertStringContainsString('Food,' . $foodCategoryId . ",fork,#AA5500\n", $exportedContent);
+		$this->assertStringContainsString('Travel,' . $travelCategoryId . ",train,#0055AA\n", $exportedContent);
 		$this->assertStringContainsString("\npaymentmodename,paymentmodeid,icon,color\n", $exportedContent);
-		$this->assertStringContainsString('"Cash",' . $cashPaymentModeId . ',"cash","#228833"', $exportedContent);
-		$this->assertStringContainsString('"Wire",' . $wirePaymentModeId . ',"bank","#663399"', $exportedContent);
+		$this->assertStringContainsString('Cash,' . $cashPaymentModeId . ",cash,#228833\n", $exportedContent);
+		$this->assertStringContainsString('Wire,' . $wirePaymentModeId . ",bank,#663399\n", $exportedContent);
 		$this->assertStringContainsString("\ncurrencyname,exchange_rate\n", $exportedContent);
-		$this->assertStringContainsString('"USD",1', $exportedContent);
-		$this->assertStringContainsString('"CHF",0.92', $exportedContent);
+		$this->assertStringContainsString("\nUSD,1\n", $exportedContent);
+		$this->assertStringContainsString("\nCHF,0.92\n", $exportedContent);
 
 		$importResponse = $this->apiController->importCsvProject(self::EXPORT_PATH);
 		$this->assertSame(Http::STATUS_OK, $importResponse->getStatus());
@@ -310,16 +312,16 @@ class ImportExportTest extends TestCase {
 		$exportedContent = $this->getUserFileContent(self::EXPORT_PATH);
 		// the trashed bill is exported too, with the deleted flag set
 		$this->assertStringContainsString(
-			'"Coffee",3.5,2024-01-16,1705363200,"Bob",1,1,',
+			'Coffee,3.5,2024-01-16,1705363200,Bob,1,1,',
 			$exportedContent
 		);
 		$this->assertStringContainsString(
-			',n,1,0,,' . $foodCategoryId . ',n,' . $cashPaymentModeId . ',"",1',
+			',n,1,0,,' . $foodCategoryId . ',n,' . $cashPaymentModeId . ',,1',
 			$exportedContent
 		);
 		// the active bill keeps its deleted flag at 0
 		$this->assertStringContainsString(
-			',n,1,0,,' . $foodCategoryId . ',n,' . $cashPaymentModeId . ',"",0',
+			',n,1,0,,' . $foodCategoryId . ',n,' . $cashPaymentModeId . ',,0',
 			$exportedContent
 		);
 
@@ -333,6 +335,95 @@ class ImportExportTest extends TestCase {
 			$originalSnapshot,
 			$this->normalizeProjectSnapshot($importedProjectInfo, $importedBills),
 		);
+	}
+
+	public function testExportAndImportRoundTripWithSpecialCharacters(): void {
+		$createdProject = $this->localProjectService->createProject(self::PROJECT_ID, self::PROJECT_ID, null, 'test');
+		$this->assertSame(self::PROJECT_ID, $createdProject['id']);
+
+		// quotes and a trailing backslash used to produce unparsable CSV
+		$quoted = $this->localProjectService->createMember(self::PROJECT_ID, 'Alice "Ali"', 1.0, true, '#112233');
+		$backslash = $this->localProjectService->createMember(self::PROJECT_ID, 'Bob\\', 1.0, true, '#445566');
+
+		$categoryResponse = $this->apiController->createCategory(self::PROJECT_ID, 'Food, "fancy"', 'fork', '#AA5500');
+		$this->assertSame(Http::STATUS_OK, $categoryResponse->getStatus());
+		$categoryId = $categoryResponse->getData();
+
+		$paymentModeResponse = $this->apiController->createPaymentMode(self::PROJECT_ID, 'Card \\', 'card', '#228833');
+		$this->assertSame(Http::STATUS_OK, $paymentModeResponse->getStatus());
+		$paymentModeId = $paymentModeResponse->getData();
+
+		$billResponse = $this->apiController->createBill(
+			self::PROJECT_ID,
+			null,
+			"Dinner \"special\"\nwith dessert\\",
+			$quoted['id'],
+			$quoted['id'] . ',' . $backslash['id'],
+			10.0,
+			Application::FREQUENCY_NO,
+			null,
+			$paymentModeId,
+			$categoryId,
+			0,
+			null,
+			1705276800,
+			'say "hi"',
+			1,
+		);
+		$this->assertSame(Http::STATUS_OK, $billResponse->getStatus());
+
+		$originalProjectInfo = $this->localProjectService->getProjectInfo(self::PROJECT_ID);
+		$originalBills = $this->localProjectService->getBills(self::PROJECT_ID)['bills'];
+
+		$exportResponse = $this->apiController->exportCsvProject(self::PROJECT_ID);
+		$this->assertSame(Http::STATUS_OK, $exportResponse->getStatus());
+
+		$exportedContent = $this->getUserFileContent(self::EXPORT_PATH);
+		$this->assertStringContainsString("\"Alice \"\"Ali\"\"\",1,1,#112233\n", $exportedContent);
+		$this->assertStringContainsString("\nBob\\,1,1,#445566\n", $exportedContent);
+		// a backslash before a quote must not be treated as an escape character
+		$this->assertStringContainsString('with dessert\\"', $exportedContent);
+		$this->assertStringContainsString('"Food, ""fancy"""', $exportedContent);
+
+		$importResponse = $this->apiController->importCsvProject(self::EXPORT_PATH);
+		$this->assertSame(Http::STATUS_OK, $importResponse->getStatus());
+		$importedProjectInfo = $importResponse->getData();
+		$importedBills = $this->localProjectService->getBills($importedProjectInfo['id'])['bills'];
+
+		$this->assertSame(
+			$this->normalizeProjectSnapshot($originalProjectInfo, $originalBills),
+			$this->normalizeProjectSnapshot($importedProjectInfo, $importedBills),
+		);
+	}
+
+	public function testSettlementAndStatisticsExportWithSpecialCharacters(): void {
+		$this->localProjectService->createProject(self::PROJECT_ID, self::PROJECT_ID, null, 'test');
+		$quoted = $this->localProjectService->createMember(self::PROJECT_ID, 'Alice "Ali"', 1.0, true, '#112233');
+		$backslash = $this->localProjectService->createMember(self::PROJECT_ID, 'Bob\\', 1.0, true, '#445566');
+
+		$billResponse = $this->apiController->createBill(
+			self::PROJECT_ID, null, 'Dinner', $quoted['id'], $quoted['id'] . ',' . $backslash['id'], 10.0,
+			Application::FREQUENCY_NO, null, null, null, 0, null, 1705276800, '', 1,
+		);
+		$this->assertSame(Http::STATUS_OK, $billResponse->getStatus());
+
+		$settlementResponse = $this->apiController->exportCsvSettlement(self::PROJECT_ID);
+		$this->assertSame(['path' => self::SETTLEMENT_EXPORT_PATH], $settlementResponse->getData());
+		$settlementRows = $this->parseCsv($this->getUserFileContent(self::SETTLEMENT_EXPORT_PATH));
+		$this->assertCount(2, $settlementRows);
+		$this->assertSame(['Bob\\', 'Alice "Ali"', '5'], $settlementRows[1]);
+
+		$statsResponse = $this->apiController->exportCsvStatistics(self::PROJECT_ID);
+		$this->assertSame(['path' => self::STATS_EXPORT_PATH], $statsResponse->getData());
+		$statsRows = $this->parseCsv($this->getUserFileContent(self::STATS_EXPORT_PATH));
+		$this->assertCount(3, $statsRows);
+		$statsByName = [];
+		foreach (array_slice($statsRows, 1) as $row) {
+			$this->assertCount(4, $row);
+			$statsByName[$row[0]] = array_slice($row, 1);
+		}
+		$this->assertSame(['10', '5', '5'], $statsByName['Alice "Ali"']);
+		$this->assertSame(['0', '5', '-5'], $statsByName['Bob\\']);
 	}
 
 	public function testImportCsvWithDuplicatedOwers(): void {
@@ -376,11 +467,10 @@ class ImportExportTest extends TestCase {
 		}
 
 		$userFolder = $this->rootFolder->getUserFolder('test');
-		if ($userFolder->nodeExists(self::EXPORT_PATH)) {
-			$userFolder->get(self::EXPORT_PATH)->delete();
-		}
-		if ($userFolder->nodeExists(self::LEGACY_EXPORT_PATH)) {
-			$userFolder->get(self::LEGACY_EXPORT_PATH)->delete();
+		foreach ([self::EXPORT_PATH, self::LEGACY_EXPORT_PATH, self::SETTLEMENT_EXPORT_PATH, self::STATS_EXPORT_PATH] as $path) {
+			if ($userFolder->nodeExists($path)) {
+				$userFolder->get($path)->delete();
+			}
 		}
 	}
 
@@ -395,6 +485,18 @@ class ImportExportTest extends TestCase {
 		fclose($handle);
 		$this->assertIsString($content);
 		return $content;
+	}
+
+	private function parseCsv(string $content): array {
+		$handle = fopen('php://memory', 'r+');
+		fwrite($handle, $content);
+		rewind($handle);
+		$rows = [];
+		while (($row = fgetcsv($handle, 0, ',', '"', '')) !== false) {
+			$rows[] = $row;
+		}
+		fclose($handle);
+		return $rows;
 	}
 
 	private function normalizeProjectSnapshot(array $projectInfo, array $bills): array {

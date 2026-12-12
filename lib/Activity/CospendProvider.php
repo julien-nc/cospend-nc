@@ -198,19 +198,19 @@ class CospendProvider implements IProvider {
 				$this->urlGenerator->imagePath(Application::APP_ID, 'app_black.svg')
 			)
 		);
-		if (strpos($event->getSubject(), '_update') !== false) {
+		if (str_contains($event->getSubject(), '_update')) {
 			$event->setIcon(
 				$this->urlGenerator->getAbsoluteURL(
 					$this->urlGenerator->imagePath('core', 'actions/rename.svg')
 				)
 			);
-		} elseif (strpos($event->getSubject(), '_create') !== false) {
+		} elseif (str_contains($event->getSubject(), '_create')) {
 			$event->setIcon(
 				$this->urlGenerator->getAbsoluteURL(
 					$this->urlGenerator->imagePath('files', 'add-color.svg')
 				)
 			);
-		} elseif (strpos($event->getSubject(), '_delete') !== false) {
+		} elseif (str_contains($event->getSubject(), '_delete')) {
 			$event->setIcon(
 				$this->urlGenerator->getAbsoluteURL(
 					$this->urlGenerator->imagePath('files', 'delete-color.svg')

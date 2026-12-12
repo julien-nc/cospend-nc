@@ -8,6 +8,7 @@ declare(strict_types=1);
 
 namespace OCA\Cospend;
 
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 class UtilsTest extends TestCase {
@@ -42,5 +43,26 @@ class UtilsTest extends TestCase {
 		$this->assertEquals('t-est-string', Utils::slugify('t Est STRING'));
 		$this->assertEquals('test_string', Utils::slugify('test&STRING'));
 		$this->assertEquals('oeaeue', Utils::slugify('Öäü'));
+	}
+
+	public static function slugifyProvider(): array {
+		return [
+			'accents' => ['Mon Projet Été 2026', 'mon-projet-ete-2026'],
+			'ligatures' => ['Ærøskøbing', 'aeroskobing'],
+			'vietnamese, đ is d' => ['Đà Nẵng', 'da-nang'],
+			'cyrillic' => ['Москва', 'moskva'],
+			'fullwidth digits' => ['１２３', '123'],
+			'multi-character replacements' => ['Straße © 2026', 'strasse-_c_-2026'],
+			'myanmar sequence replaced per character' => ['ို', 'iu'],
+			'surrounding dashes' => ['  --a--b--  ', 'a-b'],
+			'empty' => ['', ''],
+		];
+	}
+
+	#[DataProvider(methodName: 'slugifyProvider')]
+	public function testSlugifyTransliteration(string $input, string $expected): void {
+		$this->assertSame($expected, Utils::slugify($input));
+		// the replacement map is cached, a second call must give the same result
+		$this->assertSame($expected, Utils::slugify($input));
 	}
 }

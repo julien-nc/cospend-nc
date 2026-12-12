@@ -10,6 +10,9 @@ namespace OCA\Cospend;
 
 class Utils {
 
+	/** @var array<string, string>|null built on the first slugify() call */
+	private static ?array $slugifyMap = null;
+
 	/**
 	 * Convert hexadecimal color into RGB array
 	 *
@@ -62,7 +65,7 @@ class Utils {
 			'l' => ['ł', 'ľ', 'ĺ', 'ļ', 'ŀ', 'л', 'λ', 'ل', 'လ', 'ლ', 'ｌ'],
 			'm' => ['м', 'μ', 'م', 'မ', 'მ', 'ｍ'],
 			'n' => ['ñ', 'ń', 'ň', 'ņ', 'ŉ', 'ŋ', 'ν', 'н', 'ن', 'န', 'ნ', 'ｎ'],
-			'o' => ['ó', 'ò', 'ỏ', 'õ', 'ọ', 'ô', 'ố', 'ồ', 'ổ', 'ỗ', 'ộ', 'ơ', 'ớ', 'ờ', 'ở', 'ỡ', 'ợ', 'ø', 'ō', 'ő', 'ŏ', 'ο', 'ὀ', 'ὁ', 'ὂ', 'ὃ', 'ὄ', 'ὅ', 'ὸ', 'ό', 'о', 'و', 'θ', 'ို', 'ǒ', 'ǿ', 'º', 'ო', 'ओ', 'ｏ'],
+			'o' => ['ó', 'ò', 'ỏ', 'õ', 'ọ', 'ô', 'ố', 'ồ', 'ổ', 'ỗ', 'ộ', 'ơ', 'ớ', 'ờ', 'ở', 'ỡ', 'ợ', 'ø', 'ō', 'ő', 'ŏ', 'ο', 'ὀ', 'ὁ', 'ὂ', 'ὃ', 'ὄ', 'ὅ', 'ὸ', 'ό', 'о', 'و', 'θ', 'ǒ', 'ǿ', 'º', 'ო', 'ओ', 'ｏ'],
 			'p' => ['п', 'π', 'ပ', 'პ', 'پ', 'ｐ'],
 			'q' => ['ყ', 'ｑ'],
 			'r' => ['ŕ', 'ř', 'ŗ', 'р', 'ρ', 'ر', 'რ', 'ｒ'],
@@ -78,7 +81,7 @@ class Utils {
 			'ae' => ['ä', 'æ', 'ǽ'],
 			'ai' => ['ऐ'],
 			'ch' => ['ч', 'ჩ', 'ჭ', 'چ'],
-			'dj' => ['ђ', 'đ'],
+			'dj' => ['ђ'],
 			'dz' => ['џ', 'ძ'],
 			'ei' => ['ऍ'],
 			'gh' => ['غ', 'ღ'],
@@ -153,11 +156,16 @@ class Utils {
 			'Zh' => ['Ж']
 		];
 
-		foreach ($swaps as $swap => $chars) {
-			foreach ($chars as $char) {
-				$str = preg_replace('/' . $char . '/', (string)$swap, $str);
+		// one strtr() call instead of one preg_replace() per character
+		if (self::$slugifyMap === null) {
+			self::$slugifyMap = [];
+			foreach ($swaps as $swap => $chars) {
+				foreach ($chars as $char) {
+					self::$slugifyMap[$char] = (string)$swap;
+				}
 			}
 		}
+		$str = strtr($str, self::$slugifyMap);
 
 		$str = strtolower($str);
 		$str = preg_replace('/[^a-z0-9 -]/', '_', $str);

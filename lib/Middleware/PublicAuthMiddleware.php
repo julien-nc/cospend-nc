@@ -55,19 +55,19 @@ class PublicAuthMiddleware extends Middleware {
 			} catch (DoesNotExistException $e) {
 				throw new CospendPublicAuthNotValidException(
 					$this->l->t('Project not found'), Http::STATUS_UNAUTHORIZED,
-					$paramToken, $paramPassword, 'invalid token'
+					$paramToken, 'invalid token'
 				);
 			}
 			if ($share->getType() === Share::TYPE_FEDERATION && $share->getState() !== Invitation::STATE_ACCEPTED) {
 				throw new CospendPublicAuthNotValidException(
 					$this->l->t('Federated share not accepted yet'), Http::STATUS_UNAUTHORIZED,
-					$paramToken, $paramPassword, 'federation share not accepted'
+					$paramToken, 'federation share not accepted'
 				);
 			}
 			if ($share->getType() === Share::TYPE_PUBLIC_LINK && $share->getPassword() !== null && ($paramPassword === null || !hash_equals($share->getPassword(), $paramPassword))) {
 				throw new CospendPublicAuthNotValidException(
 					$this->l->t('Project password is invalid'), Http::STATUS_UNAUTHORIZED,
-					$paramToken, $paramPassword, 'invalid link password'
+					$paramToken, 'invalid link password'
 				);
 			}
 
@@ -78,7 +78,7 @@ class PublicAuthMiddleware extends Middleware {
 				if ($share->getAccessLevel() < $minLevel) {
 					throw new CospendPublicAuthNotValidException(
 						$this->l->t('Insufficient access level'), Http::STATUS_UNAUTHORIZED,
-						$paramToken, $paramPassword, 'insufficient permissions'
+						$paramToken, 'insufficient permissions'
 					);
 				}
 			}
@@ -105,7 +105,6 @@ class PublicAuthMiddleware extends Middleware {
 				$response->throttle([
 					'reason' => $exception->reason,
 					'token' => $exception->token,
-					'password' => $exception->password,
 				]);
 			}
 

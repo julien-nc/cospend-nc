@@ -57,27 +57,14 @@ class ActivityManager {
 	 * @return string
 	 */
 	public function getActivityFormat(string $subjectIdentifier, array $subjectParams = [], bool $ownActivity = false): string {
-		$subject = '';
-		switch ($subjectIdentifier) {
-			case self::SUBJECT_BILL_CREATE:
-				$subject = $ownActivity ? $this->l->t('You have created {bill} in {project}'): $this->l->t('{user} has created {bill} in {project}');
-				break;
-			case self::SUBJECT_BILL_DELETE:
-				$subject = $ownActivity ? $this->l->t('You have deleted {bill} in {project}') : $this->l->t('{user} has deleted {bill} in {project}');
-				break;
-			case self::SUBJECT_PROJECT_SHARE:
-				$subject = $ownActivity ? $this->l->t('You have shared {project} with {who}') : $this->l->t('{user} has shared {project} with {who}');
-				break;
-			case self::SUBJECT_PROJECT_UNSHARE:
-				$subject = $ownActivity ? $this->l->t('You stopped sharing {project} with {who}') : $this->l->t('{user} stopped sharing {project} with {who}');
-				break;
-			case self::SUBJECT_BILL_UPDATE:
-				$subject = $ownActivity ? $this->l->t('You have updated {bill} in {project}') : $this->l->t('{user} has updated {bill} in {project}');
-				break;
-			default:
-				break;
-		}
-		return $subject;
+		return match ($subjectIdentifier) {
+			self::SUBJECT_BILL_CREATE => $ownActivity ? $this->l->t('You have created {bill} in {project}') : $this->l->t('{user} has created {bill} in {project}'),
+			self::SUBJECT_BILL_DELETE => $ownActivity ? $this->l->t('You have deleted {bill} in {project}') : $this->l->t('{user} has deleted {bill} in {project}'),
+			self::SUBJECT_PROJECT_SHARE => $ownActivity ? $this->l->t('You have shared {project} with {who}') : $this->l->t('{user} has shared {project} with {who}'),
+			self::SUBJECT_PROJECT_UNSHARE => $ownActivity ? $this->l->t('You stopped sharing {project} with {who}') : $this->l->t('{user} stopped sharing {project} with {who}'),
+			self::SUBJECT_BILL_UPDATE => $ownActivity ? $this->l->t('You have updated {bill} in {project}') : $this->l->t('{user} has updated {bill} in {project}'),
+			default => '',
+		};
 	}
 
 	/**
@@ -147,23 +134,13 @@ class ActivityManager {
 				throw new Exception('Unknown subject for activity.');
 		}
 
-		$eventType = 'cospend';
-		switch ($subject) {
-			case self::SUBJECT_BILL_CREATE:
-				$eventType = Application::ACTIVITY_BILL_CREATED_EVENT;
-				break;
-			case self::SUBJECT_BILL_UPDATE:
-				$eventType = Application::ACTIVITY_BILL_UPDATED_EVENT;
-				break;
-			case self::SUBJECT_BILL_DELETE:
-				$eventType = Application::ACTIVITY_BILL_DELETED_EVENT;
-				break;
-			case self::SUBJECT_PROJECT_SHARE:
-			case self::SUBJECT_PROJECT_UNSHARE:
-				break;
-			default:
-				throw new Exception('Unknown subject for activity.');
-		}
+		$eventType = match ($subject) {
+			self::SUBJECT_BILL_CREATE => Application::ACTIVITY_BILL_CREATED_EVENT,
+			self::SUBJECT_BILL_UPDATE => Application::ACTIVITY_BILL_UPDATED_EVENT,
+			self::SUBJECT_BILL_DELETE => Application::ACTIVITY_BILL_DELETED_EVENT,
+			// project share/unshare, unknown subjects were already rejected above
+			default => 'cospend',
+		};
 
 		$event = $this->manager->generateEvent();
 		$event->setApp(Application::APP_ID)
@@ -183,15 +160,11 @@ class ActivityManager {
 	 * @param IEvent $event
 	 */
 	private function sendToUsers(IEvent $event) {
-		$projectId = '';
-		switch ($event->getObjectType()) {
-			case self::COSPEND_OBJECT_BILL:
-				$projectId = $event->getSubjectParameters()['project']['id'];
-				break;
-			case self::COSPEND_OBJECT_PROJECT:
-				$projectId = $event->getObjectName();
-				break;
-		}
+		$projectId = match ($event->getObjectType()) {
+			self::COSPEND_OBJECT_BILL => $event->getSubjectParameters()['project']['id'],
+			self::COSPEND_OBJECT_PROJECT => $event->getObjectName(),
+			default => '',
+		};
 		foreach ($this->userService->findUsers($projectId) as $user) {
 			$event->setAffectedUser($user);
 			/** @noinspection DisconnectedForeachInstructionInspection */
@@ -207,23 +180,17 @@ class ActivityManager {
 	private function findObjectForEntity($objectType, $entity): Entity {
 		$className = get_class($entity);
 		if ($objectType === self::COSPEND_OBJECT_BILL) {
-			switch ($className) {
-				case Bill::class:
-					$objectId = $entity->getId();
-					break;
-				default:
-					throw new InvalidArgumentException('No entity relation present for ' . $className . ' to ' . $objectType);
-			}
+			$objectId = match ($className) {
+				Bill::class => $entity->getId(),
+				default => throw new InvalidArgumentException('No entity relation present for ' . $className . ' to ' . $objectType),
+			};
 			return $this->billMapper->find($objectId);
 		}
 		if ($objectType === self::COSPEND_OBJECT_PROJECT) {
-			switch ($className) {
-				case Project::class:
-					$objectId = (string)$entity->getId();
-					break;
-				default:
-					throw new InvalidArgumentException('No entity relation present for ' . $className . ' to ' . $objectType);
-			}
+			$objectId = match ($className) {
+				Project::class => (string)$entity->getId(),
+				default => throw new InvalidArgumentException('No entity relation present for ' . $className . ' to ' . $objectType),
+			};
 			$dbProject = $this->projectMapper->find($objectId);
 			if ($dbProject === null) {
 				throw new InvalidArgumentException('No entity relation present for ' . $className . ' to ' . $objectType);

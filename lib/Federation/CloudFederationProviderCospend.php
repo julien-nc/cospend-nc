@@ -144,16 +144,12 @@ class CloudFederationProviderCospend implements ICloudFederationProvider, ISigne
 			throw new BadRequestException(['providerId']);
 		}
 		*/
-		switch ($notificationType) {
-			case FederationManager::NOTIFICATION_SHARE_ACCEPTED:
-				return $this->shareAccepted($providerId, $notification);
-			case FederationManager::NOTIFICATION_SHARE_DECLINED:
-				return $this->shareDeclined($providerId, $notification);
-			case FederationManager::NOTIFICATION_SHARE_UNSHARED:
-				return $this->shareUnshared($providerId, $notification);
-		}
-
-		throw new BadRequestException([$notificationType]);
+		return match ($notificationType) {
+			FederationManager::NOTIFICATION_SHARE_ACCEPTED => $this->shareAccepted($providerId, $notification),
+			FederationManager::NOTIFICATION_SHARE_DECLINED => $this->shareDeclined($providerId, $notification),
+			FederationManager::NOTIFICATION_SHARE_UNSHARED => $this->shareUnshared($providerId, $notification),
+			default => throw new BadRequestException([$notificationType]),
+		};
 	}
 
 	/**

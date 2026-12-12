@@ -14,6 +14,7 @@ use OCA\Cospend\Db\Share;
 use OCA\Cospend\Db\ShareMapper;
 use OCA\FederatedFileSharing\AddressHandler;
 use OCP\AppFramework\Db\DoesNotExistException;
+use OCP\Federation\Exceptions\BadRequestException;
 use OCP\Federation\ICloudIdManager;
 use OCP\IAppConfig;
 use OCP\ICacheFactory;
@@ -30,10 +31,12 @@ class CloudFederationProviderCospendTest extends TestCase {
 	private CloudFederationProviderCospend $provider;
 	private InvitationMapper&MockObject $invitationMapper;
 	private ShareMapper&MockObject $shareMapper;
+	private IAppConfig&MockObject $appConfig;
 
 	protected function setUp(): void {
 		$this->invitationMapper = $this->createMock(InvitationMapper::class);
 		$this->shareMapper = $this->createMock(ShareMapper::class);
+		$this->appConfig = $this->createMock(IAppConfig::class);
 
 		$this->provider = new CloudFederationProviderCospend(
 			$this->createMock(ICloudIdManager::class),
@@ -41,7 +44,7 @@ class CloudFederationProviderCospendTest extends TestCase {
 			$this->createMock(AddressHandler::class),
 			$this->createMock(FederationManager::class),
 			$this->shareMapper,
-			$this->createMock(IAppConfig::class),
+			$this->appConfig,
 			$this->createMock(IManager::class),
 			$this->invitationMapper,
 			$this->createMock(LoggerInterface::class),
@@ -97,5 +100,67 @@ class CloudFederationProviderCospendTest extends TestCase {
 		$this->assertSame('', $this->provider->getFederationIdFromSharedSecret('', [
 			'remoteServerUrl' => 'https://nextcloud.local',
 		]));
+	}
+
+	private function enableFederation(): void {
+		$this->appConfig->method('getValueString')->willReturn('1');
+	}
+
+	public function testNotificationReceivedShareAcceptedUpdatesShare(): void {
+		$this->enableFederation();
+		$share = new Share();
+		$this->shareMapper->method('getFederatedShareByProjectIdAndUserCloudId')
+			->with('projectId', 'user@remote.example.com', 'secret')
+			->willReturn($share);
+		$this->shareMapper->expects($this->once())->method('update')->with($share);
+		$this->shareMapper->expects($this->never())->method('delete');
+
+		$result = $this->provider->notificationReceived(
+			FederationManager::NOTIFICATION_SHARE_ACCEPTED,
+			'projectId',
+			['sharedSecret' => 'secret', 'cloudId' => 'user@remote.example.com'],
+		);
+		$this->assertSame([], $result);
+		$this->assertSame(Invitation::STATE_ACCEPTED, $share->getState());
+	}
+
+	public function testNotificationReceivedShareDeclinedDeletesShare(): void {
+		$this->enableFederation();
+		$share = new Share();
+		$this->shareMapper->method('getFederatedShareByProjectIdAndUserCloudId')->willReturn($share);
+		$this->shareMapper->expects($this->once())->method('delete')->with($share);
+		$this->shareMapper->expects($this->never())->method('update');
+
+		$result = $this->provider->notificationReceived(
+			FederationManager::NOTIFICATION_SHARE_DECLINED,
+			'projectId',
+			['sharedSecret' => 'secret', 'cloudId' => 'user@remote.example.com'],
+		);
+		$this->assertSame([], $result);
+	}
+
+	public function testNotificationReceivedShareUnsharedDeletesInvitation(): void {
+		$this->enableFederation();
+		$invitation = new Invitation();
+		$this->invitationMapper->method('getByRemoteAndToken')
+			->with('projectId', 'remote.example.com', 'secret')
+			->willReturn($invitation);
+		$this->invitationMapper->expects($this->once())->method('delete')->with($invitation);
+
+		$result = $this->provider->notificationReceived(
+			FederationManager::NOTIFICATION_SHARE_UNSHARED,
+			'projectId',
+			['sharedSecret' => 'secret', 'remoteServerUrl' => 'https://remote.example.com'],
+		);
+		$this->assertSame([], $result);
+	}
+
+	public function testNotificationReceivedUnknownTypeThrows(): void {
+		$this->shareMapper->expects($this->never())->method('update');
+		$this->shareMapper->expects($this->never())->method('delete');
+		$this->invitationMapper->expects($this->never())->method('delete');
+
+		$this->expectException(BadRequestException::class);
+		$this->provider->notificationReceived('UNKNOWN_TYPE', 'projectId', []);
 	}
 }

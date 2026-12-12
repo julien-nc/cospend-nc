@@ -603,7 +603,11 @@ import {
 } from '@nextcloud/dialogs'
 import moment from '@nextcloud/moment'
 import {
-	delay, getCategory, getPaymentMode, strcmp, evalAlgebricFormula,
+	delay,
+	getCategory,
+	getPaymentMode,
+	strcmp,
+	evalAlgebricFormula,
 } from './utils.js'
 import { formatDate, formatUnixDate, getPickerDateFormat } from './utils/dateFormat.js'
 import * as network from './network.js'
@@ -730,8 +734,7 @@ export default {
 			}))
 			if (this.maintenerAccess
 				&& this.pmQuery
-				&& !this.sortedPaymentModes.find((pm) => { return strcmp(pm.name, this.pmQuery) === 0 })
-			) {
+				&& !this.sortedPaymentModes.find((pm) => { return strcmp(pm.name, this.pmQuery) === 0 })) {
 				pmItems.push({
 					isNewPm: true,
 					name: '➕ ' + t('cospend', 'Add payment mode "{name}"', { name: this.pmQuery }),
@@ -773,8 +776,7 @@ export default {
 			}))
 			if (this.maintenerAccess
 				&& this.categoryQuery
-				&& !this.sortedCategories.find((c) => { return strcmp(c.name, this.categoryQuery) === 0 })
-			) {
+				&& !this.sortedCategories.find((c) => { return strcmp(c.name, this.categoryQuery) === 0 })) {
 				categoryItems.push({
 					isNewCategory: true,
 					name: '➕ ' + t('cospend', 'Add category "{name}"', { name: this.categoryQuery }),
@@ -1511,8 +1513,19 @@ export default {
 			if (this.isBillValidForSaveOrNormal()) {
 				const myBill = this.myBill
 				this.createBill(
-					'normal', myBill.what, myBill.amount, myBill.payer_id, myBill.timestamp, myBill.owerIds, myBill.repeat,
-					myBill.paymentmodeid, myBill.categoryid, myBill.repeatallactive, myBill.repeatuntil, myBill.repeatfreq, myBill.comment,
+					'normal',
+					myBill.what,
+					myBill.amount,
+					myBill.payer_id,
+					myBill.timestamp,
+					myBill.owerIds,
+					myBill.repeat,
+					myBill.paymentmodeid,
+					myBill.categoryid,
+					myBill.repeatallactive,
+					myBill.repeatuntil,
+					myBill.repeatfreq,
+					myBill.comment,
 				)
 			} else {
 				showError(t('cospend', 'Bill values are not valid'))
@@ -1553,15 +1566,13 @@ export default {
 				for (const mid in persoParts) {
 					part = persoParts[mid]
 					if (!isNaN(part) && part !== 0.0) {
-						this.createBill('perso', myBill.what, part, myBill.payer_id, myBill.timestamp, [mid], myBill.repeat,
-							myBill.paymentmodeid, myBill.categoryid, myBill.repeatallactive, myBill.repeatuntil, myBill.repeatfreq, myBill.comment)
+						this.createBill('perso', myBill.what, part, myBill.payer_id, myBill.timestamp, [mid], myBill.repeat, myBill.paymentmodeid, myBill.categoryid, myBill.repeatallactive, myBill.repeatuntil, myBill.repeatfreq, myBill.comment)
 					}
 				}
 
 				// create main bill
 				if (tmpAmount > 0.0) {
-					this.createBill('mainPerso', myBill.what, tmpAmount, myBill.payer_id, myBill.timestamp, myBill.owerIds, myBill.repeat,
-						myBill.paymentmodeid, myBill.categoryid, myBill.repeatallactive, myBill.repeatuntil, myBill.repeatfreq, myBill.comment)
+					this.createBill('mainPerso', myBill.what, tmpAmount, myBill.payer_id, myBill.timestamp, myBill.owerIds, myBill.repeat, myBill.paymentmodeid, myBill.categoryid, myBill.repeatallactive, myBill.repeatuntil, myBill.repeatfreq, myBill.comment)
 				}
 				this.newBillMode = 'normal'
 			} else {
@@ -1591,8 +1602,7 @@ export default {
 					for (const mid in customAmounts) {
 						am = customAmounts[mid]
 						if (am !== 0.0) {
-							this.createBill('custom', myBill.what, am, myBill.payer_id, myBill.timestamp, [mid], myBill.repeat,
-								myBill.paymentmodeid, myBill.categoryid, myBill.repeatallactive, myBill.repeatuntil, myBill.repeatfreq, myBill.comment)
+							this.createBill('custom', myBill.what, am, myBill.payer_id, myBill.timestamp, [mid], myBill.repeat, myBill.paymentmodeid, myBill.categoryid, myBill.repeatallactive, myBill.repeatuntil, myBill.repeatfreq, myBill.comment)
 						}
 					}
 				}
@@ -1624,8 +1634,7 @@ export default {
 					for (const mid in this.owerCustomShareAmount) {
 						const amount = this.owerCustomShareAmount[mid]
 						if (amount !== 0.0) {
-							this.createBill('customShare', myBill.what, amount, myBill.payer_id, myBill.timestamp, [mid], myBill.repeat,
-								myBill.paymentmodeid, myBill.categoryid, myBill.repeatallactive, myBill.repeatuntil, myBill.repeatfreq, myBill.comment)
+							this.createBill('customShare', myBill.what, amount, myBill.payer_id, myBill.timestamp, [mid], myBill.repeat, myBill.paymentmodeid, myBill.categoryid, myBill.repeatallactive, myBill.repeatuntil, myBill.repeatfreq, myBill.comment)
 						}
 					}
 				}
@@ -1635,9 +1644,7 @@ export default {
 				showError(t('cospend', 'Bill values are not valid'))
 			}
 		},
-		createBill(mode = null, what = null, amount = null, payerId = null, timestamp = null, owerIds = null, repeat = null,
-			paymentmodeid = null, categoryid = null, repeatallactive = null,
-			repeatuntil = null, repeatfreq = null, comment = null) {
+		createBill(mode = null, what = null, amount = null, payerId = null, timestamp = null, owerIds = null, repeat = null, paymentmodeid = null, categoryid = null, repeatallactive = null, repeatuntil = null, repeatfreq = null, comment = null) {
 			if (mode === null) {
 				mode = this.newBillMode
 			}

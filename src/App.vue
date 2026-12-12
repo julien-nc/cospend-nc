@@ -1362,8 +1362,7 @@ export default {
 			// then call onNewBillClicked again
 			if (this.selectedMemberId
 				|| this.selectedCategoryFilter !== null
-				|| this.selectedPaymentModeFilter !== null
-			) {
+				|| this.selectedPaymentModeFilter !== null) {
 				this.selectedMemberId = null
 				this.selectedCategoryFilter = null
 				this.selectedPaymentModeFilter = null
@@ -1546,8 +1545,16 @@ export default {
 			const memberFilter = this.selectedMemberFilter
 			const searchTerm = this.filterQuery
 			return network.getBills(
-				projectId, 0, 50, this.selectedMemberId,
-				catFilter, pmFilter, selectBillId, searchTerm, deleted, memberFilter,
+				projectId,
+				0,
+				50,
+				this.selectedMemberId,
+				catFilter,
+				pmFilter,
+				selectBillId,
+				searchTerm,
+				deleted,
+				memberFilter,
 			).then((response) => {
 				const responseData = response.data.ocs.data
 				this.updateProjectInfo(projectId).then(() => {
@@ -1593,8 +1600,16 @@ export default {
 			const memberFilter = this.selectedMemberFilter
 			const searchTerm = this.filterQuery
 			network.getBills(
-				projectId, this.billLists[projectId].length, 20, this.selectedMemberId,
-				catFilter, pmFilter, null, searchTerm, deleted, memberFilter,
+				projectId,
+				this.billLists[projectId].length,
+				20,
+				this.selectedMemberId,
+				catFilter,
+				pmFilter,
+				null,
+				searchTerm,
+				deleted,
+				memberFilter,
 			).then((response) => {
 				const responseData = response.data.ocs.data
 				// update number of filtered bills

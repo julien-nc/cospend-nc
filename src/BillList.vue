@@ -428,9 +428,17 @@ export default {
 	},
 
 	emits: [
-		'duplicate-bill', 'load-more-bills', 'new-bill-clicked', 'move-bill-clicked',
-		'reset-filters', 'set-category-filter', 'set-paymentmode-filter', 'set-member-filter', 'reset-selection',
-		'items-deleted', 'multi-bill-edit',
+		'duplicate-bill',
+		'load-more-bills',
+		'new-bill-clicked',
+		'move-bill-clicked',
+		'reset-filters',
+		'set-category-filter',
+		'set-paymentmode-filter',
+		'set-member-filter',
+		'reset-selection',
+		'items-deleted',
+		'multi-bill-edit',
 	],
 
 	data() {
@@ -623,34 +631,14 @@ export default {
 		},
 		deletionConfirmationMessage() {
 			return this.trashbinEnabled
-				? n('cospend',
-						'Are you sure you want to delete {nb} bill?',
-						'Are you sure you want to delete {nb} bills?',
-						this.selectedBillIds.length,
-						{ nb: this.selectedBillIds.length },
-					)
-				: n('cospend',
-						'Are you sure you want to move {nb} bill to the trash bin?',
-						'Are you sure you want to move {nb} bills to the trash bin?',
-						this.selectedBillIds.length,
-						{ nb: this.selectedBillIds.length },
-					)
+				? n('cospend', 'Are you sure you want to delete {nb} bill?', 'Are you sure you want to delete {nb} bills?', this.selectedBillIds.length, { nb: this.selectedBillIds.length })
+				: n('cospend', 'Are you sure you want to move {nb} bill to the trash bin?', 'Are you sure you want to move {nb} bills to the trash bin?', this.selectedBillIds.length, { nb: this.selectedBillIds.length })
 		},
 		restorationConfirmationMessage() {
-			return n('cospend',
-				'Are you sure you want to restore {nb} bill?',
-				'Are you sure you want to restore {nb} bills?',
-				this.selectedBillIds.length,
-				{ nb: this.selectedBillIds.length },
-			)
+			return n('cospend', 'Are you sure you want to restore {nb} bill?', 'Are you sure you want to restore {nb} bills?', this.selectedBillIds.length, { nb: this.selectedBillIds.length })
 		},
 		clearTrashBinConfirmationMessage() {
-			return n('cospend',
-				'Are you sure you want to clear the trash bin? ({nb} bill)',
-				'Are you sure you want to clear the trash bin? ({nb} bills)',
-				this.bills.length,
-				{ nb: this.bills.length },
-			)
+			return n('cospend', 'Are you sure you want to clear the trash bin? ({nb} bill)', 'Are you sure you want to clear the trash bin? ({nb} bills)', this.bills.length, { nb: this.bills.length })
 		},
 	},
 

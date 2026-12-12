@@ -202,8 +202,17 @@ export default {
 		},
 	},
 	emits: [
-		'close', 'update:open', 'active-changed', 'update:name', 'submit-name',
-		'project-edited', 'user-added', 'new-member', 'export-clicked', 'paymentmode-deleted', 'category-deleted',
+		'close',
+		'update:open',
+		'active-changed',
+		'update:name',
+		'submit-name',
+		'project-edited',
+		'user-added',
+		'new-member',
+		'export-clicked',
+		'paymentmode-deleted',
+		'category-deleted',
 	],
 	data() {
 		return {

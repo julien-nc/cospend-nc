@@ -111,7 +111,8 @@ export default {
 			})
 
 			return {
-				subject, parameters,
+				subject,
+				parameters,
 			}
 		},
 	},

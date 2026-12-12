@@ -95,8 +95,7 @@ export default {
 				// - OR we still don't have 50 good ones
 				// then get more entries
 				if (allNewActivities.length > 0
-					&& (newFilteredActivities.length === 0 || this.activities.length < 50)
-				) {
+					&& (newFilteredActivities.length === 0 || this.activities.length < 50)) {
 					const newSince = allNewActivities[allNewActivities.length - 1].activity_id
 					this.getActivity(newSince, state)
 				}

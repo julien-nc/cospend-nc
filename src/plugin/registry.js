@@ -1,4 +1,4 @@
-/**
+/*!
  * SPDX-FileCopyrightText: 2026 Nextcloud GmbH and Nextcloud contributors
  * SPDX-License-Identifier: AGPL-3.0-or-later
  */
@@ -52,8 +52,18 @@ const ID_ENTRY_POINT_TYPES = [
 // bill fields a plugin may set through the action events and
 // 'cospend:set-bill-values' (see docs/plugins.md); anything else is dropped
 export const EDITABLE_BILL_FIELDS = [
-	'what', 'comment', 'timestamp', 'amount', 'payer_id', 'owerIds',
-	'repeat', 'repeatfreq', 'repeatallactive', 'repeatuntil', 'paymentmodeid', 'categoryid',
+	'what',
+	'comment',
+	'timestamp',
+	'amount',
+	'payer_id',
+	'owerIds',
+	'repeat',
+	'repeatfreq',
+	'repeatallactive',
+	'repeatuntil',
+	'paymentmodeid',
+	'categoryid',
 ]
 // member fields a plugin may set through 'cospend:save-member'
 export const EDITABLE_MEMBER_FIELDS = ['name', 'userid', 'weight', 'activated', 'color']
@@ -234,8 +244,7 @@ function normalizeEntryPoint(type, ep, pluginId, pluginContexts) {
 		console.warn(`[cospend] Plugin ${pluginId}: ${type} entry points do not support "listView", ignored`)
 	} else if (CONTENT_ENTRY_POINT_TYPES.includes(type)
 		&& ep.listView !== undefined
-		&& (typeof ep.listView !== 'string' || !ep.listView.startsWith(ELEMENT_TAG_PREFIX))
-	) {
+		&& (typeof ep.listView !== 'string' || !ep.listView.startsWith(ELEMENT_TAG_PREFIX))) {
 		console.warn(
 			`[cospend] Plugin ${pluginId}: ${type} entry point "listView" must be a custom element tag`
 			+ ` starting with "${ELEMENT_TAG_PREFIX}", ignored`,
@@ -243,8 +252,7 @@ function normalizeEntryPoint(type, ep, pluginId, pluginContexts) {
 		return null
 	}
 	if (ep.minAccessLevel !== undefined
-		&& (!Number.isInteger(ep.minAccessLevel) || ep.minAccessLevel < ACCESS.VIEWER || ep.minAccessLevel > ACCESS.ADMIN)
-	) {
+		&& (!Number.isInteger(ep.minAccessLevel) || ep.minAccessLevel < ACCESS.VIEWER || ep.minAccessLevel > ACCESS.ADMIN)) {
 		console.warn(`[cospend] Plugin ${pluginId}: ${type} entry point minAccessLevel must be between ${ACCESS.VIEWER} (viewer) and ${ACCESS.ADMIN} (admin), ignored`)
 		return null
 	}

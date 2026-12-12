@@ -34,6 +34,12 @@ use Throwable;
 
 class CospendService {
 
+	/**
+	 * No escape character: quotes inside fields are doubled as in RFC 4180.
+	 * Export and import must use the same value.
+	 */
+	private const CSV_ESCAPE = '';
+
 	public function __construct(
 		private LocalProjectService $localProjectService,
 		private InvitationMapper $invitationMapper,
@@ -145,7 +151,7 @@ class CospendService {
 		$previousLineEmpty = false;
 		$currentSection = null;
 		$row = 0;
-		while (($data = fgetcsv($handle, 0, ',', '"', '\\')) !== false) {
+		while (($data = fgetcsv($handle, 0, ',', '"', self::CSV_ESCAPE)) !== false) {
 			$uni = array_unique($data);
 			if ($data === [null] || (count($uni) === 1 && $uni[0] === '')) {
 				$previousLineEmpty = true;
@@ -868,13 +874,11 @@ class CospendService {
 		}
 		$file = $folder->newFile($projectId . '-settlement.csv');
 		$handler = $file->fopen('w');
-		fwrite(
-			$handler,
-			'"' . $this->l10n->t('Who pays?')
-			. '","' . $this->l10n->t('To whom?')
-			. '","' . $this->l10n->t('How much?')
-			. '"' . "\n"
-		);
+		$this->writeCsvRecord($handler, [
+			$this->l10n->t('Who pays?'),
+			$this->l10n->t('To whom?'),
+			$this->l10n->t('How much?'),
+		]);
 		$transactions = $settlement['transactions'];
 
 		$memberIdToName = [];
@@ -883,13 +887,11 @@ class CospendService {
 		}
 
 		foreach ($transactions as $transaction) {
-			fwrite(
-				$handler,
-				'"' . $memberIdToName[$transaction['from']]
-				. '","' . $memberIdToName[$transaction['to']]
-				. '",' . strval((float)$transaction['amount'])
-				. "\n"
-			);
+			$this->writeCsvRecord($handler, [
+				$memberIdToName[$transaction['from']],
+				$memberIdToName[$transaction['to']],
+				strval((float)$transaction['amount']),
+			]);
 		}
 
 		fclose($handler);
@@ -932,25 +934,21 @@ class CospendService {
 		}
 		$file = $folder->newFile($projectId . '-stats.csv');
 		$handler = $file->fopen('w');
-		fwrite(
-			$handler,
-			$this->l10n->t('Member name')
-			. ',' . $this->l10n->t('Paid')
-			. ',' . $this->l10n->t('Spent')
-			. ',' . $this->l10n->t('Balance')
-			. "\n"
-		);
+		$this->writeCsvRecord($handler, [
+			$this->l10n->t('Member name'),
+			$this->l10n->t('Paid'),
+			$this->l10n->t('Spent'),
+			$this->l10n->t('Balance'),
+		]);
 		$stats = $statistics['stats'];
 
 		foreach ($stats as $stat) {
-			fwrite(
-				$handler,
-				'"' . $stat['member']['name']
-				. '",' . strval((float)$stat['paid'])
-				. ',' . strval((float)$stat['spent'])
-				. ',' . strval((float)$stat['balance'])
-				. "\n"
-			);
+			$this->writeCsvRecord($handler, [
+				$stat['member']['name'],
+				strval((float)$stat['paid']),
+				strval((float)$stat['spent']),
+				strval((float)$stat['balance']),
+			]);
 		}
 
 		fclose($handler);
@@ -1030,8 +1028,9 @@ class CospendService {
 	 * @return Generator
 	 */
 	public function getJsonProject(array $projectInfo, array $bills): Generator {
+		$buffer = fopen('php://memory', 'r+');
 		// members
-		yield "name,weight,active,color\n";
+		yield $this->formatCsvRecord($buffer, ['name', 'weight', 'active', 'color']);
 		$members = $projectInfo['members'];
 		$memberIdToName = [];
 		$memberIdToWeight = [];
@@ -1041,87 +1040,100 @@ class CospendService {
 			$memberIdToWeight[$member['id']] = $member['weight'];
 			$memberIdToActive[$member['id']] = (int)$member['activated'];
 			$c = $member['color'];
-			yield '"' . $member['name'] . '",'
-				. strval((float)$member['weight']) . ','
-				. (int)$member['activated'] . ',"'
-				. sprintf('#%02x%02x%02x', $c['r'] ?? 0, $c['g'] ?? 0, $c['b'] ?? 0) . '"'
-				. "\n";
+			yield $this->formatCsvRecord($buffer, [
+				$member['name'],
+				strval((float)$member['weight']),
+				(int)$member['activated'],
+				sprintf('#%02x%02x%02x', $c['r'] ?? 0, $c['g'] ?? 0, $c['b'] ?? 0),
+			]);
 		}
 		// bills
-		yield "\nwhat,amount,date,timestamp,payer_name,payer_weight,payer_active,owers,repeat,repeatfreq,repeatallactive,repeatuntil,categoryid,paymentmode,paymentmodeid,comment,deleted\n";
+		yield "\n" . $this->formatCsvRecord($buffer, [
+			'what', 'amount', 'date', 'timestamp', 'payer_name', 'payer_weight', 'payer_active', 'owers',
+			'repeat', 'repeatfreq', 'repeatallactive', 'repeatuntil', 'categoryid', 'paymentmode', 'paymentmodeid',
+			'comment', 'deleted',
+		]);
 		foreach ($bills as $bill) {
 			$owerNames = [];
 			foreach ($bill['owers'] as $ower) {
 				$owerNames[] = $ower['name'];
 			}
-			$owersTxt = implode(',', $owerNames);
 
 			$payer_id = $bill['payer_id'];
-			$payer_name = $memberIdToName[$payer_id];
-			$payer_weight = $memberIdToWeight[$payer_id];
-			$payer_active = $memberIdToActive[$payer_id];
 			$dateTime = DateTime::createFromFormat('U', (string)$bill['timestamp']);
-			$oldDateStr = $dateTime->format('Y-m-d');
-			// escaping double quotes by doubling them: https://stackoverflow.com/a/17808731
-			yield '"' . str_replace('"', '""', $bill['what']) . '",'
-				. strval((float)$bill['amount']) . ','
-				. $oldDateStr . ','
-				. $bill['timestamp'] . ','
-				. '"' . str_replace('"', '""', $payer_name) . '",'
-				. strval((float)$payer_weight) . ','
-				. $payer_active . ','
-				. '"' . str_replace('"', '""', $owersTxt) . '",'
-				. $bill['repeat'] . ','
-				. $bill['repeatfreq'] . ','
-				. $bill['repeatallactive'] . ','
-				. $bill['repeatuntil'] . ','
-				. $bill['categoryid'] . ','
-				. $bill['paymentmode'] . ','
-				. $bill['paymentmodeid'] . ','
-				. '"' . str_replace('"', '""', urlencode($bill['comment'])) . '",'
-				. $bill['deleted']
-				. "\n";
+			yield $this->formatCsvRecord($buffer, [
+				$bill['what'],
+				strval((float)$bill['amount']),
+				$dateTime->format('Y-m-d'),
+				$bill['timestamp'],
+				$memberIdToName[$payer_id],
+				strval((float)$memberIdToWeight[$payer_id]),
+				$memberIdToActive[$payer_id],
+				implode(',', $owerNames),
+				$bill['repeat'],
+				$bill['repeatfreq'],
+				$bill['repeatallactive'],
+				$bill['repeatuntil'],
+				$bill['categoryid'],
+				$bill['paymentmode'],
+				$bill['paymentmodeid'],
+				urlencode($bill['comment'] ?? ''),
+				$bill['deleted'],
+			]);
 		}
 
 		// write categories
 		$categories = $projectInfo['categories'];
 		if (count($categories) > 0) {
-			yield "\ncategoryname,categoryid,icon,color\n";
+			yield "\n" . $this->formatCsvRecord($buffer, ['categoryname', 'categoryid', 'icon', 'color']);
 			foreach ($categories as $id => $cat) {
-				yield '"' . $cat['name'] . '",'
-					. (int)$id . ',"'
-					. $cat['icon'] . '","'
-					. $cat['color'] . '"'
-					. "\n";
+				yield $this->formatCsvRecord($buffer, [$cat['name'], (int)$id, $cat['icon'], $cat['color']]);
 			}
 		}
 
 		// write payment modes
 		$paymentModes = $projectInfo['paymentmodes'];
 		if (count($paymentModes) > 0) {
-			yield "\npaymentmodename,paymentmodeid,icon,color\n";
+			yield "\n" . $this->formatCsvRecord($buffer, ['paymentmodename', 'paymentmodeid', 'icon', 'color']);
 			foreach ($paymentModes as $id => $pm) {
-				yield '"' . $pm['name'] . '",'
-					. (int)$id . ',"'
-					. $pm['icon'] . '","'
-					. $pm['color'] . '"'
-					. "\n";
+				yield $this->formatCsvRecord($buffer, [$pm['name'], (int)$id, $pm['icon'], $pm['color']]);
 			}
 		}
 
 		// write currencies
 		$currencies = $projectInfo['currencies'];
 		if (count($currencies) > 0) {
-			yield "\ncurrencyname,exchange_rate\n";
+			yield "\n" . $this->formatCsvRecord($buffer, ['currencyname', 'exchange_rate']);
 			// main currency
-			yield '"' . $projectInfo['currencyname'] . '",1' . "\n";
+			yield $this->formatCsvRecord($buffer, [$projectInfo['currencyname'], 1]);
 			foreach ($currencies as $cur) {
-				yield '"' . $cur['name']
-					. '",' . strval((float)$cur['exchange_rate'])
-					. "\n";
+				yield $this->formatCsvRecord($buffer, [$cur['name'], strval((float)$cur['exchange_rate'])]);
 			}
 		}
+		fclose($buffer);
 
 		return [];
+	}
+
+	/**
+	 * @param resource $handle
+	 * @param array<string|int|float|null> $fields
+	 */
+	private function writeCsvRecord($handle, array $fields): void {
+		fputcsv($handle, $fields, ',', '"', self::CSV_ESCAPE, "\n");
+	}
+
+	/**
+	 * Format one CSV record with fputcsv, reusing the given memory stream
+	 *
+	 * @param resource $buffer
+	 * @param array<string|int|float|null> $fields
+	 */
+	private function formatCsvRecord($buffer, array $fields): string {
+		ftruncate($buffer, 0);
+		rewind($buffer);
+		$this->writeCsvRecord($buffer, $fields);
+		rewind($buffer);
+		return (string)stream_get_contents($buffer);
 	}
 }

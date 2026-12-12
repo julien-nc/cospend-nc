@@ -372,9 +372,10 @@ class BillMapper extends QBMapper {
 		}
 		if ($category !== null) {
 			if ($category === -100) {
-				$or = $qb->expr()->orx();
-				$or->add($qb->expr()->isNull('category_id'));
-				$or->add($qb->expr()->neq('category_id', $qb->createNamedParameter(Application::CATEGORY_REIMBURSEMENT, IQueryBuilder::PARAM_INT)));
+				$or = $qb->expr()->orx(
+					$qb->expr()->isNull('category_id'),
+					$qb->expr()->neq('category_id', $qb->createNamedParameter(Application::CATEGORY_REIMBURSEMENT, IQueryBuilder::PARAM_INT))
+				);
 				$qb->andWhere($or);
 			} else {
 				$qb->andWhere(
@@ -517,9 +518,10 @@ class BillMapper extends QBMapper {
 		}
 		if ($category !== null) {
 			if ($category === -100) {
-				$or = $qb->expr()->orx();
-				$or->add($qb->expr()->isNull('category_id'));
-				$or->add($qb->expr()->neq('category_id', $qb->createNamedParameter(Application::CATEGORY_REIMBURSEMENT, IQueryBuilder::PARAM_INT)));
+				$or = $qb->expr()->orx(
+					$qb->expr()->isNull('category_id'),
+					$qb->expr()->neq('category_id', $qb->createNamedParameter(Application::CATEGORY_REIMBURSEMENT, IQueryBuilder::PARAM_INT))
+				);
 				$qb->andWhere($or);
 			} else {
 				$qb->andWhere(
@@ -667,29 +669,22 @@ class BillMapper extends QBMapper {
 
 	private function applyBillSearchTermCondition(IQueryBuilder $qb, string $term, string $billTableAlias): IQueryBuilder {
 		$term = strtolower($term);
-		$or = $qb->expr()->orx();
-		$or->add(
-			$qb->expr()->iLike($billTableAlias . '.what', $qb->createNamedParameter('%' . $this->db->escapeLikeParameter($term) . '%', IQueryBuilder::PARAM_STR))
-		);
-		$or->add(
-			$qb->expr()->iLike($billTableAlias . '.comment', $qb->createNamedParameter('%' . $this->db->escapeLikeParameter($term) . '%', IQueryBuilder::PARAM_STR))
-		);
+		$expressions = [
+			$qb->expr()->iLike($billTableAlias . '.what', $qb->createNamedParameter('%' . $this->db->escapeLikeParameter($term) . '%', IQueryBuilder::PARAM_STR)),
+			$qb->expr()->iLike($billTableAlias . '.comment', $qb->createNamedParameter('%' . $this->db->escapeLikeParameter($term) . '%', IQueryBuilder::PARAM_STR)),
+		];
 		// search amount
 		$noCommaTerm = str_replace(',', '.', $term);
 		if (is_numeric($noCommaTerm)) {
 			$amount = (float)$noCommaTerm;
 			$amountMin = $amount - 1.0;
 			$amountMax = $amount + 1.0;
-			$andExpr = $qb->expr()->andX();
-			$andExpr->add(
-				$qb->expr()->gte($billTableAlias . '.amount', $qb->createNamedParameter($amountMin, IQueryBuilder::PARAM_STR))
-			);
-			$andExpr->add(
+			$expressions[] = $qb->expr()->andX(
+				$qb->expr()->gte($billTableAlias . '.amount', $qb->createNamedParameter($amountMin, IQueryBuilder::PARAM_STR)),
 				$qb->expr()->lte($billTableAlias . '.amount', $qb->createNamedParameter($amountMax, IQueryBuilder::PARAM_STR))
 			);
-			$or->add($andExpr);
 		}
-		$qb->andWhere($or);
+		$qb->andWhere($qb->expr()->orx(...$expressions));
 		return $qb;
 	}
 
@@ -704,11 +699,8 @@ class BillMapper extends QBMapper {
 				$qb2->expr()->eq('bo2.member_id', $qb->createNamedParameter($memberId, IQueryBuilder::PARAM_INT))
 			);
 
-		$or = $qb->expr()->orx();
-		$or->add(
-			$qb->expr()->eq($payerColumn, $qb->createNamedParameter($memberId, IQueryBuilder::PARAM_INT))
-		);
-		$or->add(
+		$or = $qb->expr()->orx(
+			$qb->expr()->eq($payerColumn, $qb->createNamedParameter($memberId, IQueryBuilder::PARAM_INT)),
 			$qb->expr()->in($billIdColumn, $qb->createFunction($qb2->getSQL()), IQueryBuilder::PARAM_STR_ARRAY)
 		);
 		$qb->andWhere($or);

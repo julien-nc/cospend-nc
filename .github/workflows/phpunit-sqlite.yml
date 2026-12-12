@@ -33,6 +33,10 @@ jobs:
       matrix:
         php-versions: ['8.3', '8.4', '8.5']
         server-versions: ['master']
+        include:
+          # measure coverage on one matrix entry only, the others run faster without it
+          - php-versions: '8.5'
+            coverage: true
         #exclude:
         #  - php-versions: 8.4
         #    server-versions: stable30
@@ -46,7 +50,7 @@ jobs:
           php-version: ${{ matrix.php-versions }}
           extensions: mbstring, intl, sqlite3, curl, xml, json, zip, gd
           ini-values: post_max_size=256M, max_execution_time=180
-          #coverage: xdebug
+          coverage: ${{ matrix.coverage && 'pcov' || 'none' }}
           #tools: php-cs-fixer
 
       - uses: actions/checkout@8e8c483db84b4bee98b60c0593521ed34d9990e8 # v6.0.1
@@ -71,8 +75,32 @@ jobs:
           composer i
 
       - name: Perform PhpUnit tests
+        if: ${{ !matrix.coverage }}
         #if: ${{ !(matrix.databases == 'sqlite' && matrix.php-versions == '8.3' && matrix.server-versions == 'master') }}
         run: |
           cd ~/html/nextcloud/apps/${{ env.APP_ID }}
           composer run test:unit && SUCCESS=yes || SUCCESS=no
           if [ $SUCCESS = "yes" ]; then echo "TESTS PASSED"; else echo "TESTS FAILED"; exit 1; fi
+
+      - name: Perform PhpUnit tests with coverage
+        if: ${{ matrix.coverage }}
+        run: |
+          cd ~/html/nextcloud/apps/${{ env.APP_ID }}
+          # pcov does not find lib/ on its own when the app runs inside a server checkout
+          php -d pcov.enabled=1 -d pcov.directory="$PWD/lib" vendor/bin/phpunit --config tests/phpunit.xml \
+            --coverage-clover "$GITHUB_WORKSPACE/coverage/clover.xml" \
+            --coverage-text="$GITHUB_WORKSPACE/coverage/summary.txt" --only-summary-for-coverage-text
+          {
+            echo '### PHP code coverage (SQLite)'
+            echo '```'
+            sed -n '/Summary:/,$p' "$GITHUB_WORKSPACE/coverage/summary.txt"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload coverage report
+        if: ${{ matrix.coverage && !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: coverage-sqlite
+          path: coverage/
+          if-no-files-found: ignore

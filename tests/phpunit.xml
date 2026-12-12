@@ -6,18 +6,14 @@
      displayDetailsOnTestsThatTriggerNotices="true"
      displayDetailsOnPhpunitNotices="true"
      displayDetailsOnPhpunitDeprecations="true"
-		 xsi:noNamespaceSchemaLocation="https://schema.phpunit.de/10.5/phpunit.xsd"
+		 xsi:noNamespaceSchemaLocation="../vendor/phpunit/phpunit/phpunit.xsd"
 >
   <testsuite name="unit">
     <directory suffix=".php">php</directory>
   </testsuite>
   <source>
     <include>
-      <directory suffix=".php">lib</directory>
+      <directory suffix=".php">../lib</directory>
     </include>
-    <exclude>
-      <directory suffix=".php">appinfo</directory>
-      <directory suffix=".php">templates</directory>
-    </exclude>
   </source>
 </phpunit>

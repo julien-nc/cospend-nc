@@ -4,7 +4,7 @@ on:
   push:
     branches: [ main, test ]
     paths:
-      - .github/workflows/phpunit.yml
+      - .github/workflows/phpunit-sqlite.yml
       - appinfo/**
       - composer.*
       - lib/**
@@ -13,7 +13,7 @@ on:
   pull_request:
     branches: [ main ]
     paths:
-      - .github/workflows/phpunit.yml
+      - .github/workflows/phpunit-sqlite.yml
       - appinfo/**
       - composer.*
       - lib/**

@@ -197,6 +197,7 @@ class MiddlewaresTest extends TestCase {
 		$this->apiController->deleteProject('original');
 		$this->apiController->deleteProject('newproject');
 		$this->apiController->deleteProject('fed-test-proj');
+		$this->apiController->deleteProject('throttle-meta-proj');
 	}
 
 	public function testUserPermission() {
@@ -390,6 +391,58 @@ class MiddlewaresTest extends TestCase {
 		} catch (\Exception $e) {
 			$this->assertInstanceOf(CospendPublicAuthNotValidException::class, $e);
 		}
+	}
+
+	public function testPublicAuthThrottleMetadataDoesNotContainPassword(): void {
+		$projectId = 'throttle-meta-proj';
+		$resp = $this->apiController->createProject($projectId, 'ThrottleMeta');
+		$this->assertEquals(Http::STATUS_OK, $resp->getStatus());
+
+		$resp = $this->apiController->createPublicShare($projectId);
+		$data = $resp->getData();
+		$shareId = $data['id'];
+		$shareToken = $data['userid'];
+		$this->apiController->editSharedAccess($projectId, $shareId, null, 'correct password');
+
+		$wrongPassword = 'almost correct password';
+		$requestResponse = ['token' => $shareToken, 'password' => $wrongPassword];
+		$this->request
+			->expects($this->any())
+			->method('getParam')
+			->willReturnCallback(static function ($key) use (&$requestResponse) {
+				return $key === 'token' ? $requestResponse['token'] : $requestResponse['password'];
+			});
+
+		// force throttling regardless of the debug mode of the test instance
+		$config = $this->createMock(IConfig::class);
+		$config->method('getSystemValueBool')->willReturn(false);
+		$l10n = $this->createMock(IL10N::class);
+		$l10n->method('t')->willReturnArgument(0);
+		$middleware = new PublicAuthMiddleware(
+			Server::get(ShareMapper::class),
+			$this->request,
+			$l10n,
+			Server::get(LoggerInterface::class),
+			$config,
+		);
+
+		$exception = null;
+		try {
+			$middleware->beforeController($this->publicApiController, 'publicGetProjectInfo');
+			$this->fail('Wrong password should be rejected');
+		} catch (CospendPublicAuthNotValidException $e) {
+			$exception = $e;
+		}
+		$this->assertFalse(property_exists($exception, 'password'));
+
+		$response = $middleware->afterException($this->publicApiController, 'publicGetProjectInfo', $exception);
+		$this->assertEquals(Http::STATUS_UNAUTHORIZED, $response->getStatus());
+		$this->assertTrue($response->isThrottled());
+		$metadata = $response->getThrottleMetadata();
+		$this->assertArrayNotHasKey('password', $metadata);
+		$this->assertNotContains($wrongPassword, $metadata);
+		$this->assertStringNotContainsString($wrongPassword, json_encode($metadata, JSON_THROW_ON_ERROR));
+		$this->assertSame('invalid link password', $metadata['reason']);
 	}
 
 	public function testPublicAuthFederatedShare(): void {

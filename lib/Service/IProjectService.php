@@ -130,9 +130,10 @@ interface IProjectService {
 	 * Get members of a project
 	 *
 	 * @param string $projectId
-	 * @param string|null $order
+	 * @param string|null $order 'name' (default) or 'lowername'
 	 * @param int|null $lastchanged
 	 * @return array
+	 * @throws \InvalidArgumentException if $order is not supported
 	 */
 	public function getMembers(string $projectId, ?string $order = null, ?int $lastchanged = null): array;
 

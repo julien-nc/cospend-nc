@@ -405,7 +405,7 @@ class ApiController extends OCSController {
 	 * @param string|null $name New member name
 	 * @param float|null $weight New member weight
 	 * @param null $activated 'true' to enable the member, 'false' to disable it
-	 * @param string|null $color New member color, hexadecimal like `#123456`
+	 * @param string|null $color New member color, hexadecimal like `#123456` or `#123`, with or without the leading `#`, empty to reset to the automatic color
 	 * @param string|null $userId Nextcloud user ID to link the member with
 	 * @return DataResponse<Http::STATUS_OK, ?CospendMember, array{}>|DataResponse<Http::STATUS_BAD_REQUEST|Http::STATUS_FAILED_DEPENDENCY, array<string, string>, array{}>
 	 * @throws Exception
@@ -445,7 +445,7 @@ class ApiController extends OCSController {
 	 * @param string|null $userId Nextcloud user ID to link the member with, this user will then have access to the project
 	 * @param float $weight Member weight used to split bills, 0 is allowed for shared account members
 	 * @param int $active 1 for an active member, 0 for a disabled one
-	 * @param string|null $color Member color, hexadecimal like `#123456`, empty for an automatic color
+	 * @param string|null $color Member color, hexadecimal like `#123456` or `#123`, with or without the leading `#`, empty for an automatic color
 	 * @return DataResponse<Http::STATUS_OK, CospendMember, array{}>|DataResponse<Http::STATUS_BAD_REQUEST|Http::STATUS_FAILED_DEPENDENCY, array{error: string}, array{}>
 	 * @throws Exception
 	 *

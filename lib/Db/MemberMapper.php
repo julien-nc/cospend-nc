@@ -99,21 +99,19 @@ class MemberMapper extends QBMapper {
 
 	/**
 	 * @param string $projectId
-	 * @param string|null $order
+	 * @param string|null $order 'name' (default) or 'lowername'
 	 * @param int|null $lastchanged
 	 * @return array
+	 * @throws \InvalidArgumentException if $order is not supported
 	 */
 	public function getMembers(string $projectId, ?string $order = null, ?int $lastchanged = null): array {
 		$qb = $this->db->getQueryBuilder();
 
-		$sqlOrder = 'name';
-		if ($order !== null) {
-			if ($order === 'lowername') {
-				$sqlOrder = $qb->func()->lower('name');
-			} else {
-				$sqlOrder = $order;
-			}
-		}
+		$sqlOrder = match ($order) {
+			null, 'name' => 'name',
+			'lowername' => $qb->func()->lower('name'),
+			default => throw new \InvalidArgumentException('Unsupported member order: ' . $order),
+		};
 
 		$qb->select('*')
 			->from($this->getTableName())

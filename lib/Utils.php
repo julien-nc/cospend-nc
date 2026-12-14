@@ -156,7 +156,9 @@ class Utils {
 			'Zh' => ['Ж']
 		];
 
-		// one strtr() call instead of one preg_replace() per character
+		// replace all transliterations in a single pass; strtr() picks the
+		// longest matching key at each position, so the table must not
+		// contain overlapping keys mapping to different values
 		if (self::$slugifyMap === null) {
 			self::$slugifyMap = [];
 			foreach ($swaps as $swap => $chars) {

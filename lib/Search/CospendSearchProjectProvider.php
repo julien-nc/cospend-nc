@@ -97,7 +97,7 @@ class CospendSearchProjectProvider implements IProvider {
 		$projects = $this->projectService->getLocalProjects($user->getUID());
 		$resultProjects = array_filter($projects, static function (array $project) use ($term) {
 			$projectName = $project['name'];
-			return str_contains(strtolower($projectName), strtolower($term));
+			return str_contains(mb_strtolower($projectName), mb_strtolower($term));
 		});
 
 		$resultProjects = array_slice($resultProjects, $offset, $limit);

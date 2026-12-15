@@ -35,6 +35,7 @@ use OCA\Cospend\Exception\CospendBasicException;
 use OCA\Cospend\Federation\BackendNotifier;
 use OCA\Cospend\Federation\FederationManager;
 use OCA\Cospend\ResponseDefinitions;
+use OCA\Cospend\Utils;
 use OCP\App\IAppManager;
 use OCP\AppFramework\Db\DoesNotExistException;
 use OCP\AppFramework\Db\MultipleObjectsReturnedException;
@@ -1506,12 +1507,7 @@ class LocalProjectService implements IProjectService {
 
 		if ($color !== null) {
 			$color = preg_replace('/^#/', '', $color);
-			if ($color === ''
-				|| ((strlen($color) === 3 || strlen($color) === 6)
-					&& preg_match('/^[0-9A-Fa-f]+/', $color) !== false)
-			) {
-				// fine
-			} else {
+			if ($color !== '' && !Utils::isHexColor($color)) {
 				throw new CospendBasicException('', Http::STATUS_BAD_REQUEST, ['color' => $this->l10n->t('Invalid value')]);
 			}
 		}
@@ -1628,7 +1624,7 @@ class LocalProjectService implements IProjectService {
 		if ($weight !== null && $weight < 0.0) {
 			throw new CospendBasicException('', Http::STATUS_BAD_REQUEST, ['error' => $this->l10n->t('Weight is not a valid decimal value')]);
 		}
-		if ($color !== null && $color !== '' && strlen($color) !== 4 && strlen($color) !== 7) {
+		if ($color !== null && $color !== '' && !Utils::isHexColor($color)) {
 			throw new CospendBasicException('', Http::STATUS_BAD_REQUEST, ['error' => $this->l10n->t('Invalid color value')]);
 		}
 		if ($this->memberMapper->getMemberByName($projectId, $name) !== null) {
@@ -1643,10 +1639,7 @@ class LocalProjectService implements IProjectService {
 		$weightToInsert = $weight === null ? 1.0 : $weight;
 		$newMember->setWeight($weightToInsert);
 
-		if ($color !== null
-			&& (strlen($color) === 4 || strlen($color) === 7)
-			&& preg_match('/^#[0-9A-Fa-f]+/', $color) !== false
-		) {
+		if ($color !== null && $color !== '') {
 			$newMember->setColor($color);
 		}
 

@@ -74,7 +74,10 @@ class Member extends Entity implements \JsonSerializable {
 	}
 
 	private function getColorArray(): array {
-		if ($this->getColor() === null) {
+		$color = $this->getColor();
+		$rgb = $color === null ? null : Utils::hexToRgb($color);
+		if ($rgb === null) {
+			// no color or an invalid one stored before colors were validated
 			$av = $this->avatarManager->getGuestAvatar($this->getName());
 			$avBgColor = $av->avatarBackgroundColor($this->getName());
 			return [
@@ -83,6 +86,6 @@ class Member extends Entity implements \JsonSerializable {
 				'b' => $avBgColor->blue(),
 			];
 		}
-		return Utils::hexToRgb($this->getColor());
+		return $rgb;
 	}
 }

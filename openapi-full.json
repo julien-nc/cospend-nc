@@ -9057,7 +9057,7 @@
                                         "type": "string",
                                         "nullable": true,
                                         "default": null,
-                                        "description": "Member color, hexadecimal like `#123456`, empty for an automatic color"
+                                        "description": "Member color, hexadecimal like `#123456` or `#123`, with or without the leading `#`, empty for an automatic color"
                                     }
                                 }
                             }
@@ -9289,7 +9289,7 @@
                                         "type": "string",
                                         "nullable": true,
                                         "default": null,
-                                        "description": "New member color, hexadecimal like `#123456`"
+                                        "description": "New member color, hexadecimal like `#123456` or `#123`, with or without the leading `#`, empty to reset to the automatic color"
                                     },
                                     "userId": {
                                         "type": "string",
@@ -9818,7 +9818,7 @@
                                         "type": "string",
                                         "nullable": true,
                                         "default": null,
-                                        "description": "Member color, hexadecimal like `#123456`, empty for an automatic color"
+                                        "description": "Member color, hexadecimal like `#123456` or `#123`, with or without the leading `#`, empty for an automatic color"
                                     },
                                     "userId": {
                                         "type": "string",
@@ -9990,7 +9990,7 @@
                                         "type": "string",
                                         "nullable": true,
                                         "default": null,
-                                        "description": "New member color, hexadecimal like `#123456`"
+                                        "description": "New member color, hexadecimal like `#123456` or `#123`, with or without the leading `#`, empty to reset to the automatic color"
                                     },
                                     "userId": {
                                         "type": "string",

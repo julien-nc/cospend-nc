@@ -14,22 +14,34 @@ class Utils {
 	private static ?array $slugifyMap = null;
 
 	/**
-	 * Convert hexadecimal color into RGB array
+	 * Check if a string is a hexadecimal color: 3 or 6 hex digits, optionally prefixed with '#'
 	 *
 	 * @param string $color
-	 * @return array
+	 * @return bool
 	 */
-	public static function hexToRgb(string $color): array {
-		$color = str_replace('#', '', $color);
-		$split_hex_color = str_split($color, 2);
-		$r = hexdec($split_hex_color[0]);
-		$g = hexdec($split_hex_color[1]);
-		$b = hexdec($split_hex_color[2]);
+	public static function isHexColor(string $color): bool {
+		return preg_match('/^#?(?:[0-9A-Fa-f]{3}){1,2}$/D', $color) === 1;
+	}
+
+	/**
+	 * Convert hexadecimal color (#rgb or #rrggbb, '#' optional) into RGB array
+	 *
+	 * @param string $color
+	 * @return array{r: int, g: int, b: int}|null null if $color is not a valid hexadecimal color
+	 */
+	public static function hexToRgb(string $color): ?array {
+		if (!self::isHexColor($color)) {
+			return null;
+		}
+		$hex = ltrim($color, '#');
+		if (strlen($hex) === 3) {
+			$hex = $hex[0] . $hex[0] . $hex[1] . $hex[1] . $hex[2] . $hex[2];
+		}
 
 		return [
-			'r' => $r,
-			'g' => $g,
-			'b' => $b,
+			'r' => (int)hexdec(substr($hex, 0, 2)),
+			'g' => (int)hexdec(substr($hex, 2, 2)),
+			'b' => (int)hexdec(substr($hex, 4, 2)),
 		];
 	}
 

@@ -155,6 +155,7 @@ class LocalProjectServiceTest extends TestCase {
 			'commentlen',
 			'tdupow',
 			'tmemorder',
+			'tmemcolor',
 		];
 		foreach ($projIds as $projId) {
 			try {
@@ -2193,6 +2194,46 @@ class LocalProjectServiceTest extends TestCase {
 	public function testGetMembersRejectsUnknownOrder(): void {
 		$this->expectException(\InvalidArgumentException::class);
 		$this->memberMapper->getMembers('tmemorder', 'name`, (SELECT 1) -- ');
+	}
+
+	public function testMemberColorValidation(): void {
+		$projectId = 'tmemcolor';
+		$this->localProjectService->createProject('MemberColor', $projectId, null, 'test');
+		try {
+			$member = $this->localProjectService->createMember($projectId, 'short', 1.0, true, '#abc');
+			$this->assertSame(['r' => 170, 'g' => 187, 'b' => 204], $member['color']);
+			$memberId = $member['id'];
+
+			// right length, but not hexadecimal
+			foreach (['#zzz', '#zzzzzz', '#12345g', 'abc '] as $invalidColor) {
+				try {
+					$this->localProjectService->createMember($projectId, 'invalid', 1.0, true, $invalidColor);
+					$this->fail('createMember accepted ' . $invalidColor);
+				} catch (CospendBasicException $e) {
+					$this->assertEquals(Http::STATUS_BAD_REQUEST, $e->getCode());
+				}
+				try {
+					$this->localProjectService->editMember($projectId, $memberId, null, null, null, null, $invalidColor);
+					$this->fail('editMember accepted ' . $invalidColor);
+				} catch (CospendBasicException $e) {
+					$this->assertEquals(Http::STATUS_BAD_REQUEST, $e->getCode());
+				}
+			}
+			$this->assertNull($this->localProjectService->getMemberByName($projectId, 'invalid'));
+
+			$member = $this->localProjectService->editMember($projectId, $memberId, null, null, null, null, '#a1b2c3');
+			$this->assertSame(['r' => 161, 'g' => 178, 'b' => 195], $member['color']);
+
+			// an invalid color stored before validation falls back to the avatar color
+			$dbMember = $this->memberMapper->getMemberById($projectId, $memberId);
+			$dbMember->setColor('zzzzzz');
+			$this->memberMapper->update($dbMember);
+			$color = $this->localProjectService->getMemberById($projectId, $memberId)['color'];
+			$this->assertSame(['r', 'g', 'b'], array_keys($color));
+			$this->assertIsInt($color['r']);
+		} finally {
+			$this->localProjectService->deleteProject($projectId);
+		}
 	}
 
 	public function testDeleteMember() {

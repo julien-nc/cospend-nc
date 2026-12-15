@@ -2203,16 +2203,25 @@ class LocalProjectService implements IProjectService {
 
 		$jsonCircleShares = [];
 
-		$circleShares = $this->shareMapper->getSharesOfProject($projectId, Share::TYPE_CIRCLE);
-		foreach ($circleShares as $circleShare) {
-			$jsonCircleShare = $circleShare->jsonSerialize();
-			$circleId = $circleShare->getUserId();
-			$circle = $circlesManager->getCircle($circleId);
-			$jsonCircleShare['name'] = $circle->getDisplayName();
-			$jsonCircleShare['circleid'] = $circleId;
-			$jsonCircleShares[] = $jsonCircleShare;
+		try {
+			$circleShares = $this->shareMapper->getSharesOfProject($projectId, Share::TYPE_CIRCLE);
+			foreach ($circleShares as $circleShare) {
+				$circleId = $circleShare->getUserId();
+				try {
+					$circle = $circlesManager->getCircle($circleId);
+				} catch (\OCA\Circles\Exceptions\CircleNotFoundException $e) {
+					// the circle was deleted
+					$this->shareMapper->delete($circleShare);
+					continue;
+				}
+				$jsonCircleShare = $circleShare->jsonSerialize();
+				$jsonCircleShare['name'] = $circle->getDisplayName();
+				$jsonCircleShare['circleid'] = $circleId;
+				$jsonCircleShares[] = $jsonCircleShare;
+			}
+		} finally {
+			$circlesManager->stopSession();
 		}
-		$circlesManager->stopSession();
 		return $jsonCircleShares;
 	}
 

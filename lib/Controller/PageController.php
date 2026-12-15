@@ -209,7 +209,7 @@ class PageController extends Controller {
 	public function publicShareLinkPage(string $token): TemplateResponse {
 		$publicShareInfo = $this->projectService->getLinkShareInfoFromShareToken($token);
 		if (!is_null($publicShareInfo)) {
-			$isPasswordProtected = !is_null($publicShareInfo['password'] ?? null);
+			$isPasswordProtected = $publicShareInfo['hasPassword'];
 			if ($isPasswordProtected) {
 				$params = [
 					'token' => $token,

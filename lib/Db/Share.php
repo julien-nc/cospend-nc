@@ -70,7 +70,7 @@ class Share extends Entity implements \JsonSerializable {
 			'accesslevel' => $this->getAccessLevel(),
 			'manuallyAdded' => $this->getManuallyAdded() === 1,
 			'label' => $this->getLabel(),
-			'password' => $this->getPassword(),
+			'hasPassword' => $this->getPassword() !== null,
 			'userCloudId' => $this->getUserCloudId(),
 			'state' => $this->getState(),
 		];

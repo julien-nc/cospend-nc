@@ -481,10 +481,9 @@ class LocalProjectService implements IProjectService {
 	}
 
 	/**
-	 * Remove sensitive share data for a caller with the given access level:
-	 * the password is never returned and the token of public link and
-	 * federated shares is omitted when the share is above the caller's
-	 * access level
+	 * Remove sensitive data of shares for a caller with the given access
+	 * level: the token of public link and federated shares is omitted when
+	 * the share is above the caller's access level
 	 *
 	 * @param array $jsonShares
 	 * @param int $callerAccessLevel
@@ -493,11 +492,7 @@ class LocalProjectService implements IProjectService {
 	private function sanitizeJsonShares(array $jsonShares, int $callerAccessLevel): array {
 		$tokenShareTypes = [Share::TYPE_PUBLIC_LINK, Share::TYPE_FEDERATION];
 		foreach ($jsonShares as &$jsonShare) {
-			// keeps the value computed by a previous sanitization of the share
-			if (!isset($jsonShare['hasPassword'])) {
-				$jsonShare['hasPassword'] = ($jsonShare['password'] ?? null) !== null;
-			}
-			unset($jsonShare['password']);
+			$jsonShare['hasPassword'] = (bool)($jsonShare['hasPassword'] ?? false);
 			if (in_array($jsonShare['type'], $tokenShareTypes, true)
 				&& $jsonShare['accesslevel'] > $callerAccessLevel) {
 				unset($jsonShare['userid']);
@@ -2121,7 +2116,8 @@ class LocalProjectService implements IProjectService {
 
 	/**
 	 * Get public links of a project, sanitized for a caller with the given
-	 * access level (passwords removed, tokens removed above that level)
+	 * access level (password hashes are never included, tokens removed above
+	 * that level)
 	 *
 	 * @param string $projectId
 	 * @param int $maxAccessLevel

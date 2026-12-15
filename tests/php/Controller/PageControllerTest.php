@@ -9,6 +9,7 @@ declare(strict_types=1);
 namespace OCA\Cospend\Controller;
 
 use OCA\Cospend\AppInfo\Application;
+use OCA\Cospend\Db\ShareMapper;
 use OCA\Cospend\Service\LocalProjectService;
 use OCP\AppFramework\Http\TemplateResponse;
 use OCP\IConfig;
@@ -68,7 +69,8 @@ class PageControllerTest extends TestCase {
 
 	public function testStoredHashIsNotAcceptedAsPassword(): void {
 		$token = $this->createLinkShare('link password');
-		$storedHash = $this->localProjectService->getLinkShareInfoFromShareToken($token)['password'];
+		$shareMapper = (new Application())->getContainer()->get(ShareMapper::class);
+		$storedHash = $shareMapper->getLinkShareByToken($token)->getPassword();
 
 		$response = $this->pageController->pubProject($token, $storedHash);
 

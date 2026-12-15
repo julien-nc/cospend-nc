@@ -9,7 +9,6 @@ declare(strict_types=1);
 namespace OCA\Cospend\Activity;
 
 use Exception;
-use InvalidArgumentException;
 use OCA\Cospend\AppInfo\Application;
 use OCA\Cospend\Service\LocalProjectService;
 use OCP\Activity\Exceptions\UnknownActivityException;
@@ -266,23 +265,19 @@ class CospendProvider implements IProvider {
 		if (array_key_exists('who', $subjectParams)) {
 			if ($subjectParams['type'] === Application::SHARE_TYPE_USER) {
 				$user = $this->userManager->get($subjectParams['who']);
-				if ($user === null) {
-					throw new InvalidArgumentException();
-				}
+				// the user might not exist anymore
 				$params['who'] = [
 					'type' => 'user',
-					'id' => $subjectParams['who'],
-					'name' => $user->getDisplayName(),
+					'id' => $user === null ? '0' : $subjectParams['who'],
+					'name' => $user?->getDisplayName() ?? $this->l->t('Deleted user (%s)', [$subjectParams['who']]),
 				];
 			} elseif ($subjectParams['type'] === Application::SHARE_TYPE_GROUP) {
 				$group = $this->groupManager->get($subjectParams['who']);
-				if ($group === null) {
-					throw new InvalidArgumentException();
-				}
+				// the group might not exist anymore
 				$params['who'] = [
 					'type' => 'highlight',
 					'id' => $subjectParams['who'],
-					'name' => $group->getDisplayName(),
+					'name' => $group?->getDisplayName() ?? $this->l->t('Deleted group (%s)', [$subjectParams['who']]),
 				];
 			} elseif ($subjectParams['type'] === Application::SHARE_TYPE_CIRCLE) {
 				$displayName = $this->l->t('circle %1$s', [$subjectParams['who']]);
@@ -295,9 +290,10 @@ class CospendProvider implements IProvider {
 						$circleName = $circle->getDisplayName();
 						$displayName = $this->l->t('circle %1$s', [$circleName]);
 					} catch (\OCA\Circles\Exceptions\CircleNotFoundException $e) {
-						throw new InvalidArgumentException();
+						$displayName = $this->l->t('Deleted circle (%s)', [$subjectParams['who']]);
+					} finally {
+						$circlesManager->stopSession();
 					}
-					$circlesManager->stopSession();
 				}
 				$params['who'] = [
 					'type' => 'highlight',

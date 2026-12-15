@@ -436,6 +436,8 @@ class CospendService {
 		}
 		// add members
 		foreach ($membersByName as $memberName => $member) {
+			// PHP converts numeric string array keys to integers
+			$memberName = strval($memberName);
 			try {
 				$insertedMember = $this->localProjectService->createMember(
 					$projectId, $memberName, $member['weight'], $member['active'], $member['color'] ?? null
@@ -685,6 +687,8 @@ class CospendService {
 					}
 					// add members
 					foreach ($membersWeight as $memberName => $weight) {
+						// PHP converts numeric string array keys to integers
+						$memberName = strval($memberName);
 						try {
 							$insertedMember = $this->localProjectService->createMember($projectId, $memberName, $weight);
 						} catch (\Throwable $e) {

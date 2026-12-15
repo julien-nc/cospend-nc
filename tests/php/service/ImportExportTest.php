@@ -27,6 +27,7 @@ class ImportExportTest extends TestCase {
 	private const PROJECT_ID = 'roundtrip';
 	private const EXPORT_PATH = '/Cospend/roundtrip.csv';
 	private const LEGACY_EXPORT_PATH = '/Cospend/legacydupow.csv';
+	private const OWERIDS_PATH = '/Cospend/owerids.csv';
 	private const SETTLEMENT_EXPORT_PATH = '/Cospend/roundtrip-settlement.csv';
 	private const STATS_EXPORT_PATH = '/Cospend/roundtrip-stats.csv';
 
@@ -194,25 +195,21 @@ class ImportExportTest extends TestCase {
 		$this->assertSame(['path' => self::EXPORT_PATH], $exportResponse->getData());
 
 		$exportedContent = $this->getUserFileContent(self::EXPORT_PATH);
-		$this->assertStringContainsString("name,weight,active,color\n", $exportedContent);
-		$this->assertStringContainsString("Alice,1,1,#112233\n", $exportedContent);
-		$this->assertStringContainsString("Bob,2,1,#445566\n", $exportedContent);
-		$this->assertStringContainsString("Carol,1.5,0,#778899\n", $exportedContent);
-		$this->assertStringContainsString("\nwhat,amount,date,timestamp,payer_name,payer_weight,payer_active,owers,repeat,repeatfreq,repeatallactive,repeatuntil,categoryid,paymentmode,paymentmodeid,comment,deleted\n", $exportedContent);
+		$this->assertStringContainsString("id,name,weight,active,color\n", $exportedContent);
+		$this->assertStringContainsString($alice['id'] . ",Alice,1,1,#112233\n", $exportedContent);
+		$this->assertStringContainsString($bob['id'] . ",Bob,2,1,#445566\n", $exportedContent);
+		$this->assertStringContainsString($carol['id'] . ",Carol,1.5,0,#778899\n", $exportedContent);
+		$this->assertStringContainsString("\nwhat,amount,date,timestamp,payer_name,payer_weight,payer_active,owers,owerids,repeat,repeatfreq,repeatallactive,repeatuntil,categoryid,paymentmode,paymentmodeid,comment,deleted\n", $exportedContent);
 		$this->assertStringContainsString(
-			'Dinner,42.5,2024-01-15,1705276800,Alice,1,1,',
+			'Dinner,42.5,2024-01-15,1705276800,Alice,1,1,"Alice,Bob","'
+			. $alice['id'] . ',' . $bob['id'] . '",n,1,0,,'
+			. $foodCategoryId . ',n,' . $cashPaymentModeId . ',pizza+%26+drinks,0',
 			$exportedContent
 		);
 		$this->assertStringContainsString(
-			',n,1,0,,' . $foodCategoryId . ',n,' . $cashPaymentModeId . ',pizza+%26+drinks,0',
-			$exportedContent
-		);
-		$this->assertStringContainsString(
-			'"Train tickets",99.99,2024-02-01,1706745600,Bob,2,1,',
-			$exportedContent
-		);
-		$this->assertStringContainsString(
-			',m,2,1,2024-06-01,' . $travelCategoryId . ',n,' . $wirePaymentModeId . ',,0',
+			'"Train tickets",99.99,2024-02-01,1706745600,Bob,2,1,"Alice,Bob,Carol","'
+			. $alice['id'] . ',' . $bob['id'] . ',' . $carol['id'] . '",m,2,1,2024-06-01,'
+			. $travelCategoryId . ',n,' . $wirePaymentModeId . ',,0',
 			$exportedContent
 		);
 		$this->assertStringContainsString("\ncategoryname,categoryid,icon,color\n", $exportedContent);
@@ -380,7 +377,7 @@ class ImportExportTest extends TestCase {
 
 		$exportedContent = $this->getUserFileContent(self::EXPORT_PATH);
 		$this->assertStringContainsString("\"Alice \"\"Ali\"\"\",1,1,#112233\n", $exportedContent);
-		$this->assertStringContainsString("\nBob\\,1,1,#445566\n", $exportedContent);
+		$this->assertStringContainsString($backslash['id'] . ",Bob\\,1,1,#445566\n", $exportedContent);
 		// a backslash before a quote must not be treated as an escape character
 		$this->assertStringContainsString('with dessert\\"', $exportedContent);
 		$this->assertStringContainsString('"Food, ""fancy"""', $exportedContent);
@@ -455,8 +452,92 @@ class ImportExportTest extends TestCase {
 		$this->assertSame(['Alice', 'Bob'], $owerNames);
 	}
 
+	public function testCommaInMemberNameExportImportRoundTrip(): void {
+		$createdProject = $this->localProjectService->createProject(self::PROJECT_ID, self::PROJECT_ID, null, 'test');
+		$this->assertSame(self::PROJECT_ID, $createdProject['id']);
+
+		$alice = $this->localProjectService->createMember(self::PROJECT_ID, 'Alice', 1.0, true, '#112233');
+		$commaMember = $this->localProjectService->createMember(self::PROJECT_ID, 'Carol, comma', 1.0, true, '#445566');
+
+		$billResponse = $this->apiController->createBill(
+			self::PROJECT_ID, null, 'Dinner', $alice['id'], $alice['id'] . ',' . $commaMember['id'], 30.0,
+			Application::FREQUENCY_NO, null, null, null, 0, null, 1705276800, '', 1,
+		);
+		$this->assertSame(Http::STATUS_OK, $billResponse->getStatus());
+
+		$exportResponse = $this->apiController->exportCsvProject(self::PROJECT_ID);
+		$this->assertSame(['path' => self::EXPORT_PATH], $exportResponse->getData());
+		$exportedContent = $this->getUserFileContent(self::EXPORT_PATH);
+		$this->assertStringContainsString(',"Carol, comma",1,1,#445566', $exportedContent);
+		$this->assertStringContainsString('Alice,1,1,"Alice,Carol, comma","' . $alice['id'] . ',' . $commaMember['id'] . '",n,1,0', $exportedContent);
+
+		$importResponse = $this->apiController->importCsvProject(self::EXPORT_PATH);
+		$this->assertSame(Http::STATUS_OK, $importResponse->getStatus());
+		$importedProjectInfo = $importResponse->getData();
+
+		$members = $this->localProjectService->getMembers($importedProjectInfo['id']);
+		$memberNames = array_map(static fn (array $member) => $member['name'], $members);
+		sort($memberNames);
+		$this->assertSame(['Alice', 'Carol, comma'], $memberNames);
+
+		$bills = $this->localProjectService->getBills($importedProjectInfo['id'])['bills'];
+		$this->assertCount(1, $bills);
+		$owerNames = array_map(static fn (array $ower) => $ower['name'], $bills[0]['owers']);
+		$this->assertSame(['Alice', 'Carol, comma'], $owerNames);
+	}
+
+	public function testImportCsvWithOwerIds(): void {
+		$csv = "id,name,weight,active,color\n"
+			. '"1","Alice",1,1,"#112233"' . "\n"
+			. '"2","Bob",1,1,"#445566"' . "\n"
+			. "\n"
+			. "what,amount,date,timestamp,payer_name,payer_weight,payer_active,owers,owerids,repeat,repeatfreq,repeatallactive,repeatuntil,categoryid,paymentmode,paymentmodeid,comment,deleted\n"
+			. '"Dinner",30,2024-01-15,1705276800,"Alice",1,1,"","1,2",n,1,0,,,n,0,"",0' . "\n";
+		$this->writeUserCsvFile(self::OWERIDS_PATH, $csv);
+
+		$importResponse = $this->apiController->importCsvProject(self::OWERIDS_PATH);
+		$this->assertSame(Http::STATUS_OK, $importResponse->getStatus());
+		$importedProjectInfo = $importResponse->getData();
+		$this->assertSame('owerids', $importedProjectInfo['id']);
+
+		$members = $this->localProjectService->getMembers($importedProjectInfo['id']);
+		$memberNames = array_map(static fn (array $member) => $member['name'], $members);
+		sort($memberNames);
+		$this->assertSame(['Alice', 'Bob'], $memberNames);
+
+		$bills = $this->localProjectService->getBills($importedProjectInfo['id'])['bills'];
+		$this->assertCount(1, $bills);
+		$owerNames = array_map(static fn (array $ower) => $ower['name'], $bills[0]['owers']);
+		$this->assertSame(['Alice', 'Bob'], $owerNames);
+	}
+
+	public function testImportCsvWithUnknownOwerId(): void {
+		$csv = "id,name,weight,active,color\n"
+			. '"1","Alice",1,1,"#112233"' . "\n"
+			. '"2","Bob",1,1,"#445566"' . "\n"
+			. "\n"
+			. "what,amount,date,timestamp,payer_name,payer_weight,payer_active,owers,owerids,repeat,repeatfreq,repeatallactive,repeatuntil,categoryid,paymentmode,paymentmodeid,comment,deleted\n"
+			. '"Dinner",30,2024-01-15,1705276800,"Alice",1,1,"","1,3",n,1,0,,,n,0,"",0' . "\n";
+		$this->writeUserCsvFile(self::OWERIDS_PATH, $csv);
+
+		$importResponse = $this->apiController->importCsvProject(self::OWERIDS_PATH);
+		$this->assertSame(Http::STATUS_BAD_REQUEST, $importResponse->getStatus());
+		$this->assertStringContainsString('invalid owers', $importResponse->getData()['message']);
+	}
+
+	public function testImportCsvWithDuplicateMemberIds(): void {
+		$csv = "id,name,weight,active,color\n"
+			. '"1","Alice",1,1,"#112233"' . "\n"
+			. '"1","Bob",1,1,"#445566"' . "\n";
+		$this->writeUserCsvFile(self::OWERIDS_PATH, $csv);
+
+		$importResponse = $this->apiController->importCsvProject(self::OWERIDS_PATH);
+		$this->assertSame(Http::STATUS_BAD_REQUEST, $importResponse->getStatus());
+		$this->assertStringContainsString('invalid member', $importResponse->getData()['message']);
+	}
+
 	private function deleteTestArtifacts(): void {
-		foreach ([self::PROJECT_ID, 'legacydupow'] as $baseId) {
+		foreach ([self::PROJECT_ID, 'legacydupow', 'owerids'] as $baseId) {
 			for ($suffix = 0; $suffix <= 5; $suffix++) {
 				$projectId = $suffix === 0 ? $baseId : $baseId . '-' . $suffix;
 				try {
@@ -467,11 +548,22 @@ class ImportExportTest extends TestCase {
 		}
 
 		$userFolder = $this->rootFolder->getUserFolder('test');
-		foreach ([self::EXPORT_PATH, self::LEGACY_EXPORT_PATH, self::SETTLEMENT_EXPORT_PATH, self::STATS_EXPORT_PATH] as $path) {
+		foreach ([self::EXPORT_PATH, self::LEGACY_EXPORT_PATH, self::OWERIDS_PATH, self::SETTLEMENT_EXPORT_PATH, self::STATS_EXPORT_PATH] as $path) {
 			if ($userFolder->nodeExists($path)) {
 				$userFolder->get($path)->delete();
 			}
 		}
+	}
+
+	private function writeUserCsvFile(string $path, string $content): void {
+		$userFolder = $this->rootFolder->getUserFolder('test');
+		if (!$userFolder->nodeExists('/Cospend')) {
+			$userFolder->newFolder('/Cospend');
+		}
+		$file = $userFolder->newFile($path);
+		$handle = $file->fopen('w');
+		fwrite($handle, $content);
+		fclose($handle);
 	}
 
 	private function getUserFileContent(string $path): string {

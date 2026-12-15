@@ -78,6 +78,17 @@ A project is defined by an ID and a name.
 
 Cospend and SplitWise CSV project files can be imported in Cospend.
 
+## <a id='s2-0' />CSV project file format
+
+A Cospend project CSV file contains several sections, each starting with a header line: members, bills, categories, payment modes and currencies.
+
+* Members section: `id,name,weight,active,color`. The `id` column is optional and only valid inside the file.
+* Bills section: `what,amount,date,timestamp,payer_name,payer_weight,payer_active,owers,owerids,repeat,repeatfreq,repeatallactive,repeatuntil,categoryid,paymentmode,paymentmodeid,comment,deleted`. Only `what`, `amount`, one of `date`/`timestamp`, `payer_name`, `payer_weight` and `owers` are required.
+
+Bill owers can be listed either as comma-separated member names in the `owers` column, or, when the members section provides `id` values, as comma-separated member ids in the optional `owerids` column. Using `owerids` is the only way to export and import back a member whose name contains a comma. When `owerids` is set on a bill row, it takes precedence over `owers` and all referenced members must be declared in the members section. Files without the `id` and `owerids` columns (including IHateMoney files) keep working as before.
+
+Member ids in the file are only used to link bills to members: on import, members are always recreated with fresh ids.
+
 ## <a id='s2-1' />Shared access
 
 Cospend lets you share your projects with users, groups and circles.

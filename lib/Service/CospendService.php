@@ -141,6 +141,7 @@ class CospendService {
 	public function importCsvProjectStream($handle, string $userId, string $projectName): array {
 		$columns = [];
 		$membersByName = [];
+		$memberCsvIdToName = [];
 		$bills = [];
 		$currencies = [];
 		$mainCurrencyName = null;
@@ -264,9 +265,17 @@ class CospendService {
 					$weight = (float)$data[$columns['weight']];
 					$active = (int)$data[$columns['active']];
 					$color = $data[$columns['color']];
+					$memberCsvId = array_key_exists('id', $columns) ? trim($data[$columns['id']]) : null;
 					if (strlen($name) > 0
 						&& preg_match('/^#[0-9A-Fa-f]+$/', $color) !== false
 					) {
+						if ($memberCsvId !== null) {
+							if (!is_numeric($memberCsvId) || isset($memberCsvIdToName[$memberCsvId])) {
+								fclose($handle);
+								return ['message' => $this->l10n->t('Malformed CSV, invalid member on line %1$s', [$row + 1])];
+							}
+							$memberCsvIdToName[$memberCsvId] = $name;
+						}
 						$membersByName[$name] = [
 							'weight' => $weight,
 							'active' => $active !== 0,
@@ -301,6 +310,20 @@ class CospendService {
 					$payer_name = $data[$columns['payer_name']];
 					$payer_weight = $data[$columns['payer_weight']];
 					$owers = $data[$columns['owers']];
+					$owerIds = array_key_exists('owerids', $columns) ? trim($data[$columns['owerids']] ?? '') : '';
+					$owerCsvIds = null;
+					if (strlen($owerIds) > 0) {
+						// owers referenced by member id, valid only within this file
+						$owerCsvIds = [];
+						foreach (explode(',', $owerIds) as $owerCsvId) {
+							$owerCsvId = trim($owerCsvId);
+							if (!is_numeric($owerCsvId) || !isset($memberCsvIdToName[$owerCsvId])) {
+								fclose($handle);
+								return ['message' => $this->l10n->t('Malformed CSV, invalid owers on line %1$s', [$row + 1])];
+							}
+							$owerCsvIds[] = $owerCsvId;
+						}
+					}
 					$payer_active = array_key_exists('payer_active', $columns) ? $data[$columns['payer_active']] : 1;
 					$repeat = array_key_exists('repeat', $columns) ? $data[$columns['repeat']] : Application::FREQUENCY_NO;
 					$categoryid = array_key_exists('categoryid', $columns) ? (int)$data[$columns['categoryid']] : null;
@@ -326,22 +349,28 @@ class CospendService {
 							return ['message' => $this->l10n->t('Malformed CSV, invalid payer weight on line %1$s', [$row + 1])];
 						}
 					}
-					if (strlen($owers) === 0) {
+					if ($owerCsvIds === null && strlen($owers) === 0) {
 						fclose($handle);
 						return ['message' => $this->l10n->t('Malformed CSV, invalid owers on line %1$s', [$row + 1])];
 					}
 					if ($what !== 'deleteMeIfYouWant') {
-						$owersArray = explode(',', $owers);
-						foreach ($owersArray as $ower) {
-							$strippedOwer = trim($ower);
-							if (strlen($strippedOwer) === 0) {
-								fclose($handle);
-								return ['message' => $this->l10n->t('Malformed CSV, invalid owers on line %1$s', [$row + 1])];
-							}
-							if (!isset($membersByName[$strippedOwer])) {
-								$membersByName[$strippedOwer]['weight'] = 1.0;
-								$membersByName[$strippedOwer]['active'] = true;
-								$membersByName[$strippedOwer]['color'] = null;
+						if ($owerCsvIds !== null) {
+							// members referenced by id must be declared in the members section,
+							// no member is created from the bills section in this case
+							$owersArray = [];
+						} else {
+							$owersArray = explode(',', $owers);
+							foreach ($owersArray as $ower) {
+								$strippedOwer = trim($ower);
+								if (strlen($strippedOwer) === 0) {
+									fclose($handle);
+									return ['message' => $this->l10n->t('Malformed CSV, invalid owers on line %1$s', [$row + 1])];
+								}
+								if (!isset($membersByName[$strippedOwer])) {
+									$membersByName[$strippedOwer]['weight'] = 1.0;
+									$membersByName[$strippedOwer]['active'] = true;
+									$membersByName[$strippedOwer]['color'] = null;
+								}
 							}
 						}
 						$bills[] = [
@@ -351,6 +380,7 @@ class CospendService {
 							'amount' => $amount,
 							'payer_name' => $payer_name,
 							'owers' => $owersArray,
+							'owerCsvIds' => $owerCsvIds,
 							'paymentmode' => $paymentmode,
 							'paymentmodeid' => $paymentmodeid,
 							'categoryid' => $categoryid,
@@ -430,9 +460,15 @@ class CospendService {
 			}
 			$payerId = $memberNameToId[$bill['payer_name']];
 			$owerIds = [];
-			foreach ($bill['owers'] as $owerName) {
-				$strippedOwer = trim($owerName);
-				$owerIds[] = $memberNameToId[$strippedOwer];
+			if ($bill['owerCsvIds'] !== null) {
+				foreach ($bill['owerCsvIds'] as $owerCsvId) {
+					$owerIds[] = $memberNameToId[$memberCsvIdToName[$owerCsvId]];
+				}
+			} else {
+				foreach ($bill['owers'] as $owerName) {
+					$strippedOwer = trim($owerName);
+					$owerIds[] = $memberNameToId[$strippedOwer];
+				}
 			}
 			$owerIdsStr = implode(',', array_unique($owerIds));
 			try {
@@ -1030,7 +1066,7 @@ class CospendService {
 	public function getJsonProject(array $projectInfo, array $bills): Generator {
 		$buffer = fopen('php://memory', 'r+');
 		// members
-		yield $this->formatCsvRecord($buffer, ['name', 'weight', 'active', 'color']);
+		yield $this->formatCsvRecord($buffer, ['id', 'name', 'weight', 'active', 'color']);
 		$members = $projectInfo['members'];
 		$memberIdToName = [];
 		$memberIdToWeight = [];
@@ -1041,6 +1077,7 @@ class CospendService {
 			$memberIdToActive[$member['id']] = (int)$member['activated'];
 			$c = $member['color'];
 			yield $this->formatCsvRecord($buffer, [
+				$member['id'],
 				$member['name'],
 				strval((float)$member['weight']),
 				(int)$member['activated'],
@@ -1049,14 +1086,16 @@ class CospendService {
 		}
 		// bills
 		yield "\n" . $this->formatCsvRecord($buffer, [
-			'what', 'amount', 'date', 'timestamp', 'payer_name', 'payer_weight', 'payer_active', 'owers',
+			'what', 'amount', 'date', 'timestamp', 'payer_name', 'payer_weight', 'payer_active', 'owers', 'owerids',
 			'repeat', 'repeatfreq', 'repeatallactive', 'repeatuntil', 'categoryid', 'paymentmode', 'paymentmodeid',
 			'comment', 'deleted',
 		]);
 		foreach ($bills as $bill) {
 			$owerNames = [];
+			$owerIds = [];
 			foreach ($bill['owers'] as $ower) {
 				$owerNames[] = $ower['name'];
+				$owerIds[] = $ower['id'];
 			}
 
 			$payer_id = $bill['payer_id'];
@@ -1070,6 +1109,7 @@ class CospendService {
 				strval((float)$memberIdToWeight[$payer_id]),
 				$memberIdToActive[$payer_id],
 				implode(',', $owerNames),
+				implode(',', $owerIds),
 				$bill['repeat'],
 				$bill['repeatfreq'],
 				$bill['repeatallactive'],

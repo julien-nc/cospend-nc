@@ -714,7 +714,7 @@ export default {
 			return (window.location.protocol === 'http:' ? 'cospend+http://' : 'cospend://')
 				+ window.location.host
 				+ generateUrl('').replace('/index.php', '')
-				+ access.userid + '/' + encodeURIComponent(access.password || 'no-pass')
+				+ access.userid + '/' + encodeURIComponent('no-pass')
 		},
 		displayCospendLinkQRCode(access) {
 			this.shareLinkQrcodeUrl = this.generateCospendLink(access)

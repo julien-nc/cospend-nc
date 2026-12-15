@@ -10,10 +10,13 @@ namespace OCA\Cospend\Controller;
 
 use OC\Files\Filesystem;
 use OCA\Cospend\AppInfo\Application;
+use OCA\Cospend\Db\ShareMapper;
 use OCA\Cospend\Service\LocalProjectService;
+use OCA\Cospend\Service\SharePasswordService;
 use OCP\App\AppPathNotFoundException;
 use OCP\App\IAppManager;
 use OCP\AppFramework\Controller;
+use OCP\AppFramework\Db\DoesNotExistException;
 use OCP\AppFramework\Http;
 use OCP\AppFramework\Http\Attribute\BruteForceProtection;
 use OCP\AppFramework\Http\Attribute\NoAdminRequired;
@@ -52,6 +55,8 @@ class PageController extends Controller {
 		private IConfig $config,
 		private IUserConfig $userConfig,
 		private IAppConfig $appConfig,
+		private ShareMapper $shareMapper,
+		private SharePasswordService $sharePasswordService,
 		private ?string $userId,
 	) {
 		parent::__construct($appName, $request);
@@ -204,7 +209,7 @@ class PageController extends Controller {
 	public function publicShareLinkPage(string $token): TemplateResponse {
 		$publicShareInfo = $this->projectService->getLinkShareInfoFromShareToken($token);
 		if (!is_null($publicShareInfo)) {
-			$isPasswordProtected = !is_null($publicShareInfo['password'] ?? null);
+			$isPasswordProtected = $publicShareInfo['hasPassword'];
 			if ($isPasswordProtected) {
 				$params = [
 					'token' => $token,
@@ -248,22 +253,24 @@ class PageController extends Controller {
 	#[BruteForceProtection(action: 'CospendPublicProjectPage')]
 	public function pubProject(string $token, ?string $password = null): TemplateResponse {
 		if ($token && !is_null($password)) {
-			$info = $this->projectService->getLinkShareInfoFromShareToken($token);
+			try {
+				$share = $this->shareMapper->getLinkShareByToken($token);
+			} catch (DoesNotExistException) {
+				$share = null;
+			}
 			// if the token is good and no password (or it matches the share one)
-			if (!is_null($info['projectid'] ?? null)
-				&& (is_null($info['password'] ?? null) || hash_equals($info['password'], $password))
-			) {
+			if ($share !== null && $this->sharePasswordService->verify($share, $password)) {
 				$this->initialStateService->provideInitialState('projectid', $token);
 				$this->initialStateService->provideInitialState('password', $password);
 
 				$response = new PublicTemplateResponse(Application::APP_ID, 'main', []);
 				$response->setHeaderTitle($this->trans->t('Cospend shared link access'));
-				$response->setHeaderDetails($this->trans->t('Project %s', [$info['projectid']]));
+				$response->setHeaderDetails($this->trans->t('Project %s', [$share->getProjectId()]));
 				$response->setFooterVisible(false);
 				$csp = new ContentSecurityPolicy();
 				$response->setContentSecurityPolicy($csp);
 				return $response;
-			} elseif (!is_null($info['projectid'] ?? null)) {
+			} elseif ($share !== null) {
 				// good token, incorrect password
 				$params = [
 					'token' => $token,
@@ -271,7 +278,7 @@ class PageController extends Controller {
 				];
 				$response = new PublicTemplateResponse(Application::APP_ID, 'sharepassword', $params);
 				$response->setHeaderTitle($this->trans->t('Cospend shared link access'));
-				$response->setHeaderDetails($this->trans->t('Enter link password of project %s', [$info['projectid']]));
+				$response->setHeaderDetails($this->trans->t('Enter link password of project %s', [$share->getProjectId()]));
 				$response->setFooterVisible(false);
 				if (!$this->isDebugModeEnabled()) {
 					$throttleMetadata = [

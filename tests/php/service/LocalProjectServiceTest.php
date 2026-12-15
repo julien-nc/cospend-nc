@@ -30,6 +30,7 @@ use OCP\IGroupManager;
 use OCP\IL10N;
 use OCP\IRequest;
 use OCP\IUserManager;
+use OCP\Security\IHasher;
 use OCP\Share\IManager;
 use PHPUnit\Framework\Attributes\AllowMockObjectsWithoutExpectations;
 use PHPUnit\Framework\TestCase;
@@ -2319,6 +2320,40 @@ class LocalProjectServiceTest extends TestCase {
 
 		$projInfo = $this->localProjectService->getLinkShareInfoFromShareToken($token);
 		$this->assertEquals($projectId, $projInfo['projectid']);
+
+		$this->localProjectService->deleteProject($projectId);
+	}
+
+	public function testLinkSharePasswordIsStoredHashed(): void {
+		$projectId = 'tsl';
+		$this->createAndPopulateProject($projectId);
+		$c = (new Application())->getContainer();
+		$shareMapper = $c->get(ShareMapper::class);
+		$hasher = $c->get(IHasher::class);
+
+		$created = $this->localProjectService->createPublicShare($projectId, 'test', null, 'first password');
+		$share = $shareMapper->getLinkShareByToken($created['userid']);
+		$this->assertNotSame('first password', $share->getPassword());
+		$this->assertTrue($hasher->verify('first password', $share->getPassword()));
+
+		$this->localProjectService->editShareAccess($projectId, $created['id'], 'test', null, 'second password');
+		$share = $shareMapper->getLinkShareByToken($created['userid']);
+		$this->assertNotSame('second password', $share->getPassword());
+		$this->assertTrue($hasher->verify('second password', $share->getPassword()));
+		$this->assertFalse($hasher->verify('first password', $share->getPassword()));
+
+		// editing only the label keeps the password
+		$this->localProjectService->editShareAccess($projectId, $created['id'], 'test', 'a label', null);
+		$share = $shareMapper->getLinkShareByToken($created['userid']);
+		$this->assertTrue($hasher->verify('second password', $share->getPassword()));
+
+		// an empty password removes the protection
+		$this->localProjectService->editShareAccess($projectId, $created['id'], 'test', null, '');
+		$share = $shareMapper->getLinkShareByToken($created['userid']);
+		$this->assertNull($share->getPassword());
+
+		$withoutPassword = $this->localProjectService->createPublicShare($projectId, 'test');
+		$this->assertNull($shareMapper->getLinkShareByToken($withoutPassword['userid'])->getPassword());
 
 		$this->localProjectService->deleteProject($projectId);
 	}

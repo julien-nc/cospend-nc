@@ -16,6 +16,7 @@ use OCA\Cospend\Db\Invitation;
 use OCA\Cospend\Db\Share;
 use OCA\Cospend\Db\ShareMapper;
 use OCA\Cospend\Exception\CospendPublicAuthNotValidException;
+use OCA\Cospend\Service\SharePasswordService;
 use OCP\AppFramework\Controller;
 use OCP\AppFramework\Db\DoesNotExistException;
 use OCP\AppFramework\Http;
@@ -36,6 +37,7 @@ class PublicAuthMiddleware extends Middleware {
 		private IL10N $l,
 		private LoggerInterface $logger,
 		private IConfig $config,
+		private SharePasswordService $sharePasswordService,
 	) {
 	}
 
@@ -55,19 +57,19 @@ class PublicAuthMiddleware extends Middleware {
 			} catch (DoesNotExistException $e) {
 				throw new CospendPublicAuthNotValidException(
 					$this->l->t('Project not found'), Http::STATUS_UNAUTHORIZED,
-					$paramToken, 'invalid token'
+					'invalid token'
 				);
 			}
 			if ($share->getType() === Share::TYPE_FEDERATION && $share->getState() !== Invitation::STATE_ACCEPTED) {
 				throw new CospendPublicAuthNotValidException(
 					$this->l->t('Federated share not accepted yet'), Http::STATUS_UNAUTHORIZED,
-					$paramToken, 'federation share not accepted'
+					'federation share not accepted'
 				);
 			}
-			if ($share->getType() === Share::TYPE_PUBLIC_LINK && $share->getPassword() !== null && ($paramPassword === null || !hash_equals($share->getPassword(), $paramPassword))) {
+			if ($share->getType() === Share::TYPE_PUBLIC_LINK && !$this->sharePasswordService->verify($share, $paramPassword)) {
 				throw new CospendPublicAuthNotValidException(
 					$this->l->t('Project password is invalid'), Http::STATUS_UNAUTHORIZED,
-					$paramToken, 'invalid link password'
+					'invalid link password'
 				);
 			}
 
@@ -78,7 +80,7 @@ class PublicAuthMiddleware extends Middleware {
 				if ($share->getAccessLevel() < $minLevel) {
 					throw new CospendPublicAuthNotValidException(
 						$this->l->t('Insufficient access level'), Http::STATUS_UNAUTHORIZED,
-						$paramToken, 'insufficient permissions'
+						'insufficient permissions'
 					);
 				}
 			}
@@ -104,7 +106,6 @@ class PublicAuthMiddleware extends Middleware {
 			if (!$this->config->getSystemValueBool('debug', false)) {
 				$response->throttle([
 					'reason' => $exception->reason,
-					'token' => $exception->token,
 				]);
 			}
 

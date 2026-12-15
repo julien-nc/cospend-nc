@@ -574,6 +574,26 @@ class ImportExportTest extends TestCase {
 		$this->assertSame(['123'], array_column($bills[0]['owers'], 'name'));
 	}
 
+	public function testImportCsvTrimsPayerName(): void {
+		$csv = "name,weight,active,color\n"
+			. "Alice,1,1,#112233\n"
+			. "\" Bob \",2,1,#445566\n"
+			. "\n"
+			. "what,amount,date,payer_name,payer_weight,owers\n"
+			. "Dinner,30,2024-01-15,\" Bob \",2,\"Alice, Bob \"\n";
+		$this->writeUserCsvFile(self::OWERIDS_PATH, $csv);
+
+		$importResponse = $this->apiController->importCsvProject(self::OWERIDS_PATH);
+		$this->assertSame(Http::STATUS_OK, $importResponse->getStatus());
+		$importedProjectId = $importResponse->getData()['id'];
+
+		$this->assertSame(['Alice', 'Bob'], $this->getSortedMemberNames($importedProjectId));
+		$bills = $this->localProjectService->getBills($importedProjectId)['bills'];
+		$this->assertCount(1, $bills);
+		$bob = $this->localProjectService->getMemberByName($importedProjectId, 'Bob');
+		$this->assertSame($bob['id'], $bills[0]['payer_id']);
+	}
+
 	private function deleteTestArtifacts(): void {
 		foreach ([self::PROJECT_ID, 'legacydupow', 'owerids', 'splitwise'] as $baseId) {
 			for ($suffix = 0; $suffix <= 5; $suffix++) {

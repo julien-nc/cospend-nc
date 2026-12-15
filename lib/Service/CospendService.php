@@ -307,7 +307,8 @@ class CospendService {
 						fclose($handle);
 						return ['message' => $this->l10n->t('Malformed CSV, missing or invalid date/timestamp on line %1$s', [$row + 1])];
 					}
-					$payer_name = $data[$columns['payer_name']];
+					// member and ower names are trimmed too
+					$payer_name = trim($data[$columns['payer_name']]);
 					$payer_weight = $data[$columns['payer_weight']];
 					$owers = $data[$columns['owers']];
 					$owerIds = array_key_exists('owerids', $columns) ? trim($data[$columns['owerids']] ?? '') : '';

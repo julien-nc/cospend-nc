@@ -594,6 +594,25 @@ class ImportExportTest extends TestCase {
 		$this->assertSame($bob['id'], $bills[0]['payer_id']);
 	}
 
+	public function testImportCsvWithInvalidMemberColor(): void {
+		$csv = "name,weight,active,color\n"
+			. "Alice,1,1,#112233\n"
+			. "Bob,1,1,#zzzzzz\n";
+		$this->writeUserCsvFile(self::OWERIDS_PATH, $csv);
+
+		$importResponse = $this->apiController->importCsvProject(self::OWERIDS_PATH);
+		$this->assertSame(Http::STATUS_BAD_REQUEST, $importResponse->getStatus());
+		$this->assertStringContainsString('invalid member on line 3', $importResponse->getData()['message']);
+	}
+
+	public function testImportCsvWithEmptyMemberColor(): void {
+		$this->writeUserCsvFile(self::OWERIDS_PATH, "name,weight,active,color\nAlice,1,1,\n");
+
+		$importResponse = $this->apiController->importCsvProject(self::OWERIDS_PATH);
+		$this->assertSame(Http::STATUS_OK, $importResponse->getStatus());
+		$this->assertSame(['Alice'], $this->getSortedMemberNames($importResponse->getData()['id']));
+	}
+
 	private function deleteTestArtifacts(): void {
 		foreach ([self::PROJECT_ID, 'legacydupow', 'owerids', 'splitwise'] as $baseId) {
 			for ($suffix = 0; $suffix <= 5; $suffix++) {

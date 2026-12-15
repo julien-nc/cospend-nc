@@ -267,7 +267,7 @@ class CospendService {
 					$color = $data[$columns['color']];
 					$memberCsvId = array_key_exists('id', $columns) ? trim($data[$columns['id']]) : null;
 					if (strlen($name) > 0
-						&& preg_match('/^#[0-9A-Fa-f]+$/', $color) !== false
+						&& ($color === '' || Utils::isHexColor($color))
 					) {
 						if ($memberCsvId !== null) {
 							if (!is_numeric($memberCsvId) || isset($memberCsvIdToName[$memberCsvId])) {

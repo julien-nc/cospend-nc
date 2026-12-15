@@ -28,6 +28,7 @@ class ImportExportTest extends TestCase {
 	private const EXPORT_PATH = '/Cospend/roundtrip.csv';
 	private const LEGACY_EXPORT_PATH = '/Cospend/legacydupow.csv';
 	private const OWERIDS_PATH = '/Cospend/owerids.csv';
+	private const SPLITWISE_PATH = '/Cospend/splitwise.csv';
 	private const SETTLEMENT_EXPORT_PATH = '/Cospend/roundtrip-settlement.csv';
 	private const STATS_EXPORT_PATH = '/Cospend/roundtrip-stats.csv';
 
@@ -536,8 +537,116 @@ class ImportExportTest extends TestCase {
 		$this->assertStringContainsString('invalid member', $importResponse->getData()['message']);
 	}
 
+	public function testNumericMemberNameExportImportRoundTrip(): void {
+		$this->localProjectService->createProject(self::PROJECT_ID, self::PROJECT_ID, null, 'test');
+		$alice = $this->localProjectService->createMember(self::PROJECT_ID, 'Alice');
+		$numericMember = $this->localProjectService->createMember(self::PROJECT_ID, '123');
+
+		$billResponse = $this->apiController->createBill(
+			self::PROJECT_ID, null, 'Dinner', $numericMember['id'], $alice['id'] . ',' . $numericMember['id'], 30.0,
+			Application::FREQUENCY_NO, null, null, null, 0, null, 1705276800, '', 1,
+		);
+		$this->assertSame(Http::STATUS_OK, $billResponse->getStatus());
+		$this->apiController->exportCsvProject(self::PROJECT_ID);
+
+		$importResponse = $this->apiController->importCsvProject(self::EXPORT_PATH);
+		$this->assertSame(Http::STATUS_OK, $importResponse->getStatus());
+		$importedProjectId = $importResponse->getData()['id'];
+
+		$this->assertSame(['123', 'Alice'], $this->getSortedMemberNames($importedProjectId));
+		$bills = $this->localProjectService->getBills($importedProjectId)['bills'];
+		$this->assertCount(1, $bills);
+		$this->assertSame(['Alice', '123'], array_column($bills[0]['owers'], 'name'));
+	}
+
+	public function testImportSplitWiseWithNumericMemberName(): void {
+		$csv = "Date,Description,Category,Cost,Currency,Alice,123\n"
+			. "2024-01-15,Dinner,Food,30.00,EUR,15.00,-15.00\n";
+		$this->writeUserCsvFile(self::SPLITWISE_PATH, $csv);
+
+		$importResponse = $this->apiController->importSWProject(self::SPLITWISE_PATH);
+		$this->assertSame(Http::STATUS_OK, $importResponse->getStatus());
+		$importedProjectId = $importResponse->getData()['id'];
+
+		$this->assertSame(['123', 'Alice'], $this->getSortedMemberNames($importedProjectId));
+		$bills = $this->localProjectService->getBills($importedProjectId)['bills'];
+		$this->assertCount(1, $bills);
+		$this->assertSame(['123'], array_column($bills[0]['owers'], 'name'));
+	}
+
+	public function testImportCsvTrimsPayerName(): void {
+		$csv = "name,weight,active,color\n"
+			. "Alice,1,1,#112233\n"
+			. "\" Bob \",2,1,#445566\n"
+			. "\n"
+			. "what,amount,date,payer_name,payer_weight,owers\n"
+			. "Dinner,30,2024-01-15,\" Bob \",2,\"Alice, Bob \"\n";
+		$this->writeUserCsvFile(self::OWERIDS_PATH, $csv);
+
+		$importResponse = $this->apiController->importCsvProject(self::OWERIDS_PATH);
+		$this->assertSame(Http::STATUS_OK, $importResponse->getStatus());
+		$importedProjectId = $importResponse->getData()['id'];
+
+		$this->assertSame(['Alice', 'Bob'], $this->getSortedMemberNames($importedProjectId));
+		$bills = $this->localProjectService->getBills($importedProjectId)['bills'];
+		$this->assertCount(1, $bills);
+		$bob = $this->localProjectService->getMemberByName($importedProjectId, 'Bob');
+		$this->assertSame($bob['id'], $bills[0]['payer_id']);
+	}
+
+	public function testImportCsvWithInvalidMemberColor(): void {
+		$csv = "name,weight,active,color\n"
+			. "Alice,1,1,#112233\n"
+			. "Bob,1,1,#zzzzzz\n";
+		$this->writeUserCsvFile(self::OWERIDS_PATH, $csv);
+
+		$importResponse = $this->apiController->importCsvProject(self::OWERIDS_PATH);
+		$this->assertSame(Http::STATUS_BAD_REQUEST, $importResponse->getStatus());
+		$this->assertStringContainsString('invalid member on line 3', $importResponse->getData()['message']);
+	}
+
+	public function testImportCsvWithEmptyMemberColor(): void {
+		$this->writeUserCsvFile(self::OWERIDS_PATH, "name,weight,active,color\nAlice,1,1,\n");
+
+		$importResponse = $this->apiController->importCsvProject(self::OWERIDS_PATH);
+		$this->assertSame(Http::STATUS_OK, $importResponse->getStatus());
+		$this->assertSame(['Alice'], $this->getSortedMemberNames($importResponse->getData()['id']));
+	}
+
+	public function testImportSplitWiseWithBackslashBeforeQuote(): void {
+		$csv = "Date,Description,Category,Cost,Currency,Alice,Bob\n"
+			. '2024-01-15,"Dinner, dessert\\",Food,30.00,EUR,15.00,-15.00' . "\n"
+			. '2024-01-16,"Lunch, coffee",Food,10.00,EUR,5.00,-5.00' . "\n";
+		$this->writeUserCsvFile(self::SPLITWISE_PATH, $csv);
+
+		$importResponse = $this->apiController->importSWProject(self::SPLITWISE_PATH);
+		$this->assertSame(Http::STATUS_OK, $importResponse->getStatus());
+
+		$bills = $this->localProjectService->getBills($importResponse->getData()['id'])['bills'];
+		$billNames = array_column($bills, 'what');
+		sort($billNames);
+		$this->assertSame(['Dinner, dessert\\', 'Lunch, coffee'], $billNames);
+	}
+
+	public function testImportSplitWiseWithLongLines(): void {
+		$memberNames = array_map(static fn (int $i) => sprintf('Member with a rather long name %02d', $i), range(1, 40));
+		$amounts = array_merge(['39.00'], array_fill(0, 39, '-1.00'));
+		$csv = 'Date,Description,Category,Cost,Currency,' . implode(',', $memberNames) . "\n"
+			. '2024-01-15,Dinner,Food,40.00,EUR,' . implode(',', $amounts) . "\n";
+		$this->writeUserCsvFile(self::SPLITWISE_PATH, $csv);
+
+		$importResponse = $this->apiController->importSWProject(self::SPLITWISE_PATH);
+		$this->assertSame(Http::STATUS_OK, $importResponse->getStatus());
+		$importedProjectId = $importResponse->getData()['id'];
+
+		$this->assertSame($memberNames, $this->getSortedMemberNames($importedProjectId));
+		$bills = $this->localProjectService->getBills($importedProjectId)['bills'];
+		$this->assertCount(1, $bills);
+		$this->assertCount(39, $bills[0]['owers']);
+	}
+
 	private function deleteTestArtifacts(): void {
-		foreach ([self::PROJECT_ID, 'legacydupow', 'owerids'] as $baseId) {
+		foreach ([self::PROJECT_ID, 'legacydupow', 'owerids', 'splitwise'] as $baseId) {
 			for ($suffix = 0; $suffix <= 5; $suffix++) {
 				$projectId = $suffix === 0 ? $baseId : $baseId . '-' . $suffix;
 				try {
@@ -548,11 +657,17 @@ class ImportExportTest extends TestCase {
 		}
 
 		$userFolder = $this->rootFolder->getUserFolder('test');
-		foreach ([self::EXPORT_PATH, self::LEGACY_EXPORT_PATH, self::OWERIDS_PATH, self::SETTLEMENT_EXPORT_PATH, self::STATS_EXPORT_PATH] as $path) {
+		foreach ([self::EXPORT_PATH, self::LEGACY_EXPORT_PATH, self::OWERIDS_PATH, self::SPLITWISE_PATH, self::SETTLEMENT_EXPORT_PATH, self::STATS_EXPORT_PATH] as $path) {
 			if ($userFolder->nodeExists($path)) {
 				$userFolder->get($path)->delete();
 			}
 		}
+	}
+
+	private function getSortedMemberNames(string $projectId): array {
+		$memberNames = array_column($this->localProjectService->getMembers($projectId), 'name');
+		sort($memberNames, SORT_STRING);
+		return $memberNames;
 	}
 
 	private function writeUserCsvFile(string $path, string $content): void {

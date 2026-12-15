@@ -267,7 +267,7 @@ class CospendService {
 					$color = $data[$columns['color']];
 					$memberCsvId = array_key_exists('id', $columns) ? trim($data[$columns['id']]) : null;
 					if (strlen($name) > 0
-						&& preg_match('/^#[0-9A-Fa-f]+$/', $color) !== false
+						&& ($color === '' || Utils::isHexColor($color))
 					) {
 						if ($memberCsvId !== null) {
 							if (!is_numeric($memberCsvId) || isset($memberCsvIdToName[$memberCsvId])) {
@@ -307,7 +307,8 @@ class CospendService {
 						fclose($handle);
 						return ['message' => $this->l10n->t('Malformed CSV, missing or invalid date/timestamp on line %1$s', [$row + 1])];
 					}
-					$payer_name = $data[$columns['payer_name']];
+					// member and ower names are trimmed too
+					$payer_name = trim($data[$columns['payer_name']]);
 					$payer_weight = $data[$columns['payer_weight']];
 					$owers = $data[$columns['owers']];
 					$owerIds = array_key_exists('owerids', $columns) ? trim($data[$columns['owerids']] ?? '') : '';
@@ -436,6 +437,8 @@ class CospendService {
 		}
 		// add members
 		foreach ($membersByName as $memberName => $member) {
+			// PHP converts numeric string array keys to integers
+			$memberName = strval($memberName);
 			try {
 				$insertedMember = $this->localProjectService->createMember(
 					$projectId, $memberName, $member['weight'], $member['active'], $member['color'] ?? null
@@ -539,7 +542,7 @@ class CospendService {
 					$nbCol = 0;
 
 					$columnNamesLineFound = false;
-					while (($data = fgetcsv($handle, 1000, ',')) !== false) {
+					while (($data = fgetcsv($handle, 0, ',', '"', self::CSV_ESCAPE)) !== false) {
 						// look for column order line
 						if (!$columnNamesLineFound) {
 							$nbCol = count($data);
@@ -685,6 +688,8 @@ class CospendService {
 					}
 					// add members
 					foreach ($membersWeight as $memberName => $weight) {
+						// PHP converts numeric string array keys to integers
+						$memberName = strval($memberName);
 						try {
 							$insertedMember = $this->localProjectService->createMember($projectId, $memberName, $weight);
 						} catch (\Throwable $e) {

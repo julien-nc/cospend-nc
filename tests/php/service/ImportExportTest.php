@@ -613,6 +613,38 @@ class ImportExportTest extends TestCase {
 		$this->assertSame(['Alice'], $this->getSortedMemberNames($importResponse->getData()['id']));
 	}
 
+	public function testImportSplitWiseWithBackslashBeforeQuote(): void {
+		$csv = "Date,Description,Category,Cost,Currency,Alice,Bob\n"
+			. '2024-01-15,"Dinner, dessert\\",Food,30.00,EUR,15.00,-15.00' . "\n"
+			. '2024-01-16,"Lunch, coffee",Food,10.00,EUR,5.00,-5.00' . "\n";
+		$this->writeUserCsvFile(self::SPLITWISE_PATH, $csv);
+
+		$importResponse = $this->apiController->importSWProject(self::SPLITWISE_PATH);
+		$this->assertSame(Http::STATUS_OK, $importResponse->getStatus());
+
+		$bills = $this->localProjectService->getBills($importResponse->getData()['id'])['bills'];
+		$billNames = array_column($bills, 'what');
+		sort($billNames);
+		$this->assertSame(['Dinner, dessert\\', 'Lunch, coffee'], $billNames);
+	}
+
+	public function testImportSplitWiseWithLongLines(): void {
+		$memberNames = array_map(static fn (int $i) => sprintf('Member with a rather long name %02d', $i), range(1, 40));
+		$amounts = array_merge(['39.00'], array_fill(0, 39, '-1.00'));
+		$csv = 'Date,Description,Category,Cost,Currency,' . implode(',', $memberNames) . "\n"
+			. '2024-01-15,Dinner,Food,40.00,EUR,' . implode(',', $amounts) . "\n";
+		$this->writeUserCsvFile(self::SPLITWISE_PATH, $csv);
+
+		$importResponse = $this->apiController->importSWProject(self::SPLITWISE_PATH);
+		$this->assertSame(Http::STATUS_OK, $importResponse->getStatus());
+		$importedProjectId = $importResponse->getData()['id'];
+
+		$this->assertSame($memberNames, $this->getSortedMemberNames($importedProjectId));
+		$bills = $this->localProjectService->getBills($importedProjectId)['bills'];
+		$this->assertCount(1, $bills);
+		$this->assertCount(39, $bills[0]['owers']);
+	}
+
 	private function deleteTestArtifacts(): void {
 		foreach ([self::PROJECT_ID, 'legacydupow', 'owerids', 'splitwise'] as $baseId) {
 			for ($suffix = 0; $suffix <= 5; $suffix++) {

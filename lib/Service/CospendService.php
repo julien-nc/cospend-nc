@@ -542,7 +542,7 @@ class CospendService {
 					$nbCol = 0;
 
 					$columnNamesLineFound = false;
-					while (($data = fgetcsv($handle, 1000, ',')) !== false) {
+					while (($data = fgetcsv($handle, 0, ',', '"', self::CSV_ESCAPE)) !== false) {
 						// look for column order line
 						if (!$columnNamesLineFound) {
 							$nbCol = count($data);

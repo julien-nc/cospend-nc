@@ -43,6 +43,13 @@
 				</template>
 				{{ t('cospend', 'Export project') }}
 			</NcButton>
+			<NcButton v-if="!pageIsPublic"
+				@click="onExportReadableClick">
+				<template #icon>
+					<ContentSaveIcon :size="20" />
+				</template>
+				{{ t('cospend', 'Readable export (CSV)') }}
+			</NcButton>
 		</div>
 		<div>
 			<br><hr>
@@ -505,6 +512,9 @@ export default {
 		},
 		onExportClick() {
 			this.$emit('export-clicked', this.projectId)
+		},
+		onExportReadableClick() {
+			this.$emit('export-clicked', this.projectId, true)
 		},
 		focusOnAddMember() {
 			this.$refs.addUserInput.$el?.focus()

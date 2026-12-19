@@ -1220,9 +1220,14 @@ export default {
 		onDeleteProject(projectId) {
 			this.deleteProject(projectId)
 		},
-		onExportClicked(projectId) {
+		onExportClicked(projectId, readable = false) {
 			const projectName = this.projects[projectId].name
 			const dateStr = formatDateIso(new Date())
+			if (readable) {
+				const filename = projectId + '_readable_' + dateStr + '.csv'
+				network.exportProjectReadable(filename, projectId, projectName)
+				return
+			}
 			const filename = projectId + '_' + dateStr + '.csv'
 			network.exportProject(filename, projectId, projectName)
 		},

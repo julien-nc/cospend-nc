@@ -25,6 +25,7 @@ use OCP\Files\InvalidPathException;
 use OCP\Files\IRootFolder;
 use OCP\Files\NotFoundException;
 use OCP\Files\NotPermittedException;
+use OCP\IDateTimeZone;
 use OCP\IDBConnection;
 use OCP\IL10N;
 use OCP\IUserManager;
@@ -50,6 +51,7 @@ class CospendService {
 		private IUserSession $userSession,
 		private IDbConnection $db,
 		private IUserConfig $userConfig,
+		private IDateTimeZone $dateTimeZone,
 	) {
 	}
 
@@ -1156,11 +1158,180 @@ class CospendService {
 	}
 
 	/**
+	 * Export project bills in a human readable CSV: one line per person sharing in a bill,
+	 * names instead of IDs and a balance per member at the end
+	 *
+	 * @param string $projectId
+	 * @param string $userId
+	 * @param array $projectInfo
+	 * @param array $bills
+	 * @param string|null $outputPath
+	 * @return array
+	 * @throws InvalidPathException
+	 * @throws LockedException
+	 * @throws NoUserException
+	 * @throws NotFoundException
+	 * @throws NotPermittedException
+	 */
+	public function exportCsvProjectReadable(
+		string $projectId, string $userId, array $projectInfo, array $bills, ?string $outputPath = null,
+	): array {
+		if ($outputPath === null) {
+			$outputPath = $projectId . '_readable.csv';
+		} else {
+			if (str_contains($outputPath, '..')) {
+				throw new \Exception('Invalid file name or path');
+			}
+			if (!str_ends_with($outputPath, '.csv')) {
+				$outputPath .= '.csv';
+			}
+		}
+		$userFolder = $this->root->getUserFolder($userId);
+		$outputDirPath = $this->userConfig->getValueString($userId, Application::APP_ID, 'outputDirectory', '/Cospend', lazy: true);
+		$msg = $this->createAndCheckExportDirectory($userFolder, $outputDirPath);
+		if ($msg !== '') {
+			return ['message' => $msg];
+		}
+		$folder = $userFolder->get($outputDirPath);
+		if (!$folder instanceof Folder) {
+			return ['message' => $outputDirPath . ' is not a directory'];
+		}
+		if ($folder->nodeExists($outputPath)) {
+			$folder->get($outputPath)->delete();
+		}
+		$storageFile = $folder->newFile($outputPath);
+		$handler = $storageFile->fopen('w');
+		foreach ($this->getReadableCsvProject($projectInfo, $bills) as $chunk) {
+			fwrite($handler, $chunk);
+		}
+		fclose($handler);
+		$storageFile->touch();
+		return ['path' => $outputDirPath . '/' . $outputPath];
+	}
+
+	/**
+	 * @param array $projectInfo
+	 * @param array $bills
+	 * @return Generator
+	 */
+	public function getReadableCsvProject(array $projectInfo, array $bills): Generator {
+		$buffer = fopen('php://memory', 'r+');
+		$memberIdToName = [];
+		foreach ($projectInfo['members'] as $member) {
+			$memberIdToName[$member['id']] = $member['name'];
+		}
+		$categories = $projectInfo['categories'] ?? [];
+		$paymentModes = $projectInfo['paymentmodes'] ?? [];
+		$currency = $projectInfo['currencyname'] ?? '';
+		// use the decimal separator of the user's locale, and ';' as column separator
+		// when the decimal separator is ',' (what spreadsheet applications expect)
+		$decimalSeparator = '.';
+		if (class_exists(\NumberFormatter::class)) {
+			$numberFormatter = new \NumberFormatter($this->l10n->getLocaleCode(), \NumberFormatter::DECIMAL);
+			$decimalSeparator = $numberFormatter->getSymbol(\NumberFormatter::DECIMAL_SEPARATOR_SYMBOL) ?: '.';
+		}
+		$separator = $decimalSeparator === ',' ? ';' : ',';
+		$formatAmount = static fn (float $value): string => number_format($value, 2, $decimalSeparator, '');
+		// show dates and times in the user's time zone
+		$timeZone = $this->dateTimeZone->getTimeZone();
+
+		$memberPaid = [];
+		$memberSpent = [];
+		foreach ($projectInfo['members'] as $member) {
+			$memberPaid[$member['id']] = 0.0;
+			$memberSpent[$member['id']] = 0.0;
+		}
+
+		// UTF-8 BOM so spreadsheet applications detect the encoding
+		yield "\xEF\xBB\xBF";
+		yield $this->formatCsvRecord($buffer, [
+			$this->l10n->t('Date'),
+			$this->l10n->t('Time'),
+			$this->l10n->t('What?'),
+			$this->l10n->t('Amount'),
+			$this->l10n->t('Currency'),
+			$this->l10n->t('Paid by'),
+			$this->l10n->t('Share of'),
+			$this->l10n->t('Share'),
+			$this->l10n->t('Category'),
+			$this->l10n->t('Payment mode'),
+			$this->l10n->t('Comment'),
+		], $separator);
+
+		// skip deleted bills, sort by date
+		$bills = array_values(array_filter($bills, static fn (array $bill) => (int)($bill['deleted'] ?? 0) === 0));
+		usort($bills, static fn (array $a, array $b) => $a['timestamp'] <=> $b['timestamp']);
+
+		foreach ($bills as $bill) {
+			$amount = (float)$bill['amount'];
+			$weightSum = 0.0;
+			foreach ($bill['owers'] as $ower) {
+				$weightSum += (float)$ower['weight'];
+			}
+
+			$categoryId = (int)$bill['categoryid'];
+			if ($categoryId === Application::CATEGORY_REIMBURSEMENT) {
+				$categoryName = $this->l10n->t('Reimbursement');
+			} else {
+				$categoryName = $categories[$categoryId]['name'] ?? '';
+			}
+			$paymentModeName = $paymentModes[(int)$bill['paymentmodeid']]['name'] ?? '';
+			$dateTime = DateTime::createFromFormat('U', (string)$bill['timestamp']);
+			$dateTime->setTimezone($timeZone);
+			if (isset($memberPaid[$bill['payer_id']])) {
+				$memberPaid[$bill['payer_id']] += $amount;
+			}
+
+			// one row per person who shares in the bill
+			foreach ($bill['owers'] as $ower) {
+				$share = $weightSum > 0 ? $amount * (float)$ower['weight'] / $weightSum : 0.0;
+				if (isset($memberSpent[$ower['id']])) {
+					$memberSpent[$ower['id']] += $share;
+				}
+				yield $this->formatCsvRecord($buffer, [
+					$dateTime->format('Y-m-d'),
+					$dateTime->format('H:i'),
+					$bill['what'],
+					$formatAmount($amount),
+					$currency,
+					$memberIdToName[$bill['payer_id']] ?? '',
+					$ower['name'],
+					$formatAmount($share),
+					$categoryName,
+					$paymentModeName,
+					$bill['comment'] ?? '',
+				], $separator);
+			}
+		}
+
+		// balance per member, after an empty line
+		yield "\n" . $this->formatCsvRecord($buffer, [
+			$this->l10n->t('Member'),
+			$this->l10n->t('Paid'),
+			$this->l10n->t('Spent'),
+			$this->l10n->t('Balance'),
+		], $separator);
+		foreach ($projectInfo['members'] as $member) {
+			$paid = $memberPaid[$member['id']];
+			$spent = $memberSpent[$member['id']];
+			yield $this->formatCsvRecord($buffer, [
+				$member['name'],
+				$formatAmount($paid),
+				$formatAmount($spent),
+				$formatAmount(round($paid - $spent, 2) + 0.0),
+			], $separator);
+		}
+
+		fclose($buffer);
+		return [];
+	}
+
+	/**
 	 * @param resource $handle
 	 * @param array<string|int|float|null> $fields
 	 */
-	private function writeCsvRecord($handle, array $fields): void {
-		fputcsv($handle, $fields, ',', '"', self::CSV_ESCAPE, "\n");
+	private function writeCsvRecord($handle, array $fields, string $separator = ','): void {
+		fputcsv($handle, $fields, $separator, '"', self::CSV_ESCAPE, "\n");
 	}
 
 	/**
@@ -1169,10 +1340,10 @@ class CospendService {
 	 * @param resource $buffer
 	 * @param array<string|int|float|null> $fields
 	 */
-	private function formatCsvRecord($buffer, array $fields): string {
+	private function formatCsvRecord($buffer, array $fields, string $separator = ','): string {
 		ftruncate($buffer, 0);
 		rewind($buffer);
-		$this->writeCsvRecord($buffer, $fields);
+		$this->writeCsvRecord($buffer, $fields, $separator);
 		rewind($buffer);
 		return (string)stream_get_contents($buffer);
 	}

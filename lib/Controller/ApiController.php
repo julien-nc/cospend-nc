@@ -1680,6 +1680,43 @@ class ApiController extends OCSController {
 	}
 
 	/**
+	 * Export a project in a human readable CSV file (one line per person sharing in a bill, names instead of IDs)
+	 *
+	 * @param string $projectId
+	 * @param string|null $name
+	 * @return DataResponse<Http::STATUS_OK, array{path: string}, array{}>|DataResponse<Http::STATUS_BAD_REQUEST, array<string, string>, array{}>
+	 *
+	 * @throws DoesNotExistException
+	 * @throws Exception
+	 * @throws InvalidPathException
+	 * @throws LockedException
+	 * @throws MultipleObjectsReturnedException
+	 * @throws NoUserException
+	 * @throws NotFoundException
+	 * @throws NotPermittedException
+	 *
+	 * 200: The project was successfully exported, the CSV file path is returned
+	 * 400: Failed to export the project
+	 */
+	#[NoAdminRequired]
+	#[CospendUserPermissions(minimumLevel: Application::ACCESS_LEVEL_VIEWER)]
+	#[OpenAPI(scope: OpenAPI::SCOPE_DEFAULT, tags: ['Projects'])]
+	#[SupportFederatedProject]
+	public function exportCsvProjectReadable(string $projectId, ?string $name = null): DataResponse {
+		try {
+			$projectInfo = $this->projectService->getProjectInfoWithAccessLevel($projectId, $this->userId);
+			$bills = $this->projectService->getBills($projectId, deleted: null);
+			$result = $this->cospendService->exportCsvProjectReadable($projectId, $this->userId, $projectInfo, $bills['bills'], $name);
+		} catch (CospendBasicException $e) {
+			return new DataResponse($e->data, Http::STATUS_BAD_REQUEST);
+		}
+		if (isset($result['path'])) {
+			return new DataResponse(['path' => $result['path']]);
+		}
+		return new DataResponse(['message' => $result['message']], Http::STATUS_BAD_REQUEST);
+	}
+
+	/**
 	 * Import project
 	 *
 	 * Import a project from a Cospend CSV file

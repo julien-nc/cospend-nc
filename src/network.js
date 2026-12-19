@@ -46,6 +46,24 @@ export function exportProject(filename, projectId, projectName) {
 		})
 }
 
+export function exportProjectReadable(filename, projectId, projectName) {
+	const req = {
+		params: {
+			name: filename,
+		},
+	}
+	const url = generateOcsUrl('/apps/cospend/api/v1/projects/{projectId}/export-csv-project-readable', { projectId })
+
+	axios.get(url, req)
+		.then((response) => {
+			showSuccess(t('cospend', 'Project {name} exported in {path}', { name: projectName, path: response.data.ocs.data.path }))
+		})
+		.catch((error) => {
+			showError(t('cospend', 'Failed to export project'))
+			console.error(error)
+		})
+}
+
 export function getLocalProjects() {
 	const url = OCA.Cospend.state.pageIsPublic
 		? generateOcsUrl('/apps/cospend/api/v1/public/projects/{projectId}/{password}', { projectId: OCA.Cospend.state.projectid, password: OCA.Cospend.state.password })

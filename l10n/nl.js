@@ -345,6 +345,15 @@ OC.L10N.register(
     "Failed to import project file" : "Importeren projectbestand mislukt",
     "Authentication" : "Authenticatie",
     "Wrong link password" : "Wachtwoord onjuist",
-    "Share link password" : "Deel wachtwoord van link"
+    "Share link password" : "Deel wachtwoord van link",
+    "Date" : "Datum",
+    "Amount" : "Bedrag",
+    "Currency" : "Valuta",
+    "Share" : "Aandeel",
+    "Readable export (CSV)" : "Leesbare export (CSV)",
+    "Paid by" : "Betaald door",
+    "Share of" : "Aandeel van",
+    "Time" : "Tijd",
+    "Member" : "Deelnemer"
 },
 "nplurals=2; plural=(n != 1);");

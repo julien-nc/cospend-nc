@@ -30,6 +30,7 @@ class ImportExportTest extends TestCase {
 	private const OWERIDS_PATH = '/Cospend/owerids.csv';
 	private const SETTLEMENT_EXPORT_PATH = '/Cospend/roundtrip-settlement.csv';
 	private const STATS_EXPORT_PATH = '/Cospend/roundtrip-stats.csv';
+	private const READABLE_EXPORT_PATH = '/Cospend/roundtrip_readable.csv';
 
 	private LocalProjectService $localProjectService;
 	private ApiController $apiController;
@@ -423,6 +424,49 @@ class ImportExportTest extends TestCase {
 		$this->assertSame(['0', '5', '-5'], $statsByName['Bob\\']);
 	}
 
+	public function testReadableExportWritesFileWithOwersOfWeightZero(): void {
+		$this->localProjectService->createProject(self::PROJECT_ID, self::PROJECT_ID, null, 'test');
+		$alice = $this->localProjectService->createMember(self::PROJECT_ID, 'Alice', 0.0, true, '#112233');
+		$bob = $this->localProjectService->createMember(self::PROJECT_ID, 'Bob', 0.0, true, '#445566');
+		$carol = $this->localProjectService->createMember(self::PROJECT_ID, 'Carol', 1.0, true, '#778899');
+
+		// all owers have a weight of 0, the bill is split equally between them
+		$billResponse = $this->apiController->createBill(
+			self::PROJECT_ID, null, 'Taxi', $carol['id'], $alice['id'] . ',' . $bob['id'], 30.0,
+			Application::FREQUENCY_NO, null, null, null, 0, null, 1705276800, '', 1,
+		);
+		$this->assertSame(Http::STATUS_OK, $billResponse->getStatus());
+
+		$exportResponse = $this->apiController->exportCsvProjectReadable(self::PROJECT_ID);
+		$this->assertSame(Http::STATUS_OK, $exportResponse->getStatus());
+		$this->assertSame(['path' => self::READABLE_EXPORT_PATH], $exportResponse->getData());
+
+		$content = $this->getUserFileContent(self::READABLE_EXPORT_PATH);
+		$this->assertStringStartsWith("\xEF\xBB\xBF", $content);
+		$rows = $this->parseCsv(substr($content, 3));
+
+		// header, one row per ower, empty line, member header and one row per member
+		$this->assertCount(8, $rows);
+		$this->assertCount(11, $rows[0]);
+		$sharesByOwer = [];
+		foreach ([$rows[1], $rows[2]] as $row) {
+			$this->assertSame('Taxi', $row[2]);
+			$this->assertSame('30.00', $row[3]);
+			$this->assertSame('Carol', $row[5]);
+			$sharesByOwer[$row[6]] = $row[7];
+		}
+		$this->assertSame(['Alice' => '15.00', 'Bob' => '15.00'], $sharesByOwer);
+
+		$balancesByMember = [];
+		foreach (array_slice($rows, 5) as $row) {
+			$this->assertCount(4, $row);
+			$balancesByMember[$row[0]] = array_slice($row, 1);
+		}
+		$this->assertSame(['0.00', '15.00', '-15.00'], $balancesByMember['Alice']);
+		$this->assertSame(['0.00', '15.00', '-15.00'], $balancesByMember['Bob']);
+		$this->assertSame(['30.00', '0.00', '30.00'], $balancesByMember['Carol']);
+	}
+
 	public function testImportCsvWithDuplicatedOwers(): void {
 		// a project exported before duplicate owers were rejected contains
 		// the same member twice in the owers column and must still import
@@ -548,7 +592,7 @@ class ImportExportTest extends TestCase {
 		}
 
 		$userFolder = $this->rootFolder->getUserFolder('test');
-		foreach ([self::EXPORT_PATH, self::LEGACY_EXPORT_PATH, self::OWERIDS_PATH, self::SETTLEMENT_EXPORT_PATH, self::STATS_EXPORT_PATH] as $path) {
+		foreach ([self::EXPORT_PATH, self::LEGACY_EXPORT_PATH, self::OWERIDS_PATH, self::SETTLEMENT_EXPORT_PATH, self::STATS_EXPORT_PATH, self::READABLE_EXPORT_PATH] as $path) {
 			if ($userFolder->nodeExists($path)) {
 				$userFolder->get($path)->delete();
 			}

@@ -28,13 +28,15 @@ export function saveOptionValues(optionValues) {
 	}
 }
 
-export function exportProject(filename, projectId, projectName) {
+export function exportProject(filename, projectId, projectName, readable = false) {
 	const req = {
 		params: {
 			name: filename,
 		},
 	}
-	const url = generateOcsUrl('/apps/cospend/api/v1/projects/{projectId}/export-csv-project', { projectId })
+	const url = readable
+		? generateOcsUrl('/apps/cospend/api/v1/projects/{projectId}/export-csv-project-readable', { projectId })
+		: generateOcsUrl('/apps/cospend/api/v1/projects/{projectId}/export-csv-project', { projectId })
 
 	axios.get(url, req)
 		.then((response) => {

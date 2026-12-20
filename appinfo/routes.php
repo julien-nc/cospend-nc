@@ -115,6 +115,7 @@ return [
 		['name' => 'api#editProject', 'url' => '/api/{apiVersion}/projects/{projectId}', 'verb' => 'PUT', 'requirements' => $requirements],
 		['name' => 'api#getProjectInfo', 'url' => '/api/{apiVersion}/projects/{projectId}', 'verb' => 'GET', 'requirements' => $requirements],
 		['name' => 'api#exportCsvProject', 'url' => '/api/{apiVersion}/projects/{projectId}/export-csv-project', 'verb' => 'GET', 'requirements' => $requirements],
+		['name' => 'api#exportCsvProjectReadable', 'url' => '/api/{apiVersion}/projects/{projectId}/export-csv-project-readable', 'verb' => 'GET', 'requirements' => $requirements],
 		['name' => 'api#importCsvProject', 'url' => '/api/{apiVersion}/import-csv-project', 'verb' => 'GET', 'requirements' => $requirements],
 		['name' => 'api#importSWProject', 'url' => '/api/{apiVersion}/import-sw-project', 'verb' => 'GET', 'requirements' => $requirements],
 		['name' => 'api#getProjectStatistics', 'url' => '/api/{apiVersion}/projects/{projectId}/statistics', 'verb' => 'GET', 'requirements' => $requirements],

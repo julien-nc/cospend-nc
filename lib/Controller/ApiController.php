@@ -1680,6 +1680,49 @@ class ApiController extends OCSController {
 	}
 
 	/**
+	 * Export project in a readable CSV file
+	 *
+	 * Export the project bills to a human readable CSV file: one line per person sharing in a bill,
+	 * names instead of IDs and the paid, spent and balance values of each member at the end
+	 *
+	 * @param string $projectId Project ID
+	 * @param string|null $name Target file name (with optional path), relative to the user's files
+	 * @return DataResponse<Http::STATUS_OK, array{path: string}, array{}>|DataResponse<Http::STATUS_BAD_REQUEST, array<string, string>, array{}>
+	 *
+	 * @throws DoesNotExistException
+	 * @throws Exception
+	 * @throws InvalidPathException
+	 * @throws LockedException
+	 * @throws MultipleObjectsReturnedException
+	 * @throws NoUserException
+	 * @throws NotFoundException
+	 * @throws NotPermittedException
+	 *
+	 * 200: The project was successfully exported, the CSV file path is returned
+	 * 400: Failed to export the project
+	 */
+	#[NoAdminRequired]
+	#[CospendUserPermissions(minimumLevel: Application::ACCESS_LEVEL_VIEWER)]
+	#[OpenAPI(scope: OpenAPI::SCOPE_DEFAULT, tags: ['Projects'])]
+	#[SupportFederatedProject]
+	public function exportCsvProjectReadable(string $projectId, ?string $name = null): DataResponse {
+		try {
+			$projectInfo = $this->projectService->getProjectInfoWithAccessLevel($projectId, $this->userId);
+			$bills = $this->projectService->getBills($projectId);
+			$statistics = $this->projectService->getStatistics($projectId);
+			$result = $this->cospendService->exportCsvProjectReadable(
+				$projectId, $this->userId, $projectInfo, $bills['bills'], $statistics['stats'], $name
+			);
+		} catch (CospendBasicException $e) {
+			return new DataResponse($e->data, Http::STATUS_BAD_REQUEST);
+		}
+		if (isset($result['path'])) {
+			return new DataResponse(['path' => $result['path']]);
+		}
+		return new DataResponse(['message' => $result['message']], Http::STATUS_BAD_REQUEST);
+	}
+
+	/**
 	 * Import project
 	 *
 	 * Import a project from a Cospend CSV file

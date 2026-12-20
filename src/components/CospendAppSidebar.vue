@@ -301,8 +301,8 @@ export default {
 		onNewSimpleMember(projectid, name) {
 			this.$emit('new-member', projectid, name)
 		},
-		onExportClicked(projectid) {
-			this.$emit('export-clicked', projectid)
+		onExportClicked(projectid, readable = false) {
+			this.$emit('export-clicked', projectid, readable)
 		},
 		onCategoryDeleted(catid) {
 			this.$emit('category-deleted', catid)

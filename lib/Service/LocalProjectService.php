@@ -1689,7 +1689,7 @@ class LocalProjectService implements IProjectService {
 	 * @param array $owers
 	 * @return array{0: array<int, float>, 1: float} ower id => effective weight, total number of shares
 	 */
-	private function getOwerShares(array $owers): array {
+	public static function getOwerShares(array $owers): array {
 		$weights = [];
 		$nbShares = 0.0;
 		foreach ($owers as $ower) {

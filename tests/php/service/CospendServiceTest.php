@@ -13,6 +13,7 @@ use OCA\Cospend\Db\InvitationMapper;
 use OCA\Cospend\Db\ProjectMapper;
 use OCP\Config\IUserConfig;
 use OCP\Files\IRootFolder;
+use OCP\IDateTimeZone;
 use OCP\IDBConnection;
 use OCP\IL10N;
 use OCP\IUser;
@@ -163,6 +164,7 @@ class CospendServiceTest extends TestCase {
 			$recordingUserSession,
 			$c->get(IDBConnection::class),
 			$c->get(IUserConfig::class),
+			$c->get(IDateTimeZone::class),
 		);
 
 		$cospendService->cronAutoExport();

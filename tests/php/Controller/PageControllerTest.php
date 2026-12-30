@@ -97,6 +97,38 @@ class PageControllerTest extends TestCase {
 		return $share['userid'];
 	}
 
+	public function testSaveOptionValuesIsAllowListed(): void {
+		$c = (new Application())->getContainer();
+		$pageController = new PageController(
+			Application::APP_ID,
+			$this->createMock(\OCP\IRequest::class),
+			$c->get(\OCP\IL10N::class),
+			$c->get(LocalProjectService::class),
+			$c->get(\OCP\AppFramework\Services\IInitialState::class),
+			$c->get(\OCP\App\IAppManager::class),
+			$c->get(\OCP\EventDispatcher\IEventDispatcher::class),
+			$c->get(\OCP\IConfig::class),
+			$c->get(\OCP\Config\IUserConfig::class),
+			$c->get(\OCP\IAppConfig::class),
+			$c->get(ShareMapper::class),
+			$c->get(\OCA\Cospend\Service\SharePasswordService::class),
+			self::USER_ID,
+		);
+		$userConfig = $c->get(\OCP\Config\IUserConfig::class);
+		$pageController->saveOptionValues([
+			'selectedProject' => self::PROJECT_ID,
+			'maxPrecision' => '3',
+			'arbitraryKey' => 'should not persist',
+			'anotherBadKey' => str_repeat('x', 8192),
+			42 => 'numeric key',
+		]);
+
+		$this->assertSame(self::PROJECT_ID, $userConfig->getValueString(self::USER_ID, Application::APP_ID, 'selectedProject'));
+		$this->assertSame('3', $userConfig->getValueString(self::USER_ID, Application::APP_ID, 'maxPrecision'));
+		$this->assertSame('', $userConfig->getValueString(self::USER_ID, Application::APP_ID, 'arbitraryKey'));
+		$this->assertSame('', $userConfig->getValueString(self::USER_ID, Application::APP_ID, 'anotherBadKey'));
+	}
+
 	private function isDebugMode(): bool {
 		return (new Application())->getContainer()->get(IConfig::class)->getSystemValueBool('debug', false);
 	}

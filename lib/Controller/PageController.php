@@ -44,6 +44,21 @@ use OCP\PreConditionNotMetException;
 #[OpenAPI(scope: OpenAPI::SCOPE_IGNORE)]
 class PageController extends Controller {
 
+	/** Option keys the web UI may persist for the current user */
+	private const USER_OPTION_KEYS = [
+		'selectedProject',
+		'outputDirectory',
+		'sortOrder',
+		'memberOrder',
+		'maxPrecision',
+		'dateFormat',
+		'hideOwnBalance',
+		'useTime',
+		'showMyBalance',
+	];
+
+	private const MAX_OPTION_VALUE_LENGTH = 4096;
+
 	public function __construct(
 		string $appName,
 		IRequest $request,
@@ -335,6 +350,19 @@ class PageController extends Controller {
 	#[NoAdminRequired]
 	public function saveOptionValues(array $options): DataResponse {
 		foreach ($options as $key => $value) {
+			// only the keys the web UI uses may be persisted, everything
+			// else is silently dropped so that arbitrary entries cannot
+			// pile up in the preferences and in every page load
+			if (!is_string($key) || !in_array($key, self::USER_OPTION_KEYS, true)) {
+				continue;
+			}
+			if (!is_scalar($value)) {
+				continue;
+			}
+			$value = (string)$value;
+			if (strlen($value) > self::MAX_OPTION_VALUE_LENGTH) {
+				continue;
+			}
 			$this->userConfig->setValueString($this->userId, Application::APP_ID, $key, $value, lazy: true);
 		}
 

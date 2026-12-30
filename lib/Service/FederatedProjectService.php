@@ -465,7 +465,22 @@ class FederatedProjectService implements IProjectService {
 	 * @throws \Exception
 	 */
 	public function getUserProxyAvatar(string $remoteServer, string $user, int $size, bool $darkTheme): FileDisplayResponse {
-		$url = $remoteServer . '/index.php/avatar/' . $user . '/' . $size . ($darkTheme ? '/dark' : '');
+		// the response body is served to the caller, so only mirror actual
+		// Nextcloud instances: https only, host without query, fragment,
+		// credentials or whitespace, the same targets the OCM federation allows
+		$remoteUrl = parse_url($remoteServer);
+		if (!is_array($remoteUrl)
+			|| ($remoteUrl['scheme'] ?? '') !== 'https'
+			|| !isset($remoteUrl['host'])
+			|| preg_match('/^[a-z0-9.\-]+$/i', $remoteUrl['host']) !== 1
+			|| isset($remoteUrl['user'])
+			|| isset($remoteUrl['pass'])
+			|| isset($remoteUrl['query'])
+			|| isset($remoteUrl['fragment'])
+		) {
+			throw new \Exception('Unexpected remote server address ' . $remoteServer);
+		}
+		$url = $remoteServer . '/index.php/avatar/' . rawurlencode($user) . '/' . $size . ($darkTheme ? '/dark' : '');
 		$options = [
 			'headers' => [
 				'User-Agent' => $this->USER_AGENT,
@@ -482,10 +497,16 @@ class FederatedProjectService implements IProjectService {
 		if ($content === '') {
 			throw new \Exception('No avatar content received');
 		}
+		// only reflect real images, arbitrary content would turn this
+		// endpoint into an open proxy
+		$mimeType = (new \finfo(FILEINFO_MIME_TYPE))->buffer($content);
+		if (!str_starts_with($mimeType, 'image/')) {
+			throw new \Exception('Unexpected avatar content type ' . $mimeType);
+		}
 
 		$file = new InMemoryFile($user, $content);
 
-		$response = new FileDisplayResponse($file, Http::STATUS_OK, ['Content-Type' => $file->getMimeType()]);
+		$response = new FileDisplayResponse($file, Http::STATUS_OK, ['Content-Type' => $mimeType]);
 		// Cache for 1 day
 		$response->cacheFor(60 * 60 * 24, false, true);
 		return $response;

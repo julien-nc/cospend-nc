@@ -132,4 +132,40 @@ class FederatedProjectServiceTest extends TestCase {
 		$this->expectException(\Exception::class);
 		$this->federatedProjectService->getProjectInfoWithAccessLevel('proj1@remote.example.com', 'recipient');
 	}
+
+	public function testUserProxyAvatarRejectsPlainHttpRemote(): void {
+		$this->client->expects($this->never())->method('get');
+
+		$this->expectException(\Exception::class);
+		$this->expectExceptionMessage('Unexpected remote server address');
+		$this->federatedProjectService->getUserProxyAvatar('http://127.0.0.1:9001', 'bob', 44, false);
+	}
+
+	public function testUserProxyAvatarRejectsQueryAndFragmentInRemote(): void {
+		$this->client->expects($this->never())->method('get');
+
+		$this->expectException(\Exception::class);
+		$this->expectExceptionMessage('Unexpected remote server address');
+		$this->federatedProjectService->getUserProxyAvatar('https://remote.example.com/?x=1', 'bob', 44, false);
+	}
+
+	public function testUserProxyAvatarRejectsNonImageContent(): void {
+		$this->client->method('get')->willReturn($this->makeResponse('<html>fake login page</html>'));
+
+		$this->expectException(\Exception::class);
+		$this->expectExceptionMessage('Unexpected avatar content type');
+		$this->federatedProjectService->getUserProxyAvatar('https://remote.example.com', 'bob', 44, false);
+	}
+
+	public function testUserProxyAvatarReturnsImageContent(): void {
+		// 1x1 transparent PNG
+		$png = base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', true);
+		$this->client->expects($this->once())
+			->method('get')
+			->with('https://remote.example.com/index.php/avatar/bob%2F..%2F..%2Fadmin/44')
+			->willReturn($this->makeResponse($png));
+
+		$response = $this->federatedProjectService->getUserProxyAvatar('https://remote.example.com', 'bob/../../admin', 44, false);
+		$this->assertSame('image/png', $response->getHeaders()['Content-Type']);
+	}
 }

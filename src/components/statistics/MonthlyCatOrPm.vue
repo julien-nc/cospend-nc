@@ -34,7 +34,7 @@
 					<tr v-for="row in rows"
 						:key="row.id"
 						@mouseenter="selectedDataset = row.id">
-						<td :style="'border-left: 4px solid ' + row.color + ';' + myGetRowTintStyle(row.color)">
+						<td :style="'border-left: 4px solid ' + mySanitizeColor(row.color) + ';' + myGetRowTintStyle(row.color)">
 							{{ row.name }}
 						</td>
 						<td v-for="(month, index) in distinctMonths"
@@ -68,6 +68,7 @@
 <script>
 import LineChartJs from '../chart.js/LineChartJs.vue'
 import { VTable, VTh } from '../../smart-table-components.js'
+import { sanitizeColor } from '../../utils.js'
 
 export default {
 	name: 'MonthlyCatOrPm',
@@ -188,8 +189,11 @@ export default {
 			}
 		},
 		myGetRowTintStyle(color) {
-			const tint = color + '26'
+			const tint = this.mySanitizeColor(color) + '26'
 			return 'background-image: linear-gradient(' + tint + ', ' + tint + ');'
+		},
+		mySanitizeColor(color) {
+			return sanitizeColor(color)
 		},
 	},
 }

@@ -111,7 +111,7 @@
 			</template>
 			<template #body="{ rows }">
 				<tr v-for="row in rows" :key="row.from + ':' + row.to">
-					<td :style="'border-left: 4px solid #' + members[row.from].color + ';' + myGetRowTintStyle(members[row.from].color)">
+					<td :style="'border-left: 4px solid ' + mySanitizeColor(members[row.from].color) + ';' + myGetRowTintStyle(members[row.from].color)">
 						<div class="left-aligned-cell-content">
 							<MemberAvatar
 								:member="members[row.from]"
@@ -121,7 +121,7 @@
 							</span>
 						</div>
 					</td>
-					<td :style="'border-left: 4px solid #' + members[row.to].color + ';' + myGetRowTintStyle(members[row.to].color)">
+					<td :style="'border-left: 4px solid ' + mySanitizeColor(members[row.to].color) + ';' + myGetRowTintStyle(members[row.to].color)">
 						<div class="left-aligned-cell-content">
 							<MemberAvatar
 								:member="members[row.to]"
@@ -165,7 +165,7 @@
 			<template #body="{ rows }">
 				<tr v-for="row in rows"
 					:key="row.mid">
-					<td :style="'border-left: 4px solid #' + members[row.mid].color + ';' + myGetRowTintStyle(members[row.mid].color)">
+					<td :style="'border-left: 4px solid ' + mySanitizeColor(members[row.mid].color) + ';' + myGetRowTintStyle(members[row.mid].color)">
 						<div class="left-aligned-cell-content">
 							<MemberAvatar
 								:member="members[row.mid]"
@@ -267,7 +267,7 @@ import MemberAvatar from './components/avatar/MemberAvatar.vue'
 import { showSuccess, showError } from './toast.js'
 import { getCurrentUser } from '@nextcloud/auth'
 import { getFirstDay } from '@nextcloud/l10n'
-import { getSmartMemberName } from './utils.js'
+import { getSmartMemberName, sanitizeColor } from './utils.js'
 import { formatDate, getPickerDateFormat, nowUnix } from './utils/dateFormat.js'
 import * as constants from './constants.js'
 import * as network from './network.js'
@@ -407,8 +407,11 @@ export default {
 			return this.members[mid].name
 		},
 		myGetRowTintStyle(color) {
-			const tint = '#' + color + '26'
+			const tint = this.mySanitizeColor(color) + '26'
 			return 'background-image: linear-gradient(' + tint + ', ' + tint + ');'
+		},
+		mySanitizeColor(color) {
+			return sanitizeColor(color)
 		},
 		getBalanceClass(balance) {
 			let balanceClass = ''

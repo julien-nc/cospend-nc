@@ -216,6 +216,22 @@ export function hexToRgb(hex) {
 		: null
 }
 
+/**
+ * Only let safe hexadecimal colors through when building inline styles:
+ * colors may come from API clients or federated servers, so anything
+ * that is not #rgb or #rrggbb (with optional #) falls back to neutral grey.
+ */
+export function sanitizeColor(color) {
+	if (typeof color !== 'string') {
+		return '#999999'
+	}
+	const c = color.replace(/^#/, '')
+	if (/^[0-9a-fA-F]{3}$/.test(c) || /^[0-9a-fA-F]{6}$/.test(c)) {
+		return '#' + c
+	}
+	return '#999999'
+}
+
 function componentToHex(c) {
 	const hex = c.toString(16)
 	return hex.length === 1 ? '0' + hex : hex

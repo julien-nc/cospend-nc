@@ -209,7 +209,7 @@
 			<template #body="{ rows }">
 				<tr v-for="row in rows"
 					:key="row.member.id">
-					<td :style="'border-left: 4px solid #' + myGetMemberColor(row.member.id) + ';' + myGetRowTintStyle(row.member.id)">
+					<td :style="'border-left: 4px solid ' + mySanitizeColor(myGetMemberColor(row.member.id)) + ';' + myGetRowTintStyle(row.member.id)">
 						<div class="left-aligned-cell-content">
 							<MemberAvatar
 								:member="members[row.member.id]"
@@ -381,7 +381,7 @@
 					:key="mid"
 					:sort-key="mid.toString()"
 					class="avatared centered-cell"
-					:style="'border-left: 4px solid #' + myGetMemberColor(mid) + ';' + myGetRowTintStyle(mid)">
+					:style="'border-left: 4px solid ' + mySanitizeColor(myGetMemberColor(mid)) + ';' + myGetRowTintStyle(mid)">
 					<div class="left-aligned-cell-content">
 						<MemberAvatar
 							:member="members[mid]"
@@ -398,7 +398,7 @@
 					:key="row.memberid">
 					<td v-if="row.memberid !== 0"
 						class="centered-cell"
-						:style="'border-left: 4px solid #' + myGetMemberColor(row.memberid) + ';' + myGetRowTintStyle(row.memberid)">
+						:style="'border-left: 4px solid ' + mySanitizeColor(myGetMemberColor(row.memberid)) + ';' + myGetRowTintStyle(row.memberid)">
 						<div class="left-aligned-cell-content">
 							<MemberAvatar
 								:member="members[row.memberid]"
@@ -459,7 +459,7 @@ import MonthlyCatOrPm from './MonthlyCatOrPm.vue'
 import PieChartJs from '../chart.js/PieChartJs.vue'
 import BarChartJs from '../chart.js/BarChartJs.vue'
 
-import { getCategory, getPaymentMode, getSmartMemberName, strcmp } from '../../utils.js'
+import { getCategory, getPaymentMode, getSmartMemberName, sanitizeColor, strcmp } from '../../utils.js'
 import { getPickerDateFormat } from '../../utils/dateFormat.js'
 import * as network from '../../network.js'
 import * as constants from '../../constants.js'
@@ -1239,8 +1239,11 @@ export default {
 			}
 		},
 		myGetRowTintStyle(mid) {
-			const tint = '#' + this.myGetMemberColor(mid) + '26'
+			const tint = this.mySanitizeColor(this.myGetMemberColor(mid)) + '26'
 			return 'background-image: linear-gradient(' + tint + ', ' + tint + ');'
+		},
+		mySanitizeColor(color) {
+			return sanitizeColor(color)
 		},
 		getStats() {
 			this.stats = null

@@ -34,7 +34,7 @@
 						:key="row.member.id"
 						:class="{ 'all-members': row.member.id === 0 }"
 						@mouseenter="selectedMemberDataset = row.member.id">
-						<td :style="'border-left: 4px solid #' + myGetMemberColor(row.member.id) + ';' + myGetRowTintStyle(row.member.id)">
+						<td :style="'border-left: 4px solid ' + mySanitizeColor(myGetMemberColor(row.member.id)) + ';' + myGetRowTintStyle(row.member.id)">
 							<div class="left-aligned-cell-content">
 								<MemberAvatar v-if="row.member.id !== 0"
 									:member="members[row.member.id]"
@@ -76,7 +76,7 @@
 <script>
 import MemberAvatar from '../avatar/MemberAvatar.vue'
 
-import { getSmartMemberName } from '../../utils.js'
+import { getSmartMemberName, sanitizeColor } from '../../utils.js'
 import LineChartJs from '../chart.js/LineChartJs.vue'
 import { VTable, VTh } from '../../smart-table-components.js'
 
@@ -282,8 +282,11 @@ export default {
 			}
 		},
 		myGetRowTintStyle(mid) {
-			const tint = '#' + this.myGetMemberColor(mid) + '26'
+			const tint = this.mySanitizeColor(this.myGetMemberColor(mid)) + '26'
 			return 'background-image: linear-gradient(' + tint + ', ' + tint + ');'
+		},
+		mySanitizeColor(color) {
+			return sanitizeColor(color)
 		},
 	},
 }

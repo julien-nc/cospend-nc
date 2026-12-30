@@ -48,7 +48,7 @@ export function exportProject(filename, projectId, projectName) {
 
 export function getLocalProjects() {
 	const url = OCA.Cospend.state.pageIsPublic
-		? generateOcsUrl('/apps/cospend/api/v1/public/projects/{projectId}/{password}', { projectId: OCA.Cospend.state.projectid, password: OCA.Cospend.state.password })
+		? generateOcsUrl('/apps/cospend/api/v1/public/projects/{projectId}/{password}', { projectId: OCA.Cospend.state.projectid, password: 'nopass' })
 		: generateOcsUrl('/apps/cospend/api/v1/projects')
 	return axios.get(url)
 }
@@ -85,7 +85,7 @@ export function getBills(
 		},
 	}
 	const url = OCA.Cospend.state.pageIsPublic
-		? generateOcsUrl('/apps/cospend/api/v1/public/projects/{projectId}/{password}/bills', { projectId: OCA.Cospend.state.projectid, password: OCA.Cospend.state.password })
+		? generateOcsUrl('/apps/cospend/api/v1/public/projects/{projectId}/{password}/bills', { projectId: OCA.Cospend.state.projectid, password: 'nopass' })
 		: generateOcsUrl('/apps/cospend/api/v1/projects/{projectId}/bills', { projectId })
 	return axios.get(url, req)
 }
@@ -105,14 +105,14 @@ export function deleteProject(projectId) {
 	if (!OCA.Cospend.state.pageIsPublic) {
 		url = generateOcsUrl('/apps/cospend/api/v1/projects/' + projectId)
 	} else {
-		url = generateOcsUrl('/apps/cospend/api/v1/public/projects/' + OCA.Cospend.state.projectid + '/' + OCA.Cospend.state.password)
+		url = generateOcsUrl('/apps/cospend/api/v1/public/projects/' + OCA.Cospend.state.projectid + '/' + 'nopass')
 	}
 	return axios.delete(url)
 }
 
 export function getProjectInfo(projectId) {
 	const url = OCA.Cospend.state.pageIsPublic
-		? generateOcsUrl('/apps/cospend/api/v1/public/projects/{projectId}/{password}', { projectId: OCA.Cospend.state.projectid, password: OCA.Cospend.state.password })
+		? generateOcsUrl('/apps/cospend/api/v1/public/projects/{projectId}/{password}', { projectId: OCA.Cospend.state.projectid, password: 'nopass' })
 		: generateOcsUrl('/apps/cospend/api/v1/projects/{projectId}', { projectId })
 	return axios.get(url)
 }
@@ -125,7 +125,7 @@ export function createMember(projectId, name, userId) {
 		req.userId = userId
 	}
 	const url = OCA.Cospend.state.pageIsPublic
-		? generateOcsUrl('/apps/cospend/api/v1/public/projects/{projectId}/{password}/members', { projectId: OCA.Cospend.state.projectid, password: OCA.Cospend.state.password })
+		? generateOcsUrl('/apps/cospend/api/v1/public/projects/{projectId}/{password}/members', { projectId: OCA.Cospend.state.projectid, password: 'nopass' })
 		: generateOcsUrl('/apps/cospend/api/v1/projects/{projectId}/members', { projectId })
 	return axios.post(url, req)
 }
@@ -140,7 +140,7 @@ export function editMember(projectId, member) {
 		userId: (member.userid === null) ? '' : member.userid,
 	}
 	const url = OCA.Cospend.state.pageIsPublic
-		? generateOcsUrl('/apps/cospend/api/v1/public/projects/{projectId}/{password}/members/{memberId}', { projectId: OCA.Cospend.state.projectid, password: OCA.Cospend.state.password, memberId })
+		? generateOcsUrl('/apps/cospend/api/v1/public/projects/{projectId}/{password}/members/{memberId}', { projectId: OCA.Cospend.state.projectid, password: 'nopass', memberId })
 		: generateOcsUrl('/apps/cospend/api/v1/projects/{projectId}/members/{memberId}', { projectId, memberId })
 	return axios.put(url, req)
 }
@@ -157,14 +157,14 @@ export function editProject(project, password) {
 		archivedTs: project.archived_ts,
 	}
 	const url = OCA.Cospend.state.pageIsPublic
-		? generateOcsUrl('/apps/cospend/api/v1/public/projects/{projectId}/{password}', { projectId: OCA.Cospend.state.projectid, password: OCA.Cospend.state.password })
+		? generateOcsUrl('/apps/cospend/api/v1/public/projects/{projectId}/{password}', { projectId: OCA.Cospend.state.projectid, password: 'nopass' })
 		: generateOcsUrl('/apps/cospend/api/v1/projects/{projectId}', { projectId })
 	return axios.put(url, req)
 }
 
 export function repeatBill(projectId, billId) {
 	const url = OCA.Cospend.state.pageIsPublic
-		? generateOcsUrl('/apps/cospend/api/v1/public/projects/{projectId}/{password}/bills/{billId}/repeat', { projectId: OCA.Cospend.state.projectid, password: OCA.Cospend.state.password, billId })
+		? generateOcsUrl('/apps/cospend/api/v1/public/projects/{projectId}/{password}/bills/{billId}/repeat', { projectId: OCA.Cospend.state.projectid, password: 'nopass', billId })
 		: generateOcsUrl('/apps/cospend/api/v1/projects/{projectId}/bills/{billId}/repeat', { projectId, billId })
 	return axios.get(url)
 }
@@ -185,7 +185,7 @@ export function editBill(projectId, bill) {
 		categoryId: bill.categoryid,
 	}
 	const url = OCA.Cospend.state.pageIsPublic
-		? generateOcsUrl('/apps/cospend/api/v1/public/projects/{projectId}/{password}/bills/{billId}', { projectId: OCA.Cospend.state.projectid, password: OCA.Cospend.state.password, billId: bill.id })
+		? generateOcsUrl('/apps/cospend/api/v1/public/projects/{projectId}/{password}/bills/{billId}', { projectId: OCA.Cospend.state.projectid, password: 'nopass', billId: bill.id })
 		: generateOcsUrl('/apps/cospend/api/v1/projects/{projectId}/bills/{billId}', { projectId, billId: bill.id })
 	return axios.put(url, req)
 }
@@ -206,7 +206,7 @@ export function editBills(projectId, billIds, categoryId, paymentModeId) {
 		billIds,
 	}
 	const url = OCA.Cospend.state.pageIsPublic
-		? generateOcsUrl('/apps/cospend/api/v1/public/projects/{projectId}/{password}/bills', { projectId: OCA.Cospend.state.projectid, password: OCA.Cospend.state.password })
+		? generateOcsUrl('/apps/cospend/api/v1/public/projects/{projectId}/{password}/bills', { projectId: OCA.Cospend.state.projectid, password: 'nopass' })
 		: generateOcsUrl('/apps/cospend/api/v1/projects/{projectId}/bills', { projectId })
 	return axios.put(url, req)
 }
@@ -216,7 +216,7 @@ export function restoreBill(projectId, bill) {
 		deleted: 0,
 	}
 	const url = OCA.Cospend.state.pageIsPublic
-		? generateOcsUrl('/apps/cospend/api/v1/public/projects/{projectId}/{password}/bills/{billId}', { projectId: OCA.Cospend.state.projectid, password: OCA.Cospend.state.password, billId: bill.id })
+		? generateOcsUrl('/apps/cospend/api/v1/public/projects/{projectId}/{password}/bills/{billId}', { projectId: OCA.Cospend.state.projectid, password: 'nopass', billId: bill.id })
 		: generateOcsUrl('/apps/cospend/api/v1/projects/{projectId}/bills/{billId}', { projectId, billId: bill.id })
 	return axios.put(url, req)
 }
@@ -227,14 +227,14 @@ export function restoreBills(projectId, billIds) {
 		billIds,
 	}
 	const url = OCA.Cospend.state.pageIsPublic
-		? generateOcsUrl('/apps/cospend/api/v1/public/projects/{projectId}/{password}/bills', { projectId: OCA.Cospend.state.projectid, password: OCA.Cospend.state.password })
+		? generateOcsUrl('/apps/cospend/api/v1/public/projects/{projectId}/{password}/bills', { projectId: OCA.Cospend.state.projectid, password: 'nopass' })
 		: generateOcsUrl('/apps/cospend/api/v1/projects/{projectId}/bills', { projectId })
 	return axios.put(url, req)
 }
 
 export function createBill(projectId, req) {
 	const url = OCA.Cospend.state.pageIsPublic
-		? generateOcsUrl('/apps/cospend/api/v1/public/projects/{projectId}/{password}/bills', { projectId: OCA.Cospend.state.projectid, password: OCA.Cospend.state.password })
+		? generateOcsUrl('/apps/cospend/api/v1/public/projects/{projectId}/{password}/bills', { projectId: OCA.Cospend.state.projectid, password: 'nopass' })
 		: generateOcsUrl('/apps/cospend/api/v1/projects/{projectId}/bills', { projectId })
 	return axios.post(url, req)
 }
@@ -256,14 +256,14 @@ export function generatePublicLinkToFile(targetPath) {
 
 export function clearTrashBin(projectId) {
 	const url = OCA.Cospend.state.pageIsPublic
-		? generateOcsUrl('/apps/cospend/api/v1/public/projects/{projectId}/{password}/trash-bin', { projectId: OCA.Cospend.state.projectid, password: OCA.Cospend.state.password })
+		? generateOcsUrl('/apps/cospend/api/v1/public/projects/{projectId}/{password}/trash-bin', { projectId: OCA.Cospend.state.projectid, password: 'nopass' })
 		: generateOcsUrl('/apps/cospend/api/v1/projects/{projectId}/trash-bin', { projectId })
 	return axios.delete(url)
 }
 
 export function deleteBill(projectId, bill) {
 	const url = OCA.Cospend.state.pageIsPublic
-		? generateOcsUrl('/apps/cospend/api/v1/public/projects/{projectId}/{password}/bills/{billId}', { projectId: OCA.Cospend.state.projectid, password: OCA.Cospend.state.password, billId: bill.id })
+		? generateOcsUrl('/apps/cospend/api/v1/public/projects/{projectId}/{password}/bills/{billId}', { projectId: OCA.Cospend.state.projectid, password: 'nopass', billId: bill.id })
 		: generateOcsUrl('/apps/cospend/api/v1/projects/{projectId}/bills/{billId}', { projectId, billId: bill.id })
 	return axios.delete(url)
 }
@@ -273,7 +273,7 @@ export function deleteBills(projectId, billIds) {
 	if (!OCA.Cospend.state.pageIsPublic) {
 		url = generateOcsUrl('/apps/cospend/api/v1/projects/{projectId}/bills', { projectId })
 	} else {
-		url = generateOcsUrl('/apps/cospend/api/v1/public/projects/{projectId}/{password}/bills', { projectId: OCA.Cospend.state.projectid, password: OCA.Cospend.state.password })
+		url = generateOcsUrl('/apps/cospend/api/v1/public/projects/{projectId}/{password}/bills', { projectId: OCA.Cospend.state.projectid, password: 'nopass' })
 	}
 	const req = {
 		params: {
@@ -306,7 +306,7 @@ export function createCategory(projectId, name, icon, color, order) {
 		order,
 	}
 	const url = OCA.Cospend.state.pageIsPublic
-		? generateOcsUrl('/apps/cospend/api/v1/public/projects/{projectId}/{password}/category', { projectId: OCA.Cospend.state.projectid, password: OCA.Cospend.state.password })
+		? generateOcsUrl('/apps/cospend/api/v1/public/projects/{projectId}/{password}/category', { projectId: OCA.Cospend.state.projectid, password: 'nopass' })
 		: generateOcsUrl('/apps/cospend/api/v1/projects/{projectId}/category', { projectId })
 	return axios.post(url, req)
 }
@@ -319,21 +319,21 @@ export function createPaymentMode(projectId, name, icon, color, order) {
 		order,
 	}
 	const url = OCA.Cospend.state.pageIsPublic
-		? generateOcsUrl('/apps/cospend/api/v1/public/projects/{projectId}/{password}/paymentmode', { projectId: OCA.Cospend.state.projectid, password: OCA.Cospend.state.password })
+		? generateOcsUrl('/apps/cospend/api/v1/public/projects/{projectId}/{password}/paymentmode', { projectId: OCA.Cospend.state.projectid, password: 'nopass' })
 		: generateOcsUrl('/apps/cospend/api/v1/projects/{projectId}/paymentmode', { projectId })
 	return axios.post(url, req)
 }
 
 export function deleteCategory(projectId, categoryId) {
 	const url = OCA.Cospend.state.pageIsPublic
-		? generateOcsUrl('/apps/cospend/api/v1/public/projects/{projectId}/{password}/category/{categoryId}', { projectId: OCA.Cospend.state.projectid, password: OCA.Cospend.state.password, categoryId })
+		? generateOcsUrl('/apps/cospend/api/v1/public/projects/{projectId}/{password}/category/{categoryId}', { projectId: OCA.Cospend.state.projectid, password: 'nopass', categoryId })
 		: generateOcsUrl('/apps/cospend/api/v1/projects/{projectId}/category/{categoryId}', { projectId, categoryId })
 	return axios.delete(url)
 }
 
 export function deletePaymentMode(projectId, pmId) {
 	const url = OCA.Cospend.state.pageIsPublic
-		? generateOcsUrl('/apps/cospend/api/v1/public/projects/{projectId}/{password}/paymentmode/{pmId}', { projectId: OCA.Cospend.state.projectid, password: OCA.Cospend.state.password, pmId })
+		? generateOcsUrl('/apps/cospend/api/v1/public/projects/{projectId}/{password}/paymentmode/{pmId}', { projectId: OCA.Cospend.state.projectid, password: 'nopass', pmId })
 		: generateOcsUrl('/apps/cospend/api/v1/projects/{projectId}/paymentmode/{pmId}', { projectId, pmId })
 	return axios.delete(url)
 }
@@ -345,7 +345,7 @@ export function editCategory(projectId, category, backupCategory) {
 		color: category.color,
 	}
 	const url = OCA.Cospend.state.pageIsPublic
-		? generateOcsUrl('/apps/cospend/api/v1/public/projects/{projectId}/{password}/category/{categoryId}', { projectId: OCA.Cospend.state.projectid, password: OCA.Cospend.state.password, categoryId: category.id })
+		? generateOcsUrl('/apps/cospend/api/v1/public/projects/{projectId}/{password}/category/{categoryId}', { projectId: OCA.Cospend.state.projectid, password: 'nopass', categoryId: category.id })
 		: generateOcsUrl('/apps/cospend/api/v1/projects/{projectId}/category/{categoryId}', { projectId, categoryId: category.id })
 	return axios.put(url, req)
 }
@@ -357,7 +357,7 @@ export function editPaymentMode(projectId, pm, backupPm) {
 		color: pm.color,
 	}
 	const url = OCA.Cospend.state.pageIsPublic
-		? generateOcsUrl('/apps/cospend/api/v1/public/projects/{projectId}/{password}/paymentmode/{pmId}', { projectId: OCA.Cospend.state.projectid, password: OCA.Cospend.state.password, pmId: pm.id })
+		? generateOcsUrl('/apps/cospend/api/v1/public/projects/{projectId}/{password}/paymentmode/{pmId}', { projectId: OCA.Cospend.state.projectid, password: 'nopass', pmId: pm.id })
 		: generateOcsUrl('/apps/cospend/api/v1/projects/{projectId}/paymentmode/{pmId}', { projectId, pmId: pm.id })
 	return axios.put(url, req)
 }
@@ -367,7 +367,7 @@ export function saveCategoryOrder(projectId, order) {
 		order,
 	}
 	const url = OCA.Cospend.state.pageIsPublic
-		? generateOcsUrl('/apps/cospend/api/v1/public/projects/{projectId}/{password}/category-order', { projectId: OCA.Cospend.state.projectid, password: OCA.Cospend.state.password })
+		? generateOcsUrl('/apps/cospend/api/v1/public/projects/{projectId}/{password}/category-order', { projectId: OCA.Cospend.state.projectid, password: 'nopass' })
 		: generateOcsUrl('/apps/cospend/api/v1/projects/{projectId}/category-order', { projectId })
 	return axios.put(url, req)
 }
@@ -377,7 +377,7 @@ export function savePaymentModeOrder(projectId, order) {
 		order,
 	}
 	const url = OCA.Cospend.state.pageIsPublic
-		? generateOcsUrl('/apps/cospend/api/v1/public/projects/{projectId}/{password}/paymentmode-order', { projectId: OCA.Cospend.state.projectid, password: OCA.Cospend.state.password })
+		? generateOcsUrl('/apps/cospend/api/v1/public/projects/{projectId}/{password}/paymentmode-order', { projectId: OCA.Cospend.state.projectid, password: 'nopass' })
 		: generateOcsUrl('/apps/cospend/api/v1/projects/{projectId}/paymentmode-order', { projectId })
 	return axios.put(url, req)
 }
@@ -388,7 +388,7 @@ export function createCurrency(projectId, name, rate, successCB) {
 		rate,
 	}
 	const url = OCA.Cospend.state.pageIsPublic
-		? generateOcsUrl('/apps/cospend/api/v1/public/projects/{projectId}/{password}/currency', { projectId: OCA.Cospend.state.projectid, password: OCA.Cospend.state.password })
+		? generateOcsUrl('/apps/cospend/api/v1/public/projects/{projectId}/{password}/currency', { projectId: OCA.Cospend.state.projectid, password: 'nopass' })
 		: generateOcsUrl('/apps/cospend/api/v1/projects/{projectId}/currency', { projectId })
 	axios.post(url, req)
 		.then((response) => {
@@ -404,7 +404,7 @@ export function createCurrency(projectId, name, rate, successCB) {
 
 export function deleteCurrency(projectId, currency, successCB) {
 	const url = OCA.Cospend.state.pageIsPublic
-		? generateOcsUrl('/apps/cospend/api/v1/public/projects/{projectId}/{password}/currency/{currencyId}', { projectId: OCA.Cospend.state.projectid, password: OCA.Cospend.state.password, currencyId: currency.id })
+		? generateOcsUrl('/apps/cospend/api/v1/public/projects/{projectId}/{password}/currency/{currencyId}', { projectId: OCA.Cospend.state.projectid, password: 'nopass', currencyId: currency.id })
 		: generateOcsUrl('/apps/cospend/api/v1/projects/{projectId}/currency/{currencyId}', { projectId, currencyId: currency.id })
 	axios.delete(url)
 		.then((response) => {
@@ -424,7 +424,7 @@ export function editCurrency(projectId, currency, backupCurrency, failCB) {
 		rate: currency.exchange_rate,
 	}
 	const url = OCA.Cospend.state.pageIsPublic
-		? generateOcsUrl('/apps/cospend/api/v1/public/projects/{projectId}/{password}/currency/{currencyId}', { projectId: OCA.Cospend.state.projectid, password: OCA.Cospend.state.password, currencyId: currency.id })
+		? generateOcsUrl('/apps/cospend/api/v1/public/projects/{projectId}/{password}/currency/{currencyId}', { projectId: OCA.Cospend.state.projectid, password: 'nopass', currencyId: currency.id })
 		: generateOcsUrl('/apps/cospend/api/v1/projects/{projectId}/currency/{currencyId}', { projectId, currencyId: currency.id })
 	axios.put(url, req)
 		.then((response) => {
@@ -443,7 +443,7 @@ export function getStats(projectId, params, isFiltered, successCB, doneCB) {
 		params,
 	}
 	const url = OCA.Cospend.state.pageIsPublic
-		? generateOcsUrl('/apps/cospend/api/v1/public/projects/{projectId}/{password}/statistics', { projectId: OCA.Cospend.state.projectid, password: OCA.Cospend.state.password })
+		? generateOcsUrl('/apps/cospend/api/v1/public/projects/{projectId}/{password}/statistics', { projectId: OCA.Cospend.state.projectid, password: 'nopass' })
 		: generateOcsUrl('/apps/cospend/api/v1/projects/{projectId}/statistics', { projectId })
 	axios.get(url, req)
 		.then((response) => {
@@ -492,7 +492,7 @@ export function getSettlement(projectId, centeredOn, maxTimestamp) {
 		},
 	}
 	const url = OCA.Cospend.state.pageIsPublic
-		? generateOcsUrl('/apps/cospend/api/v1/public/projects/{projectId}/{password}/settlement', { projectId: OCA.Cospend.state.projectid, password: OCA.Cospend.state.password })
+		? generateOcsUrl('/apps/cospend/api/v1/public/projects/{projectId}/{password}/settlement', { projectId: OCA.Cospend.state.projectid, password: 'nopass' })
 		: generateOcsUrl('/apps/cospend/api/v1/projects/{projectId}/settlement', { projectId })
 	return axios.get(url, req)
 }
@@ -506,7 +506,7 @@ export function autoSettlement(projectId, centeredOn, maxTimestamp, precision, s
 		},
 	}
 	const url = OCA.Cospend.state.pageIsPublic
-		? generateOcsUrl('/apps/cospend/api/v1/public/projects/{projectId}/{password}/auto-settlement', { projectId: OCA.Cospend.state.projectid, password: OCA.Cospend.state.password })
+		? generateOcsUrl('/apps/cospend/api/v1/public/projects/{projectId}/{password}/auto-settlement', { projectId: OCA.Cospend.state.projectid, password: 'nopass' })
 		: generateOcsUrl('/apps/cospend/api/v1/projects/{projectId}/auto-settlement', { projectId })
 	axios.get(url, req)
 		.then((response) => {

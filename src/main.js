@@ -5,6 +5,7 @@
 
 import { createApp } from 'vue'
 import { reactive } from '@vue/reactivity'
+import axios from '@nextcloud/axios'
 import App from './App.vue'
 import { loadState } from '@nextcloud/initial-state'
 import { getCapabilities } from '@nextcloud/capabilities'
@@ -38,6 +39,11 @@ document.addEventListener('DOMContentLoaded', (event) => {
 		})
 	}
 	OCA.Cospend.state.pageIsPublic = pageIsPublic
+	if (pageIsPublic) {
+		// the share password is sent in a header so that it does not end up
+		// in request URL paths (access logs, Referer, browser history)
+		axios.defaults.headers.common['X-Cospend-Password'] = OCA.Cospend.state.password ?? ''
+	}
 	if (getCapabilities()?.theming?.primaryColor) {
 		const c = getCapabilities().theming.primaryColor
 		// invalid color

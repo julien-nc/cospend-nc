@@ -51,7 +51,15 @@ class PublicAuthMiddleware extends Middleware {
 
 		if (!empty($attributes)) {
 			$paramToken = $this->request->getParam('token');
-			$paramPassword = $this->request->getParam('password');
+			// the password can be provided through the X-Cospend-Password
+			// header so that it does not end up in URL paths and access
+			// logs; the URL path parameter is kept for legacy clients
+			$headerPassword = $this->request->getHeader('X-Cospend-Password');
+			if ($headerPassword !== '') {
+				$paramPassword = $headerPassword;
+			} else {
+				$paramPassword = $this->request->getParam('password');
+			}
 			try {
 				$share = $this->shareMapper->getLinkOrFederatedShareByToken($paramToken);
 			} catch (DoesNotExistException $e) {

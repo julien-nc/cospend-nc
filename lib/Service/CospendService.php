@@ -211,7 +211,7 @@ class CospendService {
 					}
 					$color = $data[$columns['color']];
 					$categoryname = $data[$columns['categoryname']];
-					if (!is_numeric($data[$columns['categoryid']])) {
+					if (!is_numeric($data[$columns['categoryid']]) || ($color !== '' && !Utils::isHexColor($color))) {
 						fclose($handle);
 						return ['message' => $this->l10n->t('Error when adding category %1$s', [$categoryname])];
 					}
@@ -235,6 +235,10 @@ class CospendService {
 					}
 					$color = $data[$columns['color']];
 					$paymentmodeid = (int)$data[$columns['paymentmodeid']];
+					if ($color !== '' && !Utils::isHexColor($color)) {
+						fclose($handle);
+						return ['message' => $this->l10n->t('Error when adding payment mode %1$s', [$paymentmodename])];
+					}
 					$paymentModes[] = [
 						'icon' => $icon,
 						'color' => $color,

@@ -2907,6 +2907,9 @@ class LocalProjectService implements IProjectService {
 	 * @throws \OCP\DB\Exception
 	 */
 	public function createPaymentMode(string $projectId, string $name, ?string $icon, string $color, ?int $order = 0): int {
+		if ($color !== '' && !Utils::isHexColor($color)) {
+			throw new CospendBasicException('', Http::STATUS_BAD_REQUEST, ['color' => $this->l10n->t('Invalid color value')]);
+		}
 		$pm = new PaymentMode();
 		$pm->setProjectId($projectId);
 		$pm->setName($name);
@@ -2984,6 +2987,9 @@ class LocalProjectService implements IProjectService {
 		if ($name === null || $name === '') {
 			throw new CospendBasicException('', Http::STATUS_BAD_REQUEST, ['message' => $this->l10n->t('Incorrect field values')]);
 		}
+		if ($color !== null && $color !== '' && !Utils::isHexColor($color)) {
+			throw new CospendBasicException('', Http::STATUS_BAD_REQUEST, ['color' => $this->l10n->t('Invalid color value')]);
+		}
 		$paymentMode = $this->paymentModeMapper->getPaymentModeOfProject($projectId, $pmId);
 		$paymentMode->setName($name);
 		$paymentMode->setColor($color);
@@ -3004,6 +3010,9 @@ class LocalProjectService implements IProjectService {
 	 * @throws \OCP\DB\Exception
 	 */
 	public function createCategory(string $projectId, string $name, ?string $icon, string $color, ?int $order = 0): int {
+		if ($color !== '' && !Utils::isHexColor($color)) {
+			throw new CospendBasicException('', Http::STATUS_BAD_REQUEST, ['color' => $this->l10n->t('Invalid color value')]);
+		}
 		$category = new Category();
 		$category->setProjectId($projectId);
 		$category->setName($name);
@@ -3088,6 +3097,9 @@ class LocalProjectService implements IProjectService {
 	): array {
 		if ($name === null || $name === '') {
 			throw new CospendBasicException('', Http::STATUS_BAD_REQUEST, ['message' => $this->l10n->t('Incorrect field values')]);
+		}
+		if ($color !== null && $color !== '' && !Utils::isHexColor($color)) {
+			throw new CospendBasicException('', Http::STATUS_BAD_REQUEST, ['color' => $this->l10n->t('Invalid color value')]);
 		}
 		$category = $this->categoryMapper->getCategoryOfProject($projectId, $categoryId);
 		$category->setName($name);

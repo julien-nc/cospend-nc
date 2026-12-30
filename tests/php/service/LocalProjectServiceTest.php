@@ -154,6 +154,7 @@ class LocalProjectServiceTest extends TestCase {
 			'delforb',
 			'trashforb',
 			'circleshare',
+			'catcolor',
 			'billleni',
 			'commentlen',
 			'tdupow',
@@ -2612,6 +2613,51 @@ class LocalProjectServiceTest extends TestCase {
 		$resp = $this->apiController->clearTrashBin($projectId);
 		$this->assertEquals(Http::STATUS_OK, $resp->getStatus());
 		$this->assertEquals(0, count($this->billMapper->getBillsClassic($projectId, null, null, null, null, null, null, null, null, null, false, null, 1)));
+	}
+
+	public function testCategoryAndPaymentModeColorsAreValidated() {
+		$projectId = 'catcolor';
+		$resp = $this->apiController->createProject($projectId, 'CatColor');
+		$this->assertEquals(Http::STATUS_OK, $resp->getStatus(), json_encode($resp->getData()));
+
+		// valid hex colors are accepted, with or without the leading '#'
+		$catId = $this->localProjectService->createCategory($projectId, 'cat1', null, '#ff0000');
+		$this->assertGreaterThan(0, $catId);
+		$pmId = $this->localProjectService->createPaymentMode($projectId, 'pm1', null, '00ff00');
+		$this->assertGreaterThan(0, $pmId);
+		$editedCat = $this->localProjectService->editCategory($projectId, $catId, 'cat1', null, '#aabbcc');
+		$this->assertEquals('#aabbcc', $editedCat['color']);
+
+		// anything else is refused instead of being injected as CSS
+		foreach (['fff;position:fixed;top:0', 'red;url(//evil', 'not-a-color', 'javascript:alert(1)'] as $badColor) {
+			try {
+				$this->localProjectService->createCategory($projectId, 'bad', null, $badColor);
+				$this->assertTrue(false, 'createCategory should reject color ' . $badColor);
+			} catch (CospendBasicException $e) {
+				$this->assertEquals(Http::STATUS_BAD_REQUEST, $e->getCode());
+			}
+			try {
+				$this->localProjectService->createPaymentMode($projectId, 'bad', null, $badColor);
+				$this->assertTrue(false, 'createPaymentMode should reject color ' . $badColor);
+			} catch (CospendBasicException $e) {
+				$this->assertEquals(Http::STATUS_BAD_REQUEST, $e->getCode());
+			}
+			try {
+				$this->localProjectService->editCategory($projectId, $catId, 'cat1', null, $badColor);
+				$this->assertTrue(false, 'editCategory should reject color ' . $badColor);
+			} catch (CospendBasicException $e) {
+				$this->assertEquals(Http::STATUS_BAD_REQUEST, $e->getCode());
+			}
+			try {
+				$this->localProjectService->editPaymentMode($projectId, $pmId, 'pm1', null, $badColor);
+				$this->assertTrue(false, 'editPaymentMode should reject color ' . $badColor);
+			} catch (CospendBasicException $e) {
+				$this->assertEquals(Http::STATUS_BAD_REQUEST, $e->getCode());
+			}
+		}
+
+		// stored colors are untouched by the failed edits
+		$this->assertEquals('#aabbcc', $this->localProjectService->getCategory($projectId, $catId)['color']);
 	}
 
 	public function testCircleShareIsRestrictedToMemberCircles() {

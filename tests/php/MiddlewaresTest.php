@@ -200,6 +200,38 @@ class MiddlewaresTest extends TestCase {
 		$this->apiController->deleteProject('newproject');
 		$this->apiController->deleteProject('fed-test-proj');
 		$this->apiController->deleteProject('throttle-meta-proj');
+		$this->apiController->deleteProject('autosetlproj');
+	}
+
+	public function testAutoSettlementRequiresParticipantLevel() {
+		$projectId = 'autosetlproj';
+		// CREATE PROJECT owned by test
+		$resp = $this->apiController->createProject($projectId, 'AutoSettlementProj');
+		$this->assertEquals(Http::STATUS_OK, $resp->getStatus());
+
+		$this->request
+			->expects($this->any())
+			->method('getParam')
+			->with('projectId')
+			->willReturn($projectId);
+
+		// share with a viewer-level user: auto-settlement creates bills,
+		// so it must require more than viewer access
+		$resp = $this->apiController->createUserShare($projectId, 'test2', Application::ACCESS_LEVEL_VIEWER);
+		$this->assertEquals(Http::STATUS_OK, $resp->getStatus());
+		try {
+			$this->userPermissionMiddleware->beforeController($this->apiController2, 'autoSettlement');
+			$this->assertTrue(false, 'autoSettlement should be denied to viewer-level users');
+		} catch (\Exception $e) {
+			$this->assertInstanceOf(CospendUserPermissionsException::class, $e);
+		}
+
+		// participant level is enough (same level as createBill)
+		$shareId = $this->apiController->getProjectInfo($projectId)
+			->getData()['shares'][0]['id'];
+		$resp = $this->apiController->editSharedAccessLevel($projectId, $shareId, Application::ACCESS_LEVEL_PARTICIPANT);
+		$this->assertEquals(Http::STATUS_OK, $resp->getStatus());
+		$this->userPermissionMiddleware->beforeController($this->apiController2, 'autoSettlement');
 	}
 
 	public function testUserPermission() {

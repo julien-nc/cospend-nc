@@ -82,13 +82,18 @@ class FederationManager {
 		}
 
 		if ($invitation !== null) {
-			// When the invitation was already accepted, confirm the new
-			// credentials with the host before replacing the old ones
 			if ($invitation->getState() === Invitation::STATE_ACCEPTED) {
+				// When the invitation was already accepted, confirm the new
+				// credentials with the host before replacing the old ones
 				$cloudId = $this->cloudIdManager->getCloudId($user->getUID(), null);
 				if (!$this->backendNotifier->sendShareAccepted($remoteServerUrl, $remoteProjectId, $sharedSecret, $user->getDisplayName(), $cloudId->getId())) {
 					throw new ProviderCouldNotAddShareException('Could not confirm the invitation with the host', '', Http::STATUS_BAD_REQUEST);
 				}
+			} elseif ($sharedSecret !== $invitation->getAccessToken()) {
+				// A different secret for a pending invitation means the
+				// sender does not hold the original invitation: keep the
+				// user's pending invitation untouched
+				throw new ProviderCouldNotAddShareException('Invitation already exists', '', Http::STATUS_BAD_REQUEST);
 			} else {
 				$invitation->setState(Invitation::STATE_PENDING);
 			}

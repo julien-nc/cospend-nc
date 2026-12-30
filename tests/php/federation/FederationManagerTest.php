@@ -97,14 +97,36 @@ class FederationManagerTest extends TestCase {
 		$this->invitationMapper->expects($this->once())
 			->method('update')
 			->with($this->callback(function (Invitation $invitation) {
-				return $invitation->getAccessToken() === 'new-secret'
+				return $invitation->getAccessToken() === 'old-secret'
 					&& $invitation->getState() === Invitation::STATE_PENDING
 					&& $invitation->getInviterCloudId() === 'inviter@remote.example.com';
 			}));
 		$this->backendNotifier->expects($this->never())->method('sendShareAccepted');
 
+		// a legitimate re-invite from the host carries the same secret
 		$this->federationManager->addRemoteProject(
-			$this->makeUser(), 'proj1', 'My remote project', 'https://remote.example.com', 'new-secret', 'inviter@remote.example.com', 'Inviter',
+			$this->makeUser(), 'proj1', 'My remote project', 'https://remote.example.com', 'old-secret', 'inviter@remote.example.com', 'Inviter',
+		);
+	}
+
+	public function testAddRemoteProjectRefusesDifferentSecretOnPendingInvitation(): void {
+		$invitation = new Invitation();
+		$invitation->setId(42);
+		$invitation->setUserId('recipient');
+		$invitation->setState(Invitation::STATE_PENDING);
+		$invitation->setAccessToken('original-secret');
+		$invitation->setRemoteProjectId('proj1');
+		$invitation->setRemoteServerUrl('remote.example.com');
+		$invitation->setInviterCloudId('original@remote.example.com');
+
+		$this->invitationMapper->method('getByRemoteProjectIdAndRemoteServer')->willReturn($invitation);
+		$this->invitationMapper->expects($this->never())->method('update');
+		$this->invitationMapper->expects($this->never())->method('insert');
+		$this->backendNotifier->expects($this->never())->method('sendShareAccepted');
+
+		$this->expectException(ProviderCouldNotAddShareException::class);
+		$this->federationManager->addRemoteProject(
+			$this->makeUser(), 'proj1', 'Hijacked name', 'https://remote.example.com', 'different-secret', 'attacker@evil.example.com', 'Attacker',
 		);
 	}
 

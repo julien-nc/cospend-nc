@@ -2600,6 +2600,77 @@ class LocalProjectServiceTest extends TestCase {
 		$this->assertCount(520, $resp->getData());
 	}
 
+	public function testGetPublicFileShareReusesAndCreatesReadLinks() {
+		$c = (new Application())->getContainer();
+		$userManager = $c->get(\OCP\IUserManager::class);
+		// use a user of our own: the shared test users may have had their
+		// storage wiped and remounted mid-run by other test classes
+		if ($userManager->userExists('pubsharetest')) {
+			$userManager->get('pubsharetest')->delete();
+		}
+		$userManager->createUser('pubsharetest', 'T0T0T0');
+		$c2 = (new Application())->getContainer();
+		$root = $c2->get(IRootFolder::class);
+		$apiController = new ApiController(
+			Application::APP_ID,
+			$this->createMock(IRequest::class),
+			$c2->get(\OCP\Share\IManager::class),
+			$c2->get(IL10N::class),
+			$this->billMapper,
+			$c2->get(\OCA\Cospend\Db\ProjectMapper::class),
+			$this->localProjectService,
+			$c2->get(CospendService::class),
+			$c2->get(ActivityManager::class),
+			$root,
+			'pubsharetest',
+		);
+		$shareManager = $c->get(\OCP\Share\IManager::class);
+		$userFolder = $root->getUserFolder('pubsharetest');
+		$file = $userFolder->newFile('cospend-pubfileshare-test.txt');
+		$file->putContent('hello');
+		$token = null;
+		$newToken = null;
+		try {
+			// first call creates a read-only passwordless link share
+			$resp = $apiController->getPublicFileShare('cospend-pubfileshare-test.txt');
+			$this->assertEquals(Http::STATUS_OK, $resp->getStatus());
+			$token = $resp->getData()['token'];
+			$this->assertNotEmpty($token);
+			$share = $shareManager->getShareByToken($token);
+			$this->assertEquals(\OCP\Share\IShare::TYPE_LINK, $share->getShareType());
+			$this->assertEquals(\OCP\Constants::PERMISSION_READ, $share->getPermissions());
+			$this->assertNull($share->getPassword());
+
+			// the same share is reused as long as it stays read-only and
+			// passwordless
+			$resp = $apiController->getPublicFileShare('cospend-pubfileshare-test.txt');
+			$this->assertEquals($token, $resp->getData()['token']);
+
+			// a password-protected link share is not reused: a fresh
+			// passwordless one is created instead of returning null
+			$share->setPassword('secret');
+			$shareManager->updateShare($share);
+			$resp = $apiController->getPublicFileShare('cospend-pubfileshare-test.txt');
+			$this->assertEquals(Http::STATUS_OK, $resp->getStatus());
+			$newToken = $resp->getData()['token'];
+			$this->assertNotEmpty($newToken);
+			$this->assertNotEquals($token, $newToken);
+		} finally {
+			foreach ([$token, $newToken] as $t) {
+				if ($t !== null) {
+					try {
+						$shareManager->deleteShare($shareManager->getShareByToken($t));
+					} catch (\Throwable $e) {
+					}
+				}
+			}
+			$file->delete();
+			if ($userManager->userExists('pubsharetest')) {
+				$userManager->get('pubsharetest')->delete();
+			}
+		}
+	}
+
 	public function testDeletionDisabledAlsoCoversTrashOperations() {
 		$app = new Application();
 		$c = $app->getContainer();
@@ -2734,6 +2805,7 @@ class LocalProjectServiceTest extends TestCase {
 
 		// a circle owned by test
 		$session->setUser($userManager->get('test'));
+		$previousUser = $session->getUser();
 		$circle = null;
 		$circleId = null;
 		try {
@@ -2745,6 +2817,7 @@ class LocalProjectServiceTest extends TestCase {
 			$this->assertArrayNotHasKey('message', $result, json_encode($result));
 			$this->assertEquals('cospend test circle', $result['name']);
 		} finally {
+			$session->setUser($previousUser);
 			if ($circleId !== null) {
 				try {
 					$circlesManager->destroyCircle($circleId);

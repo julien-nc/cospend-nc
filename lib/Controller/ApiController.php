@@ -1553,14 +1553,16 @@ class ApiController extends OCSController {
 		}
 		$shares = $this->shareManager->getSharesBy($this->userId,
 			IShare::TYPE_LINK, $file, false, 1, 0);
+		$token = null;
 		if (count($shares) > 0) {
 			foreach ($shares as $share) {
-				if ($share->getPassword() === null) {
+				if ($share->getPassword() === null && $share->getPermissions() === Constants::PERMISSION_READ) {
 					$token = $share->getToken();
 					break;
 				}
 			}
-		} else {
+		}
+		if ($token === null) {
 			$share = $this->shareManager->newShare();
 			$share->setNode($file);
 			$share->setPermissions(Constants::PERMISSION_READ);

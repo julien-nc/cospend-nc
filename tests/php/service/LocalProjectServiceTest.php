@@ -152,6 +152,7 @@ class LocalProjectServiceTest extends TestCase {
 			'123456',
 			'fedproj',
 			'delforb',
+			'trashforb',
 			'billleni',
 			'commentlen',
 			'tdupow',
@@ -2536,6 +2537,80 @@ class LocalProjectServiceTest extends TestCase {
 		$resp = $oldApiController->apiPrivDeleteBill($projectId, $billId);
 		$this->assertEquals(Http::STATUS_NOT_FOUND, $resp->getStatus());
 		$this->assertEquals(['error' => 'not found'], $resp->getData());
+	}
+
+	public function testDeletionDisabledAlsoCoversTrashOperations() {
+		$app = new Application();
+		$c = $app->getContainer();
+		$oldApiController = new OldApiController(
+			Application::APP_ID,
+			$this->createMock(IRequest::class),
+			$c->get(IL10N::class),
+			$c->get(BillMapper::class),
+			$c->get(ProjectMapper::class),
+			$c->get(LocalProjectService::class),
+			$c->get(ActivityManager::class),
+			'test'
+		);
+
+		$projectId = 'trashforb';
+		$resp = $this->apiController->createProject($projectId, 'TrashForb');
+		$this->assertEquals(Http::STATUS_OK, $resp->getStatus(), json_encode($resp->getData()));
+		$member = $this->localProjectService->createMember($projectId, 'bobby');
+		$billId = $this->localProjectService->createBill(
+			$projectId, '2019-01-22', 'boomerang', $member['id'], (string)$member['id'], 22.5, Application::FREQUENCY_NO
+		);
+		$this->assertGreaterThan(0, $billId);
+		$share = $this->localProjectService->createPublicShare($projectId, 'test');
+		$token = $share['userid'];
+
+		// disable bill deletion in the project
+		$resp = $this->apiController->editProject($projectId, null, null, null, true);
+		$this->assertEquals(Http::STATUS_OK, $resp->getStatus());
+
+		// moving a bill to the trash is a deletion and must be denied
+		try {
+			$this->localProjectService->editBill($projectId, $billId, null, null, null, null, null, null, null, null, null, null, null, null, null, null, 1);
+			$this->assertTrue(false, 'editBill should refuse the trash move while deletion is disabled');
+		} catch (CospendBasicException $e) {
+			$this->assertEquals(Http::STATUS_FORBIDDEN, $e->getCode());
+			$this->assertEquals(['error' => 'project deletion is disabled'], $e->data);
+		}
+
+		// prepare a trashed bill to work with
+		$resp = $this->apiController->editProject($projectId, null, null, null, false);
+		$this->assertEquals(Http::STATUS_OK, $resp->getStatus());
+		$this->localProjectService->editBill($projectId, $billId, null, null, null, null, null, null, null, null, null, null, null, null, null, null, 1);
+		$this->assertGreaterThan(0, count($this->billMapper->getBillsClassic($projectId, null, null, null, null, null, null, null, null, null, false, null, 1)));
+
+		// with the protection disabled again, restoring from the trash stays
+		// allowed (it does not destroy anything)
+		$resp = $this->apiController->editBill($projectId, $billId, null, null, null, null, null, null, null, null, null, null, null, null, null, null, 0);
+		$this->assertEquals(Http::STATUS_OK, $resp->getStatus());
+
+		// prepare the trashed bill again, then re-enable the protection
+		$resp = $this->apiController->editProject($projectId, null, null, null, false);
+		$this->assertEquals(Http::STATUS_OK, $resp->getStatus());
+		$this->localProjectService->editBill($projectId, $billId, null, null, null, null, null, null, null, null, null, null, null, null, null, null, 1);
+		$resp = $this->apiController->editProject($projectId, null, null, null, true);
+		$this->assertEquals(Http::STATUS_OK, $resp->getStatus());
+
+		// permanently purging the trash bin must also honor the protection,
+		// on the authenticated and the legacy public endpoints
+		$resp = $this->apiController->clearTrashBin($projectId);
+		$this->assertEquals(Http::STATUS_FORBIDDEN, $resp->getStatus());
+		$resp = $oldApiController->apiClearTrashBin($token);
+		$this->assertEquals(Http::STATUS_FORBIDDEN, $resp->getStatus());
+		$resp = $oldApiController->apiPrivClearTrashBin($projectId);
+		$this->assertEquals(Http::STATUS_FORBIDDEN, $resp->getStatus());
+		$this->assertGreaterThan(0, count($this->billMapper->getBillsClassic($projectId, null, null, null, null, null, null, null, null, null, false, null, 1)));
+
+		// once deletion is allowed again, the trash bin is purged for good
+		$resp = $this->apiController->editProject($projectId, null, null, null, false);
+		$this->assertEquals(Http::STATUS_OK, $resp->getStatus());
+		$resp = $this->apiController->clearTrashBin($projectId);
+		$this->assertEquals(Http::STATUS_OK, $resp->getStatus());
+		$this->assertEquals(0, count($this->billMapper->getBillsClassic($projectId, null, null, null, null, null, null, null, null, null, false, null, 1)));
 	}
 
 	public function testGetProjectInfoNotFound() {

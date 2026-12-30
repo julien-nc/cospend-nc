@@ -546,8 +546,13 @@ class OldApiController extends ApiController {
 	public function apiClearTrashBin(string $token): DataResponse {
 		$publicShareInfo = $this->localProjectService->getLinkShareInfoFromShareToken($token);
 		try {
-			$this->billMapper->deleteDeletedBills($publicShareInfo['projectid']);
+			$this->localProjectService->clearTrashBin($publicShareInfo['projectid']);
 			return new DataResponse('');
+		} catch (CospendBasicException $e) {
+			if ($e->getCode() === Http::STATUS_FORBIDDEN) {
+				return new DataResponse($e->data, Http::STATUS_FORBIDDEN);
+			}
+			return new DataResponse($e->data, Http::STATUS_BAD_REQUEST);
 		} catch (\Exception|\Throwable $e) {
 			return new DataResponse('', Http::STATUS_BAD_REQUEST);
 		}
@@ -631,8 +636,13 @@ class OldApiController extends ApiController {
 	#[CospendUserPermissions(minimumLevel: Application::ACCESS_LEVEL_PARTICIPANT)]
 	public function apiPrivClearTrashBin(string $projectId): DataResponse {
 		try {
-			$this->billMapper->deleteDeletedBills($projectId);
+			$this->localProjectService->clearTrashBin($projectId);
 			return new DataResponse('');
+		} catch (CospendBasicException $e) {
+			if ($e->getCode() === Http::STATUS_FORBIDDEN) {
+				return new DataResponse($e->data, Http::STATUS_FORBIDDEN);
+			}
+			return new DataResponse($e->data, Http::STATUS_BAD_REQUEST);
 		} catch (\Exception|\Throwable $e) {
 			return new DataResponse('', Http::STATUS_NOT_FOUND);
 		}

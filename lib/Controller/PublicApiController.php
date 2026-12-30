@@ -86,9 +86,10 @@ class PublicApiController extends OCSController {
 	 * Clear the trash bin
 	 *
 	 * @param string $token Project share token
-	 * @return DataResponse<Http::STATUS_OK|Http::STATUS_BAD_REQUEST, '', array{}>
+	 * @return DataResponse<Http::STATUS_OK, '', array{}>|DataResponse<Http::STATUS_FORBIDDEN|Http::STATUS_BAD_REQUEST, array<string, string>, array{}>
 	 *
 	 * 200: The trash bin was successfully cleared
+	 * 403: Deleting bills is not allowed on this project
 	 * 400: Failed to clear the trash bin
 	 */
 	#[NoAdminRequired]
@@ -99,8 +100,13 @@ class PublicApiController extends OCSController {
 	#[OpenAPI(scope: OpenAPI::SCOPE_DEFAULT, tags: ['Public-API_Projects'])]
 	public function publicClearTrashBin(string $token): DataResponse {
 		try {
-			$this->billMapper->deleteDeletedBills($this->projectId);
+			$this->localProjectService->clearTrashBin($this->projectId);
 			return new DataResponse('');
+		} catch (CospendBasicException $e) {
+			if ($e->getCode() === Http::STATUS_FORBIDDEN) {
+				return new DataResponse($e->data, Http::STATUS_FORBIDDEN);
+			}
+			return new DataResponse($e->data, Http::STATUS_BAD_REQUEST);
 		} catch (\Exception|\Throwable $e) {
 			return new DataResponse('', Http::STATUS_BAD_REQUEST);
 		}

@@ -2363,6 +2363,13 @@ class LocalProjectService implements IProjectService {
 			$dbBill->setComment($comment);
 		}
 		if ($deleted !== null) {
+			if ($deleted !== 0) {
+				// moving bills to the trash is a deletion, honor the deletion protection
+				$project = $this->getProjectInfo($projectId);
+				if ($project['deletiondisabled']) {
+					throw new CospendBasicException('', Http::STATUS_FORBIDDEN, ['error' => 'project deletion is disabled']);
+				}
+			}
 			$dbBill->setDeleted($deleted);
 		}
 		if ($repeat !== null && $repeat !== '') {
@@ -2497,6 +2504,11 @@ class LocalProjectService implements IProjectService {
 	 * @return void
 	 */
 	public function clearTrashBin(string $projectId): void {
+		// trashed bills are history: honor the deletion protection like deleteBill() does
+		$project = $this->getProjectInfo($projectId);
+		if ($project['deletiondisabled']) {
+			throw new CospendBasicException('', Http::STATUS_FORBIDDEN, ['error' => 'project deletion is disabled']);
+		}
 		$this->billMapper->deleteDeletedBills($projectId);
 	}
 

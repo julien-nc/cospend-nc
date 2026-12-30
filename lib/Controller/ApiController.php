@@ -723,9 +723,11 @@ class ApiController extends OCSController {
 	 * Clear the trash bin
 	 *
 	 * @param string $projectId Project ID
-	 * @return DataResponse<Http::STATUS_OK, '', array{}>|DataResponse<Http::STATUS_FAILED_DEPENDENCY, array<string, string>, array{}>
+	 * @return DataResponse<Http::STATUS_OK, '', array{}>|DataResponse<Http::STATUS_FORBIDDEN|Http::STATUS_BAD_REQUEST|Http::STATUS_FAILED_DEPENDENCY, array<string, string>, array{}>
 	 *
 	 * 200: The trash bin was successfully cleared
+	 * 403: Deleting bills is not allowed on this project
+	 * 400: Failed to clear the trash bin
 	 * 424: Failed to clear the trash bin
 	 */
 	#[NoAdminRequired]
@@ -738,6 +740,11 @@ class ApiController extends OCSController {
 			return new DataResponse('');
 		} catch (ClientException $e) {
 			return $this->getResponseFromClientException($e);
+		} catch (CospendBasicException $e) {
+			if ($e->getCode() === Http::STATUS_FORBIDDEN) {
+				return new DataResponse($e->data, Http::STATUS_FORBIDDEN);
+			}
+			return new DataResponse($e->data, Http::STATUS_BAD_REQUEST);
 		}
 	}
 

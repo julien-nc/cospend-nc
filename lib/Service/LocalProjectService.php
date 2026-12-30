@@ -1068,6 +1068,9 @@ class LocalProjectService implements IProjectService {
 		if ($amount === null) {
 			throw new CospendBasicException('amount is required', Http::STATUS_BAD_REQUEST);
 		}
+		if (!is_finite($amount)) {
+			throw new CospendBasicException('amount is not a valid number', Http::STATUS_BAD_REQUEST);
+		}
 		if ($payer === null) {
 			throw new CospendBasicException('payer is required', Http::STATUS_BAD_REQUEST);
 		}
@@ -1508,7 +1511,7 @@ class LocalProjectService implements IProjectService {
 			}
 		}
 
-		if ($weight !== null && $weight < 0.0) {
+		if ($weight !== null && (!is_finite($weight) || $weight < 0.0)) {
 			throw new CospendBasicException('', Http::STATUS_BAD_REQUEST, ['weight' => $this->l10n->t('Not a valid decimal value')]);
 		}
 
@@ -1620,7 +1623,7 @@ class LocalProjectService implements IProjectService {
 		if (str_contains($name, '/')) {
 			throw new CospendBasicException('', Http::STATUS_BAD_REQUEST, ['error' => $this->l10n->t('Invalid member name')]);
 		}
-		if ($weight !== null && $weight < 0.0) {
+		if ($weight !== null && (!is_finite($weight) || $weight < 0.0)) {
 			throw new CospendBasicException('', Http::STATUS_BAD_REQUEST, ['error' => $this->l10n->t('Weight is not a valid decimal value')]);
 		}
 		if ($color !== null && $color !== '' && !Utils::isHexColor($color)) {
@@ -2430,6 +2433,9 @@ class LocalProjectService implements IProjectService {
 			}
 		}
 		if ($amount !== null) {
+			if (!is_finite($amount)) {
+				throw new CospendBasicException('', Http::STATUS_BAD_REQUEST, ['amount' => 'not a valid number']);
+			}
 			$dbBill->setAmount($amount);
 		}
 		if ($payer !== null) {

@@ -158,6 +158,7 @@ class LocalProjectServiceTest extends TestCase {
 			'catcolor',
 			'limitcap',
 			'memberuser',
+			'finitenum',
 			'billleni',
 			'commentlen',
 			'tdupow',
@@ -2700,6 +2701,50 @@ class LocalProjectServiceTest extends TestCase {
 		// and the stored binding was not touched by the failed calls
 		$member = $this->localProjectService->getMemberById($projectId, $member['id']);
 		$this->assertEquals('test', $member['userid']);
+	}
+
+	public function testNonFiniteNumbersAreRejected() {
+		$projectId = 'finitenum';
+		$resp = $this->apiController->createProject($projectId, 'FiniteNum');
+		$this->assertEquals(Http::STATUS_OK, $resp->getStatus(), json_encode($resp->getData()));
+		$member = $this->localProjectService->createMember($projectId, 'bobby', 1.0);
+
+		// infinite weights are refused on create and edit
+		try {
+			$this->localProjectService->createMember($projectId, 'infinite', 1e400);
+			$this->assertTrue(false, 'createMember should refuse infinite weights');
+		} catch (CospendBasicException $e) {
+			$this->assertEquals(Http::STATUS_BAD_REQUEST, $e->getCode());
+		}
+		try {
+			$this->localProjectService->editMember($projectId, $member['id'], null, null, 1e400, null, null);
+			$this->assertTrue(false, 'editMember should refuse infinite weights');
+		} catch (CospendBasicException $e) {
+			$this->assertEquals(Http::STATUS_BAD_REQUEST, $e->getCode());
+		}
+
+		// infinite amounts are refused on create and edit
+		foreach ([1e400, -1e400] as $infiniteAmount) {
+			try {
+				$this->localProjectService->createBill(
+					$projectId, '2019-01-22', 'infinite', $member['id'], (string)$member['id'], $infiniteAmount, Application::FREQUENCY_NO
+				);
+				$this->assertTrue(false, 'createBill should refuse infinite amounts');
+			} catch (CospendBasicException $e) {
+				$this->assertEquals(Http::STATUS_BAD_REQUEST, $e->getCode());
+			}
+		}
+		$billId = $this->localProjectService->createBill(
+			$projectId, '2019-01-22', 'normal', $member['id'], (string)$member['id'], 12.5, Application::FREQUENCY_NO
+		);
+		try {
+			$this->localProjectService->editBill($projectId, $billId, null, null, null, null, 1e400, null);
+			$this->assertTrue(false, 'editBill should refuse infinite amounts');
+		} catch (CospendBasicException $e) {
+			$this->assertEquals(Http::STATUS_BAD_REQUEST, $e->getCode());
+		}
+		$bill = $this->billMapper->getBill($projectId, $billId);
+		$this->assertEquals(12.5, $bill['amount']);
 	}
 
 	public function testDeletionDisabledAlsoCoversTrashOperations() {

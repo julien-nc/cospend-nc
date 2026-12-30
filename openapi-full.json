@@ -9926,7 +9926,7 @@
                                         "type": "string",
                                         "nullable": true,
                                         "default": null,
-                                        "description": "Nextcloud user ID to link the member with, this user will then have access to the project"
+                                        "description": "Nextcloud user ID to link the member with, the user's avatar and display name will be used for this member"
                                     }
                                 }
                             }

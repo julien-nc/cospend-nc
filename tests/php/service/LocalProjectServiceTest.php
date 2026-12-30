@@ -157,6 +157,7 @@ class LocalProjectServiceTest extends TestCase {
 			'circleshare',
 			'catcolor',
 			'limitcap',
+			'memberuser',
 			'billleni',
 			'commentlen',
 			'tdupow',
@@ -2669,6 +2670,36 @@ class LocalProjectServiceTest extends TestCase {
 				$userManager->get('pubsharetest')->delete();
 			}
 		}
+	}
+
+	public function testMemberUserBindingIsValidated() {
+		$projectId = 'memberuser';
+		$resp = $this->apiController->createProject($projectId, 'MemberUser');
+		$this->assertEquals(Http::STATUS_OK, $resp->getStatus(), json_encode($resp->getData()));
+
+		// linking an existing user works
+		$member = $this->localProjectService->createMember($projectId, 'alice', 1.0, true, null, 'test');
+		$this->assertEquals('test', $member['userid']);
+
+		// an empty value unlinks, an unknown user is refused
+		$this->localProjectService->editMember($projectId, $member['id'], null, '', null, null, null);
+		$member = $this->localProjectService->editMember($projectId, $member['id'], null, 'test', null, null, null);
+		$this->assertEquals('test', $member['userid']);
+		try {
+			$this->localProjectService->editMember($projectId, $member['id'], null, 'no-such-user', null, null, null);
+			$this->assertTrue(false, 'editMember should refuse unknown user ids');
+		} catch (CospendBasicException $e) {
+			$this->assertEquals(Http::STATUS_BAD_REQUEST, $e->getCode());
+		}
+		try {
+			$this->localProjectService->createMember($projectId, 'ghost', 1.0, true, null, 'no-such-user');
+			$this->assertTrue(false, 'createMember should refuse unknown user ids');
+		} catch (CospendBasicException $e) {
+			$this->assertEquals(Http::STATUS_BAD_REQUEST, $e->getCode());
+		}
+		// and the stored binding was not touched by the failed calls
+		$member = $this->localProjectService->getMemberById($projectId, $member['id']);
+		$this->assertEquals('test', $member['userid']);
 	}
 
 	public function testDeletionDisabledAlsoCoversTrashOperations() {

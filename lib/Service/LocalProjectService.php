@@ -1532,6 +1532,9 @@ class LocalProjectService implements IProjectService {
 		}
 
 		if ($userId !== null) {
+			if ($userId !== '' && $this->userManager->get($userId) === null) {
+				throw new CospendBasicException('', Http::STATUS_BAD_REQUEST, ['name' => $this->l10n->t('No such user')]);
+			}
 			$dbMember->setUserId($userId === '' ? null : $userId);
 		}
 
@@ -1625,6 +1628,9 @@ class LocalProjectService implements IProjectService {
 		}
 		if ($this->memberMapper->getMemberByName($projectId, $name) !== null) {
 			throw new CospendBasicException('', Http::STATUS_BAD_REQUEST, ['error' => $this->l10n->t('This project already has this member')]);
+		}
+		if ($userId !== null && $userId !== '' && $this->userManager->get($userId) === null) {
+			throw new CospendBasicException('', Http::STATUS_BAD_REQUEST, ['error' => $this->l10n->t('No such user')]);
 		}
 		if ($userId !== null && $this->memberMapper->getMemberByUserid($projectId, $userId) !== null) {
 			throw new CospendBasicException('', Http::STATUS_BAD_REQUEST, ['error' => $this->l10n->t('This project already has this member (user)')]);

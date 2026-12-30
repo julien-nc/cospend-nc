@@ -104,10 +104,16 @@ class PageController extends Controller {
 			}
 		}
 		if ($billId !== null && $state['restoredCurrentProjectId']) {
-			try {
-				$bill = $this->projectService->getBill($state['restoredCurrentProjectId'], $billId);
-				$state['restoredCurrentBillId'] = $billId;
-			} catch (\Exception|\Throwable $e) {
+			$restoredProjectId = (string)$state['restoredCurrentProjectId'];
+			// only probe the bill when the user actually has access to the
+			// project: the restored project id comes from the user's own
+			// preferences and is not otherwise checked
+			if ($this->projectService->getUserMaxAccessLevel($this->userId, $restoredProjectId) > 0) {
+				try {
+					$bill = $this->projectService->getBill($restoredProjectId, $billId);
+					$state['restoredCurrentBillId'] = $billId;
+				} catch (\Exception|\Throwable $e) {
+				}
 			}
 		}
 		$state['hideOwnBalance'] = ($state['hideOwnBalance'] ?? '0') !== '0';

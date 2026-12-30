@@ -237,7 +237,7 @@ class PageController extends Controller {
 					'wrong' => false,
 				];
 				$response = new PublicTemplateResponse(Application::APP_ID, 'sharepassword', $params);
-				$response->setHeaderDetails($this->trans->t('Enter link password of project %s', [$publicShareInfo['projectid']]));
+				$response->setHeaderDetails($this->trans->t('Enter link password'));
 				$response->setFooterVisible(false);
 			} else {
 				$this->initialStateService->provideInitialState('projectid', $token);
@@ -299,7 +299,7 @@ class PageController extends Controller {
 				];
 				$response = new PublicTemplateResponse(Application::APP_ID, 'sharepassword', $params);
 				$response->setHeaderTitle($this->trans->t('Cospend shared link access'));
-				$response->setHeaderDetails($this->trans->t('Enter link password of project %s', [$share->getProjectId()]));
+				$response->setHeaderDetails($this->trans->t('Enter link password'));
 				$response->setFooterVisible(false);
 				if (!$this->isDebugModeEnabled()) {
 					$throttleMetadata = [

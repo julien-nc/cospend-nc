@@ -13,6 +13,7 @@ use OCA\Cospend\AppInfo\Application;
 use OCA\Cospend\Controller\ApiController;
 use OCA\Cospend\Controller\OldApiController;
 use OCA\Cospend\Controller\PublicApiController;
+use OCA\Cospend\Db\Bill;
 use OCA\Cospend\Db\BillMapper;
 use OCA\Cospend\Db\BillOwer;
 use OCA\Cospend\Db\BillOwerMapper;
@@ -155,6 +156,7 @@ class LocalProjectServiceTest extends TestCase {
 			'trashforb',
 			'circleshare',
 			'catcolor',
+			'limitcap',
 			'billleni',
 			'commentlen',
 			'tdupow',
@@ -2539,6 +2541,63 @@ class LocalProjectServiceTest extends TestCase {
 		$resp = $oldApiController->apiPrivDeleteBill($projectId, $billId);
 		$this->assertEquals(Http::STATUS_NOT_FOUND, $resp->getStatus());
 		$this->assertEquals(['error' => 'not found'], $resp->getData());
+	}
+
+	public function testLegacyBillListLimitIsCapped(): void {
+		$app = new Application();
+		$c = $app->getContainer();
+		$oldApiController = new OldApiController(
+			Application::APP_ID,
+			$this->createMock(IRequest::class),
+			$c->get(IL10N::class),
+			$this->billMapper,
+			$c->get(ProjectMapper::class),
+			$this->localProjectService,
+			$c->get(ActivityManager::class),
+			'test'
+		);
+
+		$projectId = 'limitcap';
+		$resp = $this->apiController->createProject($projectId, 'LimitCap');
+		$this->assertEquals(Http::STATUS_OK, $resp->getStatus(), json_encode($resp->getData()));
+		$member = $this->localProjectService->createMember($projectId, 'bobby');
+		$share = $this->localProjectService->createPublicShare($projectId, 'test');
+		$token = $share['userid'];
+		$billOwerMapper = $c->get(BillOwerMapper::class);
+
+		for ($i = 0; $i < 520; $i++) {
+			$bill = new Bill();
+			$bill->setProjectId($projectId);
+			$bill->setWhat('bill ' . $i);
+			$bill->setPayerId($member['id']);
+			$bill->setAmount(1.0);
+			$bill->setTimestamp(1705276800 + $i);
+			$bill->setPaymentMode('n');
+			$bill->setRepeat('n');
+			$bill->setRepeatAllActive(0);
+			$bill->setRepeatFrequency(1);
+			$bill->setDeleted(0);
+			$bill->setLastChanged(1705276800 + $i);
+			$bill = $this->billMapper->insert($bill);
+			$ower = new BillOwer();
+			$ower->setBillId($bill->getId());
+			$ower->setMemberId($member['id']);
+			$billOwerMapper->insert($ower);
+		}
+
+		// a caller-controlled limit is capped to the same value as the new API
+		$resp = $oldApiController->apiGetBills($token, null, 0, 999999);
+		$this->assertEquals(Http::STATUS_OK, $resp->getStatus());
+		$this->assertCount(500, $resp->getData());
+
+		// apiv3 too
+		$resp = $oldApiController->apiv3GetBills($token, null, 0, 999999);
+		$this->assertEquals(Http::STATUS_OK, $resp->getStatus());
+		$this->assertCount(500, $resp->getData()['bills']);
+
+		// without a limit, the legacy endpoints still return the whole list
+		$resp = $oldApiController->apiGetBills($token);
+		$this->assertCount(520, $resp->getData());
 	}
 
 	public function testDeletionDisabledAlsoCoversTrashOperations() {

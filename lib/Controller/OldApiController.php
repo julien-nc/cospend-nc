@@ -204,6 +204,9 @@ class OldApiController extends ApiController {
 	public function apiGetBills(string $token, ?int $lastchanged = null,
 		?int $offset = 0, ?int $limit = null, bool $reverse = false, ?int $deleted = 0): DataResponse {
 		$publicShareInfo = $this->localProjectService->getLinkShareInfoFromShareToken($token);
+		if ($limit !== null) {
+			$limit = min($limit, 500);
+		}
 		if ($limit) {
 			$bills = $this->billMapper->getBillsWithLimit(
 				$publicShareInfo['projectid'], null, null,
@@ -232,6 +235,9 @@ class OldApiController extends ApiController {
 		?string $searchTerm = null, ?int $deleted = 0, ?int $memberId = null,
 	): DataResponse {
 		$publicShareInfo = $this->localProjectService->getLinkShareInfoFromShareToken($token);
+		if ($limit !== null) {
+			$limit = min($limit, 500);
+		}
 		if ($limit) {
 			$bills = $this->billMapper->getBillsWithLimit(
 				$publicShareInfo['projectid'], null, null,

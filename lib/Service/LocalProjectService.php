@@ -3744,28 +3744,27 @@ class LocalProjectService implements IProjectService {
 
 		try {
 			$circlesManager = \OC::$server->get(\OCA\Circles\CirclesManager::class);
-			$circlesManager->startSuperSession();
 		} catch (Exception $e) {
 			return ['message' => $this->l10n->t('Impossible to get the circle manager')];
 		}
 
+		// resolve the circle in the calling user's own session: probeCircle()
+		// only returns circles the user is a member of, so hidden circles and
+		// foreign ones stay out of reach
 		try {
-			$circle = $circlesManager->getCircle($circleId);
+			$circle = $circlesManager->probeCircle($circleId);
 			$circleName = $circle->getDisplayName();
-		} catch (\OCA\Circles\Exceptions\CircleNotFoundException $e) {
-			$circlesManager->stopSession();
+		} catch (\Throwable $t) {
 			return ['message' => $this->l10n->t('No such circle')];
 		}
 
 		try {
 			$existingShare = $this->shareMapper->getShareByProjectAndUser($projectId, $circleId, Share::TYPE_CIRCLE);
-			$circlesManager->stopSession();
 			return ['message' => $this->l10n->t('Already shared with this circle')];
 		} catch (DoesNotExistException $e) {
 		}
 
 		if (!$this->canGrantAccessLevel($fromUserId, $projectId, $accesslevel)) {
-			$circlesManager->stopSession();
 			return ['message' => $this->l10n->t('You are not authorized to give such access level')];
 		}
 
@@ -3789,7 +3788,6 @@ class LocalProjectService implements IProjectService {
 			],
 		);
 
-		$circlesManager->stopSession();
 		$jsonInsertedShare = $insertedShare->jsonSerialize();
 		$jsonInsertedShare['name'] = $circleName;
 		return $jsonInsertedShare;

@@ -153,6 +153,7 @@ class LocalProjectServiceTest extends TestCase {
 			'fedproj',
 			'delforb',
 			'trashforb',
+			'circleshare',
 			'billleni',
 			'commentlen',
 			'tdupow',
@@ -2611,6 +2612,50 @@ class LocalProjectServiceTest extends TestCase {
 		$resp = $this->apiController->clearTrashBin($projectId);
 		$this->assertEquals(Http::STATUS_OK, $resp->getStatus());
 		$this->assertEquals(0, count($this->billMapper->getBillsClassic($projectId, null, null, null, null, null, null, null, null, null, false, null, 1)));
+	}
+
+	public function testCircleShareIsRestrictedToMemberCircles() {
+		$app = new Application();
+		if (!$app->getContainer()->get(\OCP\App\IAppManager::class)->isEnabledForUser('circles')) {
+			$this->markTestSkipped('circles app is not enabled');
+		}
+		$projectId = 'circleshare';
+		$resp = $this->apiController->createProject($projectId, 'CircleShare');
+		$this->assertEquals(Http::STATUS_OK, $resp->getStatus(), json_encode($resp->getData()));
+
+		$circlesManager = \OC::$server->get(\OCA\Circles\CirclesManager::class);
+		$session = \OC::$server->get(\OCP\IUserSession::class);
+		$userManager = \OC::$server->get(\OCP\IUserManager::class);
+
+		// a circle owned by test
+		$session->setUser($userManager->get('test'));
+		$circle = null;
+		$circleId = null;
+		try {
+			$circle = $circlesManager->createCircle('cospend test circle');
+			$circleId = $circle->getSingleId();
+
+			// the owner can share the project with their own circle
+			$result = $this->localProjectService->createCircleShare($projectId, $circleId, 'test');
+			$this->assertArrayNotHasKey('message', $result, json_encode($result));
+			$this->assertEquals('cospend test circle', $result['name']);
+		} finally {
+			if ($circleId !== null) {
+				try {
+					$circlesManager->destroyCircle($circleId);
+				} catch (\Throwable $t) {
+				}
+			}
+		}
+
+		// a non-member is refused, without revealing that the circle exists
+		$session->setUser($userManager->get('test2'));
+		$result = $this->localProjectService->createCircleShare($projectId, $circleId, 'test2');
+		$this->assertEquals(['message' => 'No such circle'], $result);
+
+		// and unknown circles are refused the same way
+		$result = $this->localProjectService->createCircleShare($projectId, 'unknowncircleid', 'test2');
+		$this->assertEquals(['message' => 'No such circle'], $result);
 	}
 
 	public function testGetProjectInfoNotFound() {

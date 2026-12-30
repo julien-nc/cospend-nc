@@ -201,6 +201,7 @@ class MiddlewaresTest extends TestCase {
 		$this->apiController->deleteProject('fed-test-proj');
 		$this->apiController->deleteProject('throttle-meta-proj');
 		$this->apiController->deleteProject('autosetlproj');
+		$this->apiController->deleteProject('headerpass');
 	}
 
 	public function testAutoSettlementRequiresParticipantLevel() {
@@ -422,6 +423,55 @@ class MiddlewaresTest extends TestCase {
 		try {
 			$this->publicAuthMiddleware->beforeController($this->publicApiController, 'publicGetProjectInfo');
 			$this->assertTrue(false, 'Permission check should fail');
+		} catch (\Exception $e) {
+			$this->assertInstanceOf(CospendPublicAuthNotValidException::class, $e);
+		}
+	}
+
+	public function testPublicAuthHeaderPassword(): void {
+		$projectId = 'headerpass';
+		$resp = $this->apiController->createProject($projectId, 'HeaderPass');
+		$this->assertEquals(Http::STATUS_OK, $resp->getStatus());
+		$resp = $this->apiController->createPublicShare($projectId);
+		$shareId = $resp->getData()['id'];
+		$shareToken = $resp->getData()['userid'];
+		$this->apiController->editSharedAccess($projectId, $shareId, null, 'secret pass');
+
+		$requestResponse = [
+			'token' => $shareToken,
+			'password' => 'wrong path password',
+			'header' => '',
+		];
+		$this->request
+			->expects($this->any())
+			->method('getParam')
+			->willReturnCallback(static function ($key) use (&$requestResponse) {
+				return $key === 'token' ? $requestResponse['token'] : $requestResponse['password'];
+			});
+		$this->request
+			->expects($this->any())
+			->method('getHeader')
+			->willReturnCallback(static function ($key) use (&$requestResponse) {
+				return $key === 'X-Cospend-Password' ? $requestResponse['header'] : '';
+			});
+
+		// without the header, the path password is used (legacy clients)
+		try {
+			$this->publicAuthMiddleware->beforeController($this->publicApiController, 'publicGetProjectInfo');
+			$this->assertTrue(false, 'Wrong path password should be refused');
+		} catch (\Exception $e) {
+			$this->assertInstanceOf(CospendPublicAuthNotValidException::class, $e);
+		}
+
+		// with the header, it takes precedence over the path password
+		$requestResponse['header'] = 'secret pass';
+		$this->publicAuthMiddleware->beforeController($this->publicApiController, 'publicGetProjectInfo');
+
+		// a wrong header password is refused as well
+		$requestResponse['header'] = 'wrong';
+		try {
+			$this->publicAuthMiddleware->beforeController($this->publicApiController, 'publicGetProjectInfo');
+			$this->assertTrue(false, 'Wrong header password should be refused');
 		} catch (\Exception $e) {
 			$this->assertInstanceOf(CospendPublicAuthNotValidException::class, $e);
 		}

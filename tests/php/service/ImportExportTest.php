@@ -236,6 +236,30 @@ class ImportExportTest extends TestCase {
 		);
 	}
 
+	public function testExportNeutralizesFormulaInjection(): void {
+		$createdProject = $this->localProjectService->createProject(self::PROJECT_ID, self::PROJECT_ID, null, 'test');
+		$this->assertSame(self::PROJECT_ID, $createdProject['id']);
+
+		$evilMember = $this->localProjectService->createMember(self::PROJECT_ID, '=HYPERLINK("evil","x")');
+		$dashMember = $this->localProjectService->createMember(self::PROJECT_ID, '-not-a-number');
+
+		$this->localProjectService->createBill(
+			self::PROJECT_ID, null, '@SUM(1+1)', $evilMember['id'], (string)$dashMember['id'], -12.5, Application::FREQUENCY_NO,
+			null, null, null, 0, null, 1705276800
+		);
+
+		$exportResponse = $this->apiController->exportCsvProject(self::PROJECT_ID);
+		$this->assertSame(Http::STATUS_OK, $exportResponse->getStatus());
+
+		$exportedContent = $this->getUserFileContent(self::EXPORT_PATH);
+		// dangerous leading characters get an apostrophe prefix
+		$this->assertStringContainsString("'=HYPERLINK", $exportedContent);
+		$this->assertStringContainsString("'-not-a-number", $exportedContent);
+		$this->assertStringContainsString("'@SUM(1+1)", $exportedContent);
+		// but numeric values are not altered
+		$this->assertStringContainsString(',-12.5,', $exportedContent);
+	}
+
 	public function testTrashedBillExportAndImportRoundTrip(): void {
 		$createdProject = $this->localProjectService->createProject(self::PROJECT_ID, self::PROJECT_ID, null, 'test');
 		$this->assertSame(self::PROJECT_ID, $createdProject['id']);

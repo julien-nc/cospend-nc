@@ -1164,6 +1164,18 @@ class CospendService {
 	 * @param array<string|int|float|null> $fields
 	 */
 	private function writeCsvRecord($handle, array $fields): void {
+		// neutralize spreadsheet formula injection: values starting with
+		// =, +, -, @ or a tab/CR are interpreted as formulas by office
+		// suites, and most of these fields (member names, bill titles,
+		// category names...) are filled in by project participants
+		foreach ($fields as $i => $field) {
+			if (is_string($field)
+				&& $field !== ''
+				&& in_array($field[0], ['=', '+', '-', '@', "\t", "\r"], true)
+				&& !is_numeric($field)) {
+				$fields[$i] = "'" . $field;
+			}
+		}
 		fputcsv($handle, $fields, ',', '"', self::CSV_ESCAPE, "\n");
 	}
 

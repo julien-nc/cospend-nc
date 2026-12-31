@@ -3036,6 +3036,22 @@ class LocalProjectServiceTest extends TestCase {
 		});
 		$bill = array_shift($bill);
 
+		// remember the names of the origin category and payment mode
+		$originCategoryName = null;
+		foreach ($project['categories'] as $category) {
+			if ($category['id'] === $bill['categoryid']) {
+				$originCategoryName = $category['name'];
+				break;
+			}
+		}
+		$originPaymentModeName = null;
+		foreach ($project['paymentmodes'] as $paymentMode) {
+			if ($paymentMode['id'] === $bill['paymentmodeid']) {
+				$originPaymentModeName = $paymentMode['name'];
+				break;
+			}
+		}
+
 		$resp = $this->apiController->moveBill($projectId, $bill['id'], $toProjectId);
 		$status = $resp->getStatus();
 		$this->assertEquals(Http::STATUS_OK, $status);
@@ -3049,8 +3065,20 @@ class LocalProjectServiceTest extends TestCase {
 
 		$this->assertNotNull($bill);
 
-		$destCategory = array_pop($toProject['categories']);
-		$destPaymentMode = array_pop($toProject['paymentmodes']);
+		// the moved bill gets the destination category and payment mode that
+		// match the origin ones by name; do not rely on the order of the
+		// category list, it is not guaranteed to be the insertion order
+		$destCategories = array_filter($toProject['categories'], static function ($category) use ($originCategoryName) {
+			return $category['name'] === $originCategoryName;
+		});
+		$destPaymentModes = array_filter($toProject['paymentmodes'], static function ($paymentMode) use ($originPaymentModeName) {
+			return $paymentMode['name'] === $originPaymentModeName;
+		});
+		$destCategory = reset($destCategories);
+		$destPaymentMode = reset($destPaymentModes);
+
+		$this->assertNotFalse($destCategory);
+		$this->assertNotFalse($destPaymentMode);
 
 		$this->assertEquals($destCategory['id'], $bill['categoryid']);
 		$this->assertEquals($destPaymentMode['id'], $bill['paymentmodeid']);

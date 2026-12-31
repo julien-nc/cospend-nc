@@ -16,7 +16,8 @@ use OCP\Migration\SimpleMigrationStep;
 /**
  * Add indexes for the federation lookup paths.
  * The unique indexes are safe because Version040400Date20261130093001
- * removed the pre-existing duplicate rows.
+ * removed the pre-existing duplicate rows and repaired the legacy schema
+ * left by the original Version020001Date20240901171117.
  */
 class Version040400Date20261130093002 extends SimpleMigrationStep {
 

@@ -10,7 +10,9 @@ namespace OCA\Cospend\Migration;
 
 use Closure;
 use OCA\Cospend\Db\Share;
+use OCP\DB\ISchemaWrapper;
 use OCP\DB\QueryBuilder\IQueryBuilder;
+use OCP\DB\Types;
 use OCP\IDBConnection;
 use OCP\Migration\IOutput;
 use OCP\Migration\SimpleMigrationStep;
@@ -21,12 +23,85 @@ use OCP\Migration\SimpleMigrationStep;
  * Duplicates are detected the way the database itself will compare the unique
  * index columns, otherwise rows considered distinct here could still make the
  * index creation fail.
+ *
+ * Instances which ran the original Version020001Date20240901171117 have the
+ * legacy federation schema it shipped with: cospend_shares has remote_user_id
+ * but no user_cloud_id or state, and cospend_invitations has token but no
+ * access_token, remote_project_name or inviter columns. Those columns were
+ * never written because the 3.0.0 code could not use them, so only the
+ * structure needs to be repaired before the dedupe and index creation.
  */
 class Version040400Date20261130093001 extends SimpleMigrationStep {
 
 	public function __construct(
 		private IDBConnection $connection,
 	) {
+	}
+
+	public function changeSchema(IOutput $output, Closure $schemaClosure, array $options): ?ISchemaWrapper {
+		/** @var ISchemaWrapper $schema */
+		$schema = $schemaClosure();
+
+		$schemaChanged = false;
+
+		if ($schema->hasTable('cospend_shares')) {
+			$table = $schema->getTable('cospend_shares');
+			if (!$table->hasColumn('user_cloud_id')) {
+				$table->addColumn('user_cloud_id', Types::STRING, [
+					'notnull' => false,
+					'default' => null,
+					'length' => 255,
+				]);
+				$schemaChanged = true;
+			}
+			if (!$table->hasColumn('state')) {
+				$table->addColumn('state', Types::SMALLINT, [
+					'notnull' => false,
+					'length' => 5,
+					'unsigned' => true,
+					'default' => null,
+				]);
+				$schemaChanged = true;
+			}
+		}
+
+		if ($schema->hasTable('cospend_invitations')) {
+			$table = $schema->getTable('cospend_invitations');
+			if (!$table->hasColumn('access_token')) {
+				$table->addColumn('access_token', Types::STRING, [
+					'notnull' => false,
+					'default' => null,
+					'length' => 64,
+				]);
+				$schemaChanged = true;
+			}
+			if (!$table->hasColumn('remote_project_name')) {
+				$table->addColumn('remote_project_name', Types::STRING, [
+					'notnull' => false,
+					'default' => null,
+					'length' => 300,
+				]);
+				$schemaChanged = true;
+			}
+			if (!$table->hasColumn('inviter_cloud_id')) {
+				$table->addColumn('inviter_cloud_id', Types::STRING, [
+					'notnull' => false,
+					'default' => null,
+					'length' => 255,
+				]);
+				$schemaChanged = true;
+			}
+			if (!$table->hasColumn('inviter_display_name')) {
+				$table->addColumn('inviter_display_name', Types::STRING, [
+					'notnull' => false,
+					'default' => null,
+					'length' => 255,
+				]);
+				$schemaChanged = true;
+			}
+		}
+
+		return $schemaChanged ? $schema : null;
 	}
 
 	public function postSchemaChange(IOutput $output, Closure $schemaClosure, array $options) {

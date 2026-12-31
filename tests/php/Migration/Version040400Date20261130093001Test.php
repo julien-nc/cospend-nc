@@ -9,11 +9,13 @@ declare(strict_types=1);
 namespace OCA\Cospend\Migration;
 
 use Closure;
+use Doctrine\DBAL\Schema\Schema;
 use OCA\Cospend\AppInfo\Application;
 use OCA\Cospend\Db\Invitation;
 use OCA\Cospend\Db\InvitationMapper;
 use OCA\Cospend\Db\Share;
 use OCA\Cospend\Db\ShareMapper;
+use OCP\DB\Types;
 use OCP\IDBConnection;
 use OCP\Migration\IOutput;
 use PHPUnit\Framework\TestCase;
@@ -80,6 +82,93 @@ class Version040400Date20261130093001Test extends TestCase {
 		self::assertCount(1, $remaining, 'the duplicate invitation must be removed');
 		self::assertArrayHasKey($first, $remaining, 'the oldest of the duplicates must be kept');
 		self::assertArrayNotHasKey($second, $remaining, 'the newest of the duplicates must be removed');
+	}
+
+	public function testRepairsLegacySchemaFromOriginal020001Migration(): void {
+		$legacySchema = $this->getLegacySchema();
+
+		$repaired = $this->migration->changeSchema($this->getOutput(), function () use ($legacySchema) {
+			return new \OC\DB\SchemaWrapper($this->getRawConnection(), $legacySchema);
+		}, []);
+
+		self::assertNotNull($repaired, 'the legacy schema must be repaired');
+
+		$shares = $repaired->getTable('cospend_shares');
+		self::assertTrue($shares->hasColumn('user_cloud_id'), 'cospend_shares.user_cloud_id must be added');
+		self::assertTrue($shares->hasColumn('state'), 'cospend_shares.state must be added');
+
+		$invitations = $repaired->getTable('cospend_invitations');
+		foreach (['access_token', 'remote_project_name', 'inviter_cloud_id', 'inviter_display_name'] as $column) {
+			self::assertTrue($invitations->hasColumn($column), 'cospend_invitations.' . $column . ' must be added');
+		}
+	}
+
+	public function testChangeSchemaReturnsNullWhenSchemaIsUpToDate(): void {
+		$schema = $this->getUpToDateSchema();
+
+		$repaired = $this->migration->changeSchema($this->getOutput(), function () use ($schema) {
+			return new \OC\DB\SchemaWrapper($this->getRawConnection(), $schema);
+		}, []);
+
+		self::assertNull($repaired, 'an up-to-date schema must not be changed');
+	}
+
+	/**
+	 * The schema shipped by cospend 3.0.0, where the original
+	 * Version020001Date20240901171117 added remote_user_id and token
+	 * instead of user_cloud_id, state and access_token
+	 */
+	private function getRawConnection(): \OC\DB\Connection {
+		$connection = $this->connection;
+		if ($connection instanceof \OC\DB\ConnectionAdapter) {
+			$connection = $connection->getInner();
+		}
+		return $connection;
+	}
+
+	private function getLegacySchema(): Schema {
+		$prefix = $this->getRawConnection()->getPrefix();
+		$schema = new Schema();
+		$shares = $schema->createTable($prefix . 'cospend_shares');
+		$shares->addColumn('id', Types::BIGINT);
+		$shares->addColumn('project_id', Types::STRING);
+		$shares->addColumn('user_id', Types::STRING);
+		$shares->addColumn('type', Types::STRING);
+		$shares->addColumn('access_level', Types::INTEGER);
+		$shares->addColumn('remote_user_id', Types::STRING);
+		$shares->addColumn('remote_server_url', Types::STRING);
+		$invitations = $schema->createTable($prefix . 'cospend_invitations');
+		$invitations->addColumn('id', Types::BIGINT);
+		$invitations->addColumn('user_id', Types::STRING);
+		$invitations->addColumn('state', Types::SMALLINT);
+		$invitations->addColumn('token', Types::STRING);
+		$invitations->addColumn('remote_project_id', Types::STRING);
+		$invitations->addColumn('remote_server_url', Types::STRING);
+		return $schema;
+	}
+
+	private function getUpToDateSchema(): Schema {
+		$prefix = $this->getRawConnection()->getPrefix();
+		$schema = new Schema();
+		$shares = $schema->createTable($prefix . 'cospend_shares');
+		$shares->addColumn('id', Types::BIGINT);
+		$shares->addColumn('project_id', Types::STRING);
+		$shares->addColumn('user_id', Types::STRING);
+		$shares->addColumn('type', Types::STRING);
+		$shares->addColumn('access_level', Types::INTEGER);
+		$shares->addColumn('user_cloud_id', Types::STRING);
+		$shares->addColumn('state', Types::SMALLINT);
+		$invitations = $schema->createTable($prefix . 'cospend_invitations');
+		$invitations->addColumn('id', Types::BIGINT);
+		$invitations->addColumn('user_id', Types::STRING);
+		$invitations->addColumn('state', Types::SMALLINT);
+		$invitations->addColumn('access_token', Types::STRING);
+		$invitations->addColumn('remote_project_id', Types::STRING);
+		$invitations->addColumn('remote_project_name', Types::STRING);
+		$invitations->addColumn('remote_server_url', Types::STRING);
+		$invitations->addColumn('inviter_cloud_id', Types::STRING);
+		$invitations->addColumn('inviter_display_name', Types::STRING);
+		return $schema;
 	}
 
 	/**

@@ -4,6 +4,43 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](http://keepachangelog.com/)
 and this project adheres to [Semantic Versioning](http://semver.org/).
 
+## 4.7.0 – 2026-12-31
+
+### Added
+
+- Support members with a comma in their name in CSV export and import: the export now provides file-local member ids in a dedicated column and an `owerids` column in the bills, which the importer uses when present and ignores otherwise, so such members survive an export and import round trip (#437) while files from previous versions, IHateMoney files and hand-written files keep working as before @julien-nc [#437](https://github.com/julien-nc/cospend-nc/issues/437)
+
+### Changed
+
+- Keep heavy lazy-only libraries (emoji database, date picker, markdown rendering pipeline, dialogs, color picker, sidebar) out of the initial JS bundle with test-based code splitting groups and a lazy toast wrapper, and replace @nextcloud/moment with native Intl APIs, cutting the main bundle from 3138 kB (720 kB gzip) to 1331 kB (356 kB gzip) and the other entries from 3.1-3.4 MB to 1.3-1.8 MB @julien-nc
+- Measure PHP code coverage in the SQLite PHPUnit workflow: the PHP 8.5 job runs with pcov, writes the coverage summary to the job summary and uploads the Clover report as an artifact, and the phpunit workflow path filters now list each workflow's own file so editing them triggers the tests @gemini-git [#443](https://github.com/julien-nc/cospend-nc/pull/443)
+- Update npm and composer dependencies and sync the Nextcloud translations @julien-nc
+
+### Fixed
+
+- Store link share passwords as hashes instead of plain text, so anyone with read access to the database or a backup can no longer read them: passwords are hashed with `OCP\Security\IHasher` on creation and change, verified through a new `SharePasswordService` in the public auth middleware and the public project page, outdated hashes are replaced on a successful login, a migration widens the password column and hashes the existing passwords, serialized shares only expose a `hasPassword` boolean instead of the live hash and the share token is kept out of the brute force throttle metadata @gemini-git @julien-nc [#439](https://github.com/julien-nc/cospend-nc/pull/439)
+- Send the public share password in the new `X-Cospend-Password` header instead of the URL path, where it ended up in access logs, proxies, Referer headers and browser history; the path password is still accepted for legacy clients (MoneyBuster and similar) and federated clients keep their URL-based token against older remote instances @julien-nc
+- Keep the submitted link password out of the brute force attempt metadata, which Nextcloud 35 stores as plain JSON in `oc_bruteforce_attempts`, so wrong passwords no longer end up readable in the database while throttling itself is unaffected @gemini-git [#435](https://github.com/julien-nc/cospend-nc/pull/435)
+- Write CSV exports with `fputcsv()` for every record and read them back with `fgetcsv()` without an escape character, as described in RFC 4180, so members, categories, payment modes, currencies and the settlement/statistics files no longer produce broken CSV as soon as a name contains a double quote; the importer reads both the old and the new output @gemini-git [#436](https://github.com/julien-nc/cospend-nc/pull/436)
+- Neutralize spreadsheet formula injection in CSV exports by prefixing values starting with `=`, `+`, `-`, `@` or a tab/CR with an apostrophe, unless they are actual numbers so negative amounts stay intact @julien-nc
+- Fix member color validation: accept only real hex colors, including the short `#abc` form (rejected before because the `preg_match()` result was compared with false and the pattern was not anchored), return null from `hexToRgb()` for invalid values so members fall back to their avatar color, and document the accepted formats in the API @gemini-git @julien-nc [#442](https://github.com/julien-nc/cospend-nc/pull/442)
+- Validate category and payment mode colors server-side like member colors and sanitize every color interpolated into an inline style on the frontend, so arbitrary strings, legacy rows and values received from federated projects can no longer inject CSS in other users' browsers @julien-nc
+- Only accept known sort orders in `MemberMapper::getMembers()` instead of passing any value to `orderBy()`, document the supported values and the thrown exception on the interface, and clean up the test project even when assertions fail @gemini-git @julien-nc [#440](https://github.com/julien-nc/cospend-nc/pull/440)
+- Use `match` expressions instead of value-mapping switch statements, `str_contains()` in the activity provider, sort bill search results with the spaceship operator so bills with the same timestamp keep a defined order and truncate their titles with `mb_strlen()`/`mb_substr()` so multibyte characters are not cut in half @gemini-git [#438](https://github.com/julien-nc/cospend-nc/pull/438)
+- Transliterate in `slugify()` with a single `strtr()` call instead of about 800 `preg_replace()` calls, making it around 45 times faster while keeping the generated ids exactly the same @gemini-git @julien-nc [#441](https://github.com/julien-nc/cospend-nc/pull/441)
+- Enforce the 'deletion disabled' project setting on trash moves and trash bin clearing as well, so a participant can no longer bypass the owner's protection by trashing or purging bills, and document the resulting 403 responses in the OpenAPI spec @julien-nc
+- Require participant access level for the auto-settlement OCS route, which inserts reimbursement bills, instead of viewer level @julien-nc
+- Restrict circle sharing to circles the calling user belongs to by resolving the target circle in their own session instead of a Circles super session, removing the ability to share with hidden or secret circles and to probe their existence and display name @julien-nc
+- Refuse to overwrite pending federated invitations when the incoming OCM secret does not match the stored one, so a third party knowing the invitation identity can no longer replace its secret and inviter metadata, and harden the remote avatar proxy: https-only remote, plain host without query, fragment or credentials, URL-encoded user segment and only real image responses reflected @julien-nc
+- Repair the legacy `cospend_shares` schema left by the original 020001 migration on instances which ran 3.0.0, so the federation dedupe migration no longer fails with 'Unknown column user_cloud_id' and leaves the instance in maintenance mode on update @julien-nc [#451](https://github.com/julien-nc/cospend-nc/issues/451)
+- Only reuse read-only link shares for bill attachments and create a fresh passwordless share whenever no reusable one exists, instead of handing out a pre-existing read/write share or failing on a password-protected one @julien-nc
+- Validate the Nextcloud user id linked to a member so unknown accounts are refused, and stop claiming in the API docs that linking a member grants the user access to the project (access is share-based) @julien-nc
+- Only accept the known user option keys in `saveOptionValues`, dropping unknown keys, non-scalar values and oversized values which were all loaded and exposed in the initial state on every page load @julien-nc
+- Cap the limit of the legacy public bill list endpoints so a holder of a viewer-level public link can no longer pull the whole bill table of a project in one query @julien-nc
+- Stop leaking authorization details (user id, project id, method name, access levels) in 401 responses, stop revealing the project id of a share token on the password page before any authentication and check project access before probing a restored bill, which exposed a bill-id existence oracle through the initial state @julien-nc
+- Reject non-finite weights and amounts on bill creation and edition so `1e400`-style inputs no longer become INF floats beyond the database range and poison balances, statistics and exports @julien-nc
+- Stop calling query builder `orX()`/`andX()` without arguments, which is deprecated on Nextcloud master and will throw soon @julien-nc
+
 ## 4.6.1 – 2026-12-09
 
 ### Changed

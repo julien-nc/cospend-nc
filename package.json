@@ -52,7 +52,7 @@
 		"chartjs-plugin-zoom": "^3.0.2",
 		"debounce": "^4.0.0",
 		"kjua-svg": "^1.13.1",
-		"sass": "^1.54.5",
+		"sass": "^2.3.0",
 		"tiny-emitter": "^2.1.0",
 		"vue": "^3.5.17",
 		"vue-chartjs": "^5.3.2",

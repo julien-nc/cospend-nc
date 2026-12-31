@@ -3052,8 +3052,24 @@ class LocalProjectServiceTest extends TestCase {
 		$destCategory = array_pop($toProject['categories']);
 		$destPaymentMode = array_pop($toProject['paymentmodes']);
 
-		$this->assertEquals($destCategory['id'], $bill['categoryid']);
-		$this->assertEquals($destPaymentMode['id'], $bill['paymentmodeid']);
+		// TEMP DEBUG for CI pgsql failure investigation, do not merge
+		$app = new Application();
+		$debug = [
+			'db_provider' => $app->getContainer()->get(\OCP\IDBConnection::class)->getDatabaseProvider(),
+			'origin categories' => $this->localProjectService->getCategoriesOrPaymentModes($projectId),
+			'destination categories' => $this->localProjectService->getCategoriesOrPaymentModes($toProjectId),
+			'origin payment modes' => $this->localProjectService->getCategoriesOrPaymentModes($projectId, false),
+			'destination payment modes' => $this->localProjectService->getCategoriesOrPaymentModes($toProjectId, false),
+			'moved bill' => $bill,
+			'destCategory' => $destCategory,
+			'destPaymentMode' => $destPaymentMode,
+			'toProject categories (getProjectInfo)' => $toProject['categories'],
+			'toProject paymentmodes (getProjectInfo)' => $toProject['paymentmodes'],
+		];
+		$debugMessage = 'TEMP-DEBUG ' . json_encode($debug);
+
+		$this->assertEquals($destCategory['id'], $bill['categoryid'], $debugMessage);
+		$this->assertEquals($destPaymentMode['id'], $bill['paymentmodeid'], $debugMessage);
 
 		// find the bill that does have a category but not a payment mode
 		$bill = array_filter($bills, static function ($bill) {

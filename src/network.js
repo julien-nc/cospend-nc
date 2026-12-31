@@ -105,7 +105,7 @@ export function deleteProject(projectId) {
 	if (!OCA.Cospend.state.pageIsPublic) {
 		url = generateOcsUrl('/apps/cospend/api/v1/projects/' + projectId)
 	} else {
-		url = generateOcsUrl('/apps/cospend/api/v1/public/projects/' + OCA.Cospend.state.projectid + '/' + 'nopass')
+		url = generateOcsUrl('/apps/cospend/api/v1/public/projects/' + OCA.Cospend.state.projectid + '/nopass')
 	}
 	return axios.delete(url)
 }
